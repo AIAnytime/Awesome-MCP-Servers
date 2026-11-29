@@ -549,6 +549,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Winly MCP](https://github.com/getwinly/winly-mcp)** `http` — Run your Instagram and Facebook DMs from Claude, ChatGPT or any AI agent; auth via OAuth or API key. Endpoint: `https://app.sbccrm.com/bld/api/mcp`
 - **[Wiro Agent Connectors](https://github.com/wiroai/Wiro-Agent-Connectors)** `stdio` — MCP connectors for 45 services with no official MCP server, such as Gmail, Google Ads, Meta Ads, Shopify, YouTube and Notion; each one runs as its own stdio server with your own API key or OAuth token. Install: `npx -y @wiro-ai/wiro-agent-connectors <connector>` (`--list` prints them all) · [Docs](https://github.com/wiroai/Wiro-Agent-Connectors#readme)
 - **[zaDojo](https://github.com/zaDojo/seo-geo-mcp)** `http` — SEO and AI search visibility: free Google Search Console, Google Analytics and site audits, plus pay-as-you-go SERP, keyword research, rank tracking and AI visibility tracking (ChatGPT, Gemini, Perplexity, Google AI Overviews). OAuth or API key · [Docs](https://zadojo.com/docs/mcp)
+- **[ZeroBounce](https://github.com/zerobounce/zerobounce-mcp)** `http` — Official ZeroBounce server: validate, score and find email addresses, clean lists in bulk, run inbox placement tests and warmup. OAuth sign-in; free tier available. Endpoint: `https://mcp.zerobounce.net/mcp` · [Docs](https://www.zerobounce.net/mcp) · Registry: `net.zerobounce/mcp`
 
 ### Cloud, ops & data
 
