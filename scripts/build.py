@@ -27,6 +27,7 @@ MCP_URL = os.environ.get("MCP_URL", "").rstrip("/")
 YOUTUBE = "https://www.youtube.com/@AIAnytime"
 MAIN_SITE = "https://aianytime.net"
 ACADEMY = "https://academy.aianytime.net"
+BTC_ADDRESS = "bc1qsneqznxpzyxzzv006jthz4c8v8h5cs57myw342"
 
 SITE_NAME = "Awesome MCP Servers by AI Anytime"
 KEYWORDS = "MCP servers, Model Context Protocol, MCP directory, remote MCP servers, MCP server list, awesome mcp servers, AI agents, Claude, Cursor, AI Anytime"
@@ -232,6 +233,17 @@ footer a{color:#f6f4ee}
 .academy h3{font:400 1.5rem/1.15 "Instrument Serif",ui-serif,Georgia,serif;color:#f6f4ee;margin:6px 0 8px}
 .academy a.cta{display:inline-block;background:var(--lime);color:#121118;font-weight:600;text-decoration:none;border-radius:999px;padding:9px 18px;margin-top:4px}
 .academy a.cta:hover{filter:brightness(1.06)}
+.support{margin-top:44px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:center}
+.support h2{font:400 1.8rem/1.1 "Instrument Serif",ui-serif,Georgia,serif;margin:0 0 6px;letter-spacing:0}
+.support p{margin:0;color:var(--mute);max-width:52ch}
+.yt{display:inline-flex;align-items:center;gap:8px;background:#e62117;color:#fff!important;font-weight:600;text-decoration:none;border-radius:999px;padding:10px 20px;margin-top:14px}
+.yt:hover{filter:brightness(1.08)}
+.yt svg{width:20px;height:20px;fill:currentColor}
+.btc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.btc .eyebrow{font:500 .72rem "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#f7931a}
+.btc .cmd{margin-top:8px}
+.btc .cmd code{font-size:.8rem}
+nav a.ytnav{color:#e62117;font-weight:600}
 .crumbs{margin:26px 0 8px;font-size:.9rem}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:16px 0}
 dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
@@ -360,12 +372,24 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="{root}">Awesome MCP Servers <span>by AI Anytime</span></a>
-<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a>
+<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
 <button id="refresh" class="icon" type="button" title="Reload for the latest check results" aria-label="Reload page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 <button id="theme" class="icon" type="button" title="Switch between light and dark" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
 </div></header>
 <main class="wrap">
 {body}
+<aside class="support" aria-label="Support AI Anytime">
+<div>
+<h2>Support AI Anytime</h2>
+<p>This directory is free, checks every server each night, and has no ads. If it saves you time, subscribe to the AI Anytime YouTube channel for hands-on AI and MCP tutorials, or chip in to keep it running.</p>
+<a class="yt" href="{YOUTUBE}?sub_confirmation=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>Subscribe on YouTube</a>
+</div>
+<div class="btc">
+<span class="eyebrow">Donate Bitcoin</span>
+<p>Send any amount to this BTC address (Bitcoin network only):</p>
+{command_block(BTC_ADDRESS)}
+</div>
+</aside>
 <p class="fineprint">Checks record what a server answered, not whether it is safe. A listing is not a security audit; read a server's source and permissions before you connect it.
 <a href="{REPO_URL}/blob/main/CONTRIBUTING.md">Add a server</a> · <a href="{root}api/servers.json">JSON</a> · <a href="{root}llms.txt">llms.txt</a> · <a href="{root}llms-full.txt">llms-full.txt</a></p>
 <p class="fineprint" style="margin-top:8px">Browse: {browse} · <a href="{root}c/no-auth/">No account needed</a> · <a href="{root}c/local/">Local servers</a></p>
