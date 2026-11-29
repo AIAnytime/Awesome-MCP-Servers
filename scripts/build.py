@@ -18,6 +18,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+import budget
 import sections
 from lib import CATEGORIES, README, REPO_URL, ROOT, load_servers, render_directory, splice_readme, validate
 
@@ -359,7 +360,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="{root}">Awesome MCP Servers <span>by AI Anytime</span></a>
-<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a>
+<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a>
 <button id="refresh" class="icon" type="button" title="Reload for the latest check results" aria-label="Reload page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 <button id="theme" class="icon" type="button" title="Switch between light and dark" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
 </div></header>
@@ -556,7 +557,7 @@ def server_page(entry: dict, related: list[dict], detail: dict | None = None) ->
         rows.append(("Protocol", esc(s["protocol"])))
     if "tools" in s:
         rows.append(("Tools", str(s["tools"])))
-        rows.append(("Context cost", f"about {s['tool_tokens']:,} tokens for the tool definitions (estimated at four characters per token)"))
+        rows.append(("Context cost", f'about {s["tool_tokens"]:,} tokens for the tool definitions (estimated at four characters per token) · <a href="../../budget/?s={entry["slug"]}">Add up your setup</a>'))
         rows.append(("Tool definitions last changed", esc(s.get("tools_changed", "no change seen since first check"))))
     if "latency_ms" in s and s["status"] != "down":
         rows.append(("Handshake time", f"{s['latency_ms']} ms"))
@@ -800,9 +801,22 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
     ]:
         badge = {"schemaVersion": 1, "label": label, "message": message, "color": color}
         (out / "api" / f"badge-{name}.json").write_text(json.dumps(badge), encoding="utf-8")
+    (out / "budget").mkdir()
+    (out / "api" / "budget.json").write_text(json.dumps(budget.data(servers, tools_dir, generated), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (out / "budget" / "index.html").write_text(
+        page(
+            "MCP context budget calculator: how many tokens do your MCP servers use?",
+            "Pick the MCP servers you use and see how many tokens their tool definitions add to every prompt, the heaviest tools, and clashing tool names. Measured nightly.",
+            budget.body(servers, generated),
+            "../",
+            f"{SITE_URL}/budget/",
+            budget.JS,
+        ),
+        encoding="utf-8",
+    )
     (out / "llms.txt").write_text(llms_txt(servers), encoding="utf-8")
     (out / "llms-full.txt").write_text(llms_full_txt(servers, generated), encoding="utf-8")
-    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/"] + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
+    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/", f"{SITE_URL}/budget/"] + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{esc(u)}</loc><lastmod>{generated[:10]}</lastmod></url>\n" for u in urls)

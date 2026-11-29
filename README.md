@@ -34,7 +34,7 @@ assistants to tools and data. This repository is two things:
 > **The list below is the raw data. [The site](https://mcp.aianytime.net/) is where it's useful.** For every server it shows:
 > - **Does it work right now?** Live, needs auth, or down, from a real MCP handshake each night, with uptime history.
 > - **What tools does it have?** Every tool's name, description and input schema, before you connect anything.
-> - **How much context will it eat?** The tokens its tool definitions add to every prompt.
+> - **How much context will it eat?** The tokens its tool definitions add to every prompt. Add up your whole setup with the [context budget calculator](https://mcp.aianytime.net/budget/).
 > - **How do I add it?** A copy-paste install command, plus a [no-account list](https://mcp.aianytime.net/c/no-auth/) of servers that work with zero setup.
 
 Built and maintained by [AI Anytime](https://www.youtube.com/@AIAnytime). Additions come from the community — see [Contributing](#-contributing).
