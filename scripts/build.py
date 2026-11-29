@@ -791,6 +791,15 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
 
     api = {"generated": generated, "site": SITE_URL, "categories": CATEGORIES, "servers": [e | {"page": f"{SITE_URL}/s/{e['slug']}/"} for e in servers]}
     (out / "api" / "servers.json").write_text(json.dumps(api, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # shields.io endpoint badges, so the README's counters update with each nightly check
+    answered = sum(e["status"]["status"] in ("live", "auth") for e in servers)
+    checked = answered + sum(e["status"]["status"] == "down" for e in servers)
+    for name, label, message, color in [
+        ("servers", "servers listed", str(len(servers)), "5b4cf5"),
+        ("live", "answered last night", f"{answered} of {checked} hosted", "1f8a3b"),
+    ]:
+        badge = {"schemaVersion": 1, "label": label, "message": message, "color": color}
+        (out / "api" / f"badge-{name}.json").write_text(json.dumps(badge), encoding="utf-8")
     (out / "llms.txt").write_text(llms_txt(servers), encoding="utf-8")
     (out / "llms-full.txt").write_text(llms_full_txt(servers, generated), encoding="utf-8")
     urls = [f"{SITE_URL}/", f"{SITE_URL}/status/"] + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]

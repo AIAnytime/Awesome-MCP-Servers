@@ -4,7 +4,12 @@
 
 **A directory of Model Context Protocol servers that checks every hosted server nightly — plus runnable reference implementations you can learn from.**
 
-**[Browse the live directory →](https://mcp.aianytime.net/)**
+<a href="https://mcp.aianytime.net/"><img src="scripts/static/og.png" alt="mcp.aianytime.net — MCP servers we actually connect to, every night" width="760"></a>
+
+### **[→ Open the live directory at mcp.aianytime.net](https://mcp.aianytime.net/)**
+
+[![Servers listed](https://img.shields.io/endpoint?url=https%3A%2F%2Fmcp.aianytime.net%2Fapi%2Fbadge-servers.json&style=for-the-badge)](https://mcp.aianytime.net/)
+[![Answered last night](https://img.shields.io/endpoint?url=https%3A%2F%2Fmcp.aianytime.net%2Fapi%2Fbadge-live.json&style=for-the-badge)](https://mcp.aianytime.net/status/)
 
 [![Stars](https://img.shields.io/github/stars/AIAnytime/Awesome-MCP-Servers?style=flat-square&color=f5c518)](https://github.com/AIAnytime/Awesome-MCP-Servers/stargazers)
 [![Forks](https://img.shields.io/github/forks/AIAnytime/Awesome-MCP-Servers?style=flat-square&color=6f42c1)](https://github.com/AIAnytime/Awesome-MCP-Servers/network/members)
@@ -24,6 +29,13 @@ assistants to tools and data. This repository is two things:
 
 1. **A directory** — a categorized list of MCP servers the community has built and shipped. Every hosted server is sent a real MCP handshake each night, and [the site](https://mcp.aianytime.net/) shows which ones answered, which need auth, how many tools they expose and how much context those tools cost.
 2. **A teaching repo** — small, readable server implementations in Python you can clone, run, and copy from.
+
+> [!IMPORTANT]
+> **The list below is the raw data. [The site](https://mcp.aianytime.net/) is where it's useful.** For every server it shows:
+> - **Does it work right now?** Live, needs auth, or down, from a real MCP handshake each night, with uptime history.
+> - **What tools does it have?** Every tool's name, description and input schema, before you connect anything.
+> - **How much context will it eat?** The tokens its tool definitions add to every prompt.
+> - **How do I add it?** A copy-paste install command, plus a [no-account list](https://mcp.aianytime.net/c/no-auth/) of servers that work with zero setup.
 
 Built and maintained by [AI Anytime](https://www.youtube.com/@AIAnytime). Additions come from the community — see [Contributing](#-contributing).
 
