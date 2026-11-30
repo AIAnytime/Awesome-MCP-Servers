@@ -200,6 +200,7 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Search & discovery
 
+- **[Accenture Jobs API | HTF Agentic](https://apify.com/apifmcpfactory/accenture-jobs-api)** `http` — Collect Accenture job listings as JSON or CSV, with change detection and hiring reports. Requires your own Apify account. [HTF product guide](https://howthtechnologyfactory.pro/products/accenture-jobs-api.html)
 - **[Aethel](https://aethel.pro/mcp)** `http` — Read-only answers on what companies' own pages say about their AI interviews (who runs them, whether they are recorded or can be retaken, how long they take), each with its source page and the day it was read; no sign-in, no account. Endpoint: `https://us-central1-aethel-pro.cloudfunctions.net/mcp` · Registry: `pro.aethel/company-interviews`
 - **[Agentlist](https://www.agentlist.io/mcp)** `http` — Search AI agents and MCP servers by name or task and read profiles with source links, without an account or API key.
 - **[AgentoolRank](https://github.com/agent-gigmole/agentoolrank-mcp)** `http` — Search open-source AI agent tools and MCP servers ranked by live GitHub activity, refreshed daily, and get alternatives for any tool; read-only search needs no API key. Install: `claude mcp add --transport http agentoolrank https://agentoolrank.com/api/mcp` · [Docs](https://agentoolrank.com/agents) · Registry: `com.agentoolrank/agent-tools`
