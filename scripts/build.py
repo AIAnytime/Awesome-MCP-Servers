@@ -486,8 +486,8 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
     )
     body = f"""
 <div class="hero">
-<h1>MCP servers we actually connect to, <em>every night.</em></h1>
-<p class="lede">A community directory of Model Context Protocol servers. Each hosted server is sent a real MCP handshake nightly, so you can see which ones answer, which need a sign-in, how many tools they expose and how much of your context those tools cost.</p>
+<h1>MCP server directory, <em>checked every night.</em></h1>
+<p class="lede">Awesome MCP Servers is a community list of Model Context Protocol servers. Each hosted server is sent a real MCP handshake nightly, so you can see which ones answer, which need a sign-in, how many tools they expose and how much of your context those tools cost.</p>
 <div class="stats">
 <div class="stat"><b>{len(servers)}</b><span>servers listed</span></div>
 <div class="stat"><b class="live">{counts["live"]}</b><span>answer without credentials</span></div>
@@ -523,7 +523,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
 </section>
 """
     return page(
-        "Awesome MCP Servers: a directory that checks every server nightly",
+        "MCP Server Directory & List: Awesome MCP Servers, Checked Nightly",
         f"{len(servers)} Model Context Protocol servers, with hosted endpoints connected to nightly: status, auth, tool count and context cost.",
         body,
         "./",
