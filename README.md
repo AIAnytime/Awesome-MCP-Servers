@@ -753,6 +753,8 @@ Once merged, your server gets its own page and a status badge you can embed:
 - [Official MCP registry](https://registry.modelcontextprotocol.io)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) · [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [AI Anytime on YouTube](https://www.youtube.com/@AIAnytime) — MCP tutorials and walkthroughs
+- **[GMapsScraper](https://github.com/gmapsscraper/gmapsscraper-mcp)** - Find Google Maps listings and export emails, phones and websites. [gmapsscraper.io](https://gmapsscraper.io)
+
 
 ## 📜 License
 
