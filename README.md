@@ -642,7 +642,6 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Zaptu](https://zaptu.ai/agents/)** `http` — Connects people with independent local US home-service pros: send a consented contact request for house cleaning, pest control and other services, or get a plumbing number the person dials. A contact request, not a booking; no auth. Endpoint: `https://api.zaptu.ai/mcp` · Registry: `ai.zaptu/zaptu`
 - **[ZeroAi MCP](https://github.com/shaodianzuo-code/zeroai-mcp)** `stdio` — Read-only catalog of the ZeroAi storefront: search AI membership and CDK products, check stock, and get a purchase link; it does not place orders or take payment. 质保订阅，不保封号. Install: `npx -y github:shaodianzuo-code/zeroai-mcp`
 
-
 ### Work & productivity
 
 - **[/call-me](https://github.com/radres/call-me)** `http` — Rings your iPhone so an agent can ask a question out loud and get your spoken answer back as text, or text you; no auth on the endpoint, needs the /call-me iPhone app (paid subscription). Endpoint: `https://callmemcp.com/mcp`
