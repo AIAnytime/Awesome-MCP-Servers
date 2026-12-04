@@ -661,6 +661,7 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Cloud, ops & data
 
+- **[12happy](https://github.com/12happyhq/12happy-mcp)** `stdio` — Official MCP server for 12happy uptime monitoring: list, create and pause monitors, read uptime reports and incidents, and start maintenance windows. API key required; works on the free plan. Install: `npx -y 12happy-mcp` · [Docs](https://github.com/12happyhq/12happy-mcp#readme)
 - **[BatchData](https://github.com/batchdataco/batchdata-mcp-server)** `http` — Hosted MCP server for U.S. real estate data: property lookup, comparables, property search, owner skip tracing, phone verification and address geocoding. OAuth sign-in or API token. · [Docs](https://batchdata.io/mcp-server)
 - **[Clema](https://github.com/wilsonbright/clema-mcp)** `http` — Hosted remote MCP for U.S. higher-ed institutional research: work the IR data request queue and run read-only SQL on public IPEDS and College Scorecard data. OAuth sign-in, paid Clema plan with free trial. Endpoint: `https://mcp.clema.ai/mcp` · [Docs](https://clema.ai/docs/mcp)
 - **[CloudGPU](https://github.com/cloudgpu-app/cloudgpu-mcp)** `http` — GPU compute scheduling for agents through remote MCP with OAuth: discover task fit, review source-specific minute or started-hour billing, approve bounded work and retrieve results. Requires owner authorization and a prepaid balance for paid work; local stdio is also available with `npx -y cloudgpu-mcp` · [Docs](https://cloudgpu.app/docs/mcp)
