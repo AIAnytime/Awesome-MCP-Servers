@@ -132,7 +132,7 @@ def health_section(entry: dict) -> str:
         bits = [f"{up}% of the last {len(history)} daily checks reachable" if up is not None else f"{len(history)} daily check{'s' if len(history) != 1 else ''} so far"]
         if len(times) >= 3:
             bits.append(f"median response {round(median(times))} ms")
-        out += f'<h3>Recent history</h3><p class="note">{esc("; ".join(bits))}. Green answered, violet asked for auth, red did not answer.</p>{history_strip(history)}'
+        out += f'<h3>Recent history</h3><p class="note">{esc("; ".join(bits))}. Green answered, blue asked for auth, red did not answer.</p>{history_strip(history)}'
     return out
 
 

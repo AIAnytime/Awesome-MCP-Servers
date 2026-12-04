@@ -155,12 +155,12 @@ CSS = """
 :root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
 --bg:#FBFDFE;--card:#ffffff;--ink:#121118;--mute:#5f6470;--line:#e1e6ec;--accent:#5b3df5;--accent-soft:#ebe6ff;
 --lime:#d4f75e;--night:#0d0c12;--night-2:#17151f;--night-line:#2b2935;
---live:#1a7f37;--auth:#5b3df5;--down:#c0262d;--off:#8a8794;--code:#eef2f6}
+--live:#1a7f37;--auth:#2d6ae0;--down:#c0262d;--off:#8a8794;--code:#eef2f6}
 /* Dark: follows the system unless the visitor picked a theme with the header button. */
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
---accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#a594ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}}
+--accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#8db4ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}}
 :root[data-theme=dark]{--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
---accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#a594ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}
+--accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#8db4ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}
 .icon .sun{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .icon .sun{display:block}:root:not([data-theme=light]) .icon .moon{display:none}}
 :root[data-theme=dark] .icon .sun{display:block}:root[data-theme=dark] .icon .moon{display:none}
@@ -303,6 +303,23 @@ document.getElementById('refresh').addEventListener('click',()=>location.reload(
 
 
 CSS += sections.SECTION_CSS
+CSS += """
+/* Airtable-style select colours for tags, statuses and categories */
+:root{--blue-bg:#cfdfff;--blue-fg:#1d3a8a;--cyan-bg:#d0f0fd;--cyan-fg:#0b4f6c;--teal-bg:#c2f5e9;--teal-fg:#0d5546;--green-bg:#d1f7c4;--green-fg:#1f5a14;--yellow-bg:#ffeab6;--yellow-fg:#6e4800;--orange-bg:#fee2d5;--orange-fg:#8a3a12;--red-bg:#ffdce5;--red-fg:#9b1c3a;--pink-bg:#ffdaf6;--pink-fg:#8a1d6f;--purple-bg:#ede2fe;--purple-fg:#4b2a9a;--gray-bg:#eceef1;--gray-fg:#3d424b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--blue-bg:#1e3a6e;--blue-fg:#c4d8ff;--cyan-bg:#0f4a5c;--cyan-fg:#b8eafc;--teal-bg:#114d43;--teal-fg:#aef0df;--green-bg:#1f4d2b;--green-fg:#b7f0c1;--yellow-bg:#5a4410;--yellow-fg:#ffe3a0;--orange-bg:#5c2f16;--orange-fg:#fdd3bd;--red-bg:#5e1f2e;--red-fg:#ffc9d6;--pink-bg:#5a1d4f;--pink-fg:#ffcdf0;--purple-bg:#3f2a6b;--purple-fg:#e0d0ff;--gray-bg:#33363d;--gray-fg:#e2e4e9}}
+:root[data-theme=dark]{--blue-bg:#1e3a6e;--blue-fg:#c4d8ff;--cyan-bg:#0f4a5c;--cyan-fg:#b8eafc;--teal-bg:#114d43;--teal-fg:#aef0df;--green-bg:#1f4d2b;--green-fg:#b7f0c1;--yellow-bg:#5a4410;--yellow-fg:#ffe3a0;--orange-bg:#5c2f16;--orange-fg:#fdd3bd;--red-bg:#5e1f2e;--red-fg:#ffc9d6;--pink-bg:#5a1d4f;--pink-fg:#ffcdf0;--purple-bg:#3f2a6b;--purple-fg:#e0d0ff;--gray-bg:#33363d;--gray-fg:#e2e4e9}
+.pill,.state,.tag,.hint,.cat{display:inline-flex;align-items:center;border:0;border-radius:999px;padding:2px 9px;font:500 .74rem/1.35 var(--sans);letter-spacing:0;white-space:nowrap}
+.pill::before,.state::before{content:none!important}
+.pill.live,.state.verified,.hint.read{background:var(--green-bg);color:var(--green-fg)}
+.pill.auth{background:var(--blue-bg);color:var(--blue-fg)}
+.pill.down,.state.failed,.hint.danger{background:var(--red-bg);color:var(--red-fg)}
+.pill.unprobed,.state.untested,.hint{background:var(--gray-bg);color:var(--gray-fg)}
+.tag{background:var(--purple-bg);color:var(--purple-fg)}.tag.t-http{background:var(--cyan-bg);color:var(--cyan-fg)}.tag.t-sse{background:var(--yellow-bg);color:var(--yellow-fg)}.tag.t-stdio{background:var(--purple-bg);color:var(--purple-fg)}
+a.cat{text-decoration:none}a.cat:hover{filter:brightness(.96)}
+.chips a.cat{border:0;padding:5px 12px;font-size:.88rem}.chips a.cat span{color:inherit;opacity:.7}
+.cat.cat-developer-tools{background:var(--blue-bg);color:var(--blue-fg)}.cat.cat-search{background:var(--cyan-bg);color:var(--cyan-fg)}.cat.cat-knowledge-memory{background:var(--teal-bg);color:var(--teal-fg)}.cat.cat-media{background:var(--pink-bg);color:var(--pink-fg)}.cat.cat-security{background:var(--red-bg);color:var(--red-fg)}.cat.cat-finance{background:var(--green-bg);color:var(--green-fg)}.cat.cat-marketing{background:var(--orange-bg);color:var(--orange-fg)}.cat.cat-cloud-data{background:var(--purple-bg);color:var(--purple-fg)}.cat.cat-commerce-travel{background:var(--yellow-bg);color:var(--yellow-fg)}.cat.cat-productivity{background:var(--gray-bg);color:var(--gray-fg)}.cat.cat-no-auth{background:var(--green-bg);color:var(--green-fg)}.cat.cat-local{background:var(--gray-bg);color:var(--gray-fg)}
+"""
+CATEGORY_COLOR = {'developer-tools': 'blue', 'search': 'cyan', 'knowledge-memory': 'teal', 'media': 'pink', 'security': 'red', 'finance': 'green', 'marketing': 'orange', 'cloud-data': 'purple', 'commerce-travel': 'yellow', 'productivity': 'gray', 'no-auth': 'green', 'local': 'gray'}
 
 
 def jsonld(*items: dict) -> str:
@@ -425,13 +442,13 @@ def command_block(command: str) -> str:
 def card(entry: dict, root: str = "") -> str:
     s = entry["status"]
     text = " ".join([entry["name"], plain(entry["description"]), CATEGORIES[entry["category"]], entry["transport"], *s.get("tool_names", [])]).lower()
-    tag = "" if entry["transport"] == "none" else f'<span class="tag">{entry["transport"]}</span>'
+    tag = "" if entry["transport"] == "none" else f'<span class="tag t-{entry["transport"]}">{entry["transport"]}</span>'
     fact_html = "".join(f"<span>{f}</span>" for f in facts(entry))
     command = install_command(entry)
     return (
         f'<li class="card" data-name="{esc(entry["name"].lower())}" data-cat="{entry["category"]}" data-status="{s["status"]}" '
         f'data-tools="{s.get("tools", 0)}" data-tokens="{s.get("tool_tokens", 0)}" data-stars="{(s.get("repo") or {}).get("stars", 0)}" data-text="{esc(text)}">'
-        f'<h3><a href="{root}s/{entry["slug"]}/">{esc(entry["name"])}</a>{tag}{pill(entry)}</h3>'
+        f'<h3><a href="{root}s/{entry["slug"]}/">{esc(entry["name"])}</a>{pill(entry)}{tag}<span class="cat cat-{entry["category"]}">{esc(CATEGORIES[entry["category"]])}</span></h3>'
         f"<p>{md(entry['description'])}</p>"
         + (f'<div class="facts">{fact_html}</div>' if fact_html else "")
         + (command_block(command) if command else "")
@@ -457,8 +474,8 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
         else "<p>The whole directory, with the latest check results, is one JSON file.</p>"
     )
     chips = "".join(
-        f'<li><a href="c/{slug}/">{esc(title)} <span>{sum(e["category"] == slug for e in servers)}</span></a></li>' for slug, title in CATEGORIES.items()
-    ) + "".join(f'<li><a href="c/{slug}/">{esc(title)} <span>{sum(map(keep, servers))}</span></a></li>' for slug, title, _, keep in COLLECTIONS)
+        f'<li><a class="cat cat-{slug}" href="c/{slug}/">{esc(title)} <span>{sum(e["category"] == slug for e in servers)}</span></a></li>' for slug, title in CATEGORIES.items()
+    ) + "".join(f'<li><a class="cat cat-{slug}" href="c/{slug}/">{esc(title)} <span>{sum(map(keep, servers))}</span></a></li>' for slug, title, _, keep in COLLECTIONS)
     faq = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in FAQ)
     schema = jsonld(
         ORG,
@@ -565,7 +582,7 @@ def collection_page(slug: str, title: str, intro: str, entries: list[dict], gene
 def server_page(entry: dict, related: list[dict], detail: dict | None = None) -> str:
     s = entry["status"]
     url = f"{SITE_URL}/s/{entry['slug']}/"
-    rows = [("Category", f'<a href="../../c/{entry["category"]}/">{esc(CATEGORIES[entry["category"]])}</a>')]
+    rows = [("Category", f'<a class="cat cat-{entry["category"]}" href="../../c/{entry["category"]}/">{esc(CATEGORIES[entry["category"]])}</a>')]
     if entry["transport"] != "none":
         rows.append(("Transport", f"<code>{entry['transport']}</code>"))
     rows.append(("Source", f'<a href="{esc(entry["url"])}" rel="nofollow noopener">{esc(entry["url"])}</a>'))
