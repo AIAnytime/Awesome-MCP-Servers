@@ -152,23 +152,24 @@ def badge_svg(entry: dict) -> str:
 
 
 CSS = """
-:root{--bg:#f6f4ee;--card:#fffdf8;--ink:#121118;--mute:#625f6d;--line:#dedad0;--accent:#5b3df5;--accent-soft:#ebe6ff;
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+--bg:#FBFDFE;--card:#ffffff;--ink:#121118;--mute:#5f6470;--line:#e1e6ec;--accent:#5b3df5;--accent-soft:#ebe6ff;
 --lime:#d4f75e;--night:#0d0c12;--night-2:#17151f;--night-line:#2b2935;
---live:#1a7f37;--auth:#5b3df5;--down:#c0262d;--off:#8a8794;--code:#efece3}
+--live:#1a7f37;--auth:#5b3df5;--down:#c0262d;--off:#8a8794;--code:#eef2f6}
 /* Dark: follows the system unless the visitor picked a theme with the header button. */
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0c12;--card:#17151f;--ink:#f6f4ee;--mute:#a9a6b5;--line:#2b2935;
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
 --accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#a594ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}}
-:root[data-theme=dark]{--bg:#0d0c12;--card:#17151f;--ink:#f6f4ee;--mute:#a9a6b5;--line:#2b2935;
+:root[data-theme=dark]{--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
 --accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#a594ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}
 .icon .sun{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .icon .sun{display:block}:root:not([data-theme=light]) .icon .moon{display:none}}
 :root[data-theme=dark] .icon .sun{display:block}:root[data-theme=dark] .icon .moon{display:none}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 body{min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;width:100%}
 a{color:var(--accent)}
-code{font:.86em "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+code{font:.86em var(--mono);background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
 .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
 header.top{border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
@@ -183,8 +184,9 @@ nav a+.icon{margin-left:18px}
 .icon:hover{color:var(--accent);border-color:var(--accent)}
 .icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hero{padding:44px 0 18px}
-h1{font:400 clamp(2.3rem,6vw,3.6rem)/1.05 "Instrument Serif",ui-serif,Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
-h1 em{font-style:italic;color:var(--accent)}
+h1{font:700 clamp(2rem,5.2vw,3.1rem)/1.08 var(--sans);letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
+em,i{font-style:normal}em{font-weight:600}
+h1 em{color:var(--accent);font-weight:inherit}
 .lede{font-size:1.1rem;color:var(--mute);max-width:64ch;margin:0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:26px 0 8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -203,7 +205,7 @@ h1 em{font-style:italic;color:var(--accent)}
 .card h3 a{color:var(--ink);text-decoration:none}
 .card h3 a:hover{text-decoration:underline}
 .card p{margin:6px 0 0;color:var(--mute);font-size:.94rem;overflow-wrap:anywhere}
-.tag{font:500 .7rem "Geist Mono",ui-monospace,Menlo,monospace;background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 6px}
+.tag{font:500 .7rem var(--mono);background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 6px}
 .pill{font-size:.76rem;font-weight:600;white-space:nowrap}
 .pill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:currentColor}
 .live{color:var(--live)}.auth{color:var(--auth)}.down{color:var(--down)}.unprobed{color:var(--off)}
@@ -223,24 +225,24 @@ h2{font-size:1.35rem;letter-spacing:-.02em;margin:0 0 10px}
 .fineprint{margin-top:44px;color:var(--mute);font-size:.86rem}
 footer{margin-top:22px;background:var(--night);color:#b9b6c6;font-size:.92rem;border-top:1px solid var(--night-line)}
 footer .wrap{padding-top:36px;padding-bottom:36px}
-footer a{color:#f6f4ee}
+footer a{color:#FBFDFE}
 .foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;align-items:start}
-.foot h2{font:400 1.7rem/1.1 "Instrument Serif",ui-serif,Georgia,serif;color:#f6f4ee;margin:0 0 8px;letter-spacing:0}
+.foot h2{font:700 1.7rem/1.1 var(--sans);color:#FBFDFE;margin:0 0 8px;letter-spacing:-.02em}
 .foot p{margin:0 0 12px;max-width:46ch}
 .foot .links a{margin-right:16px;white-space:nowrap}
 .academy{background:var(--night-2);border:1px solid var(--night-line);border-radius:16px;padding:20px 22px}
-.academy .eyebrow{font:500 .72rem "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
-.academy h3{font:400 1.5rem/1.15 "Instrument Serif",ui-serif,Georgia,serif;color:#f6f4ee;margin:6px 0 8px}
+.academy .eyebrow{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
+.academy h3{font:700 1.3rem/1.2 var(--sans);letter-spacing:-.02em;color:#FBFDFE;margin:6px 0 8px}
 .academy a.cta{display:inline-block;background:var(--lime);color:#121118;font-weight:600;text-decoration:none;border-radius:999px;padding:9px 18px;margin-top:4px}
 .academy a.cta:hover{filter:brightness(1.06)}
 .support{margin-top:44px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:center}
-.support h2{font:400 1.8rem/1.1 "Instrument Serif",ui-serif,Georgia,serif;margin:0 0 6px;letter-spacing:0}
+.support h2{font:700 1.8rem/1.1 var(--sans);margin:0 0 6px;letter-spacing:-.02em}
 .support p{margin:0;color:var(--mute);max-width:52ch}
 .yt{display:inline-flex;align-items:center;gap:8px;background:#e62117;color:#fff!important;font-weight:600;text-decoration:none;border-radius:999px;padding:10px 20px;margin-top:14px}
 .yt:hover{filter:brightness(1.08)}
 .yt svg{width:20px;height:20px;fill:currentColor}
 .btc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.btc .eyebrow{font:500 .72rem "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#f7931a}
+.btc .eyebrow{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#f7931a}
 .btc .cmd{margin-top:8px}
 .btc .cmd code{font-size:.8rem}
 nav a.ytnav{color:#e62117;font-weight:600}
@@ -344,7 +346,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <meta name="keywords" content="{esc(KEYWORDS)}">
 <meta name="author" content="AI Anytime">
 <meta name="robots" content="{'index,follow,max-image-preview:large,max-snippet:-1' if index else 'noindex,follow'}">
-<meta name="theme-color" content="#f6f4ee">
+<meta name="theme-color" content="#FBFDFE">
 <link rel="canonical" href="{esc(canonical)}">
 <link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/json" title="Directory data" href="{root}api/servers.json">
@@ -363,9 +365,6 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <meta name="twitter:description" content="{esc(description)}">
 <meta name="twitter:image" content="{SITE_URL}/og.png">
 {schema}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
 <script>try{{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <style>{CSS}</style>
 </head>

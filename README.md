@@ -4,7 +4,7 @@
 
 **A directory of Model Context Protocol servers that checks every hosted server nightly — plus runnable reference implementations you can learn from.**
 
-<a href="https://mcp.aianytime.net/"><img src="scripts/static/og.png" alt="mcp.aianytime.net — MCP servers we actually connect to, every night" width="760"></a>
+<a href="https://mcp.aianytime.net/"><img src="scripts/static/og.png" alt="mcp.aianytime.net — MCP server directory, checked every night" width="760"></a>
 
 ### **[→ Open the live directory at mcp.aianytime.net](https://mcp.aianytime.net/)**
 
