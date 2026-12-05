@@ -1,0 +1,771 @@
+{
+ "server": "srezai",
+ "checked": "2026-12-05",
+ "tools": [
+  {
+   "name": "answer_search",
+   "title": "Ответ по источникам / Answer search",
+   "description": "Полный RAG-цикл: поиск источников, семантическое ранжирование (BGE-reranker), чтение релевантных страниц и синтез готового ответа с релевантностью каждого источника (0–1).\nКогда: нужен итоговый ответ на вопрос, а не список ссылок; требуется интерпретация и синтез по нескольким источникам.\nКогда не: нужен один факт или просто ссылки — web_search (в разы дешевле); нужно проверить конкретное утверждение — verify_claim; нужен текст страницы — read_url.\nЦена зависит от depth: fast — 3 кредита, balanced — 5, deep — 10.\nEN: Search + rerank + read + synthesize a cited answer. Links only → web_search; check a claim → verify_claim.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "Question or search query"
+     },
+     "depth": {
+      "default": "balanced",
+      "description": "fast: 2 pages, balanced: 5 (default), deep: 10; more = better, slower",
+      "type": "string",
+      "enum": [
+       "fast",
+       "balanced",
+       "deep"
+      ]
+     },
+     "language": {
+      "default": "auto",
+      "description": "Search and answer language: auto, ru, en",
+      "type": "string",
+      "enum": [
+       "auto",
+       "ru",
+       "en"
+      ]
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "crawl",
+   "title": "Обойти сайт / Crawl a site",
+   "description": "Читает раздел сайта: сначала карту адресов (как map), затем текст найденных страниц. Один вызов вместо «нашёл ссылку — прочитал — нашёл следующую».\nКогда: нужно содержимое нескольких страниц одного сайта — «собери все события с агрегатора», «прочитай раздел документации», «что в этом каталоге».\nКогда не: нужен только список адресов — map (дешевле, страницы не читаются); нужна одна страница — read_url.\nsearch фильтрует по ТЕКСТУ прочитанных страниц, selectPaths/excludePaths — по самим адресам: сначала map, затем crawl с selectPaths по нужному разделу.\nfilesOnly: true — страницы читаются ради ссылок, а возвращаются найденные документы (pdf, docx, xlsx); так находят прайсы и каталоги, которых нет в sitemap. Цена та же — страницы всё равно читаются.\nВозвращает: pages (адрес, заголовок, до 20 000 символов) и skipped — что не прочиталось и почему; недоступная страница не роняет весь обход.\nЦена: карта (1 кредит за 10 адресов, минимум 1) плюс 1 кредит за каждую прочитанную страницу; непрочитанная не считается.\nEN: Crawl a site section: map plus page texts, or document links with filesOnly. URLs only → map; one page → read_url. Billed per page read.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Site or page URL (http/https)"
+     },
+     "limit": {
+      "description": "Pages to read (1-20, default 5)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "types": {
+      "description": "filesOnly: document extensions to look for (pdf, docx, xlsx, csv…); all by default",
+      "maxItems": 15,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "filesOnly": {
+      "description": "Collect document links instead of text; honours types; same price as crawl",
+      "type": "boolean"
+     },
+     "search": {
+      "description": "Keep pages whose text or title contains these words",
+      "type": "string"
+     },
+     "selectPaths": {
+      "description": "Read only URLs containing any of these substrings; target a section",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "excludePaths": {
+      "description": "Skip URLs containing any of these substrings",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "includeSubdomains": {
+      "description": "Treat subdomains as own",
+      "type": "boolean"
+     },
+     "intent": {
+      "description": "Plain-language goal; the URL map is ranked by meaning (if enabled server-side)",
+      "type": "string",
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "deep_research",
+   "title": "Глубокое исследование / Deep research",
+   "description": "Многошаговое исследование: сам формулирует запросы, ищет, читает источники и возвращает связный ответ со ссылками на использованные страницы.\nКогда: нужен вывод по нескольким источникам — «сравни», «разберись», «что известно о»; готовый ответ, а не список ссылок.\nКогда не: нужен один факт или список ссылок — web_search (в 20 раз дешевле и за секунды).\nДолгий вызов: ждёт 45 секунд, дальше отдаёт `[research_pending]` и ticket — вызовите инструмент снова с ticket (дозабор бесплатен, опрос раз в 1–2 минуты; висит больше 90 минут — перезапустите или сузьте).\nЦена: 20 кредитов плюс 3 за каждую 1000 токенов ответа, один раз за задачу.\nEN: Multi-step research with a cited answer; poll with the ticket from [research_pending]. One fact or links → web_search.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "Research question; required to start, omit when polling by ticket",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "ticket": {
+      "description": "Ticket from [research_pending]; wait for the result, free re-poll",
+      "type": [
+       "string",
+       "number"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract",
+   "title": "Извлечь данные / Extract",
+   "description": "Читает страницу и возвращает JSON строго по вашей схеме: только запрошенные поля, без текста страницы. Чего на странице нет — null, значения не домысливаются.\nКогда: нужны 2–5 конкретных значений — цена, характеристики, автор и дата, список вакансий; надо сэкономить контекст вместо чтения всей страницы.\nКогда не: нужен связный текст или заранее неизвестно, что искать, — read_url (в 4 раза дешевле).\nСхема принимает сокращённую форму {\"title\":\"string\",\"price\":\"number?\"} («?» — поле необязательное, «[]» — массив), полный JSON Schema тоже; описания полей повышают точность.\nЦена: 2 кредита за каждую ссылку.\nEN: Page → JSON by your schema, only requested fields. Prose or unknown target → read_url. 2 credits per link.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "url": {
+      "description": "Page URL (http/https)",
+      "type": "string",
+      "format": "uri"
+     },
+     "urls": {
+      "description": "URLs (1-10) instead of url; one schema for all, billed per page",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri"
+      }
+     },
+     "schema": {
+      "description": "Result schema (required): {\"title\":\"string\",\"price\":\"number?\"} or full JSON Schema; field descriptions help"
+     },
+     "instruction": {
+      "description": "Parsing hint, e.g. \"use the discounted price\"",
+      "type": "string",
+      "maxLength": 1000
+     },
+     "engine": {
+      "description": "auto (default), fast, dynamic, stealth",
+      "type": "string",
+      "enum": [
+       "auto",
+       "fast",
+       "dynamic",
+       "stealth"
+      ]
+     }
+    },
+    "required": [
+     "schema"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "fetch_page",
+   "title": "Скриншот страницы / Screenshot",
+   "description": "Открывает страницу полноценным браузером и возвращает скриншот картинкой прямо в ответе, ссылку на полноразмерный файл и текст страницы в markdown.\nКогда: нужно УВИДЕТЬ страницу — раскладку, цвета, типографику, визуальную иерархию: «повтори дизайн как здесь», «что не так с вёрсткой».\nКогда не: нужен только текст — read_url (1 кредит против 3, и быстрее); нужны отдельные значения — extract.\nЕсли браузер не отрендерил страницу, придёт её текст (как у read_url), об этом будет сказано, спишется 1 кредит вместо 3.\nЦена: 3 кредита.\nEN: Full-browser screenshot plus page text, for seeing layout. Text only → read_url; values → extract. 3 credits (1 if no screenshot).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Full page URL (http/https)"
+     },
+     "maxChars": {
+      "description": "Page text characters (200-50000, default 4000)",
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 50000
+     },
+     "screenshotMode": {
+      "description": "full: whole page (default); viewport: first screen only",
+      "type": "string",
+      "enum": [
+       "full",
+       "viewport"
+      ]
+     },
+     "maxHeight": {
+      "description": "Screenshot height cap in pixels (200-20000), crops from the top",
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 20000
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_usage",
+   "title": "Баланс и лимиты / Usage",
+   "description": "Баланс, остаток суточной квоты, время сброса окна, burst-лимит и расход за сутки и неделю по услугам — компактный JSON; verbose: true добавляет человекочитаемый отчёт и прайс-лист всех инструментов.\nКогда: вызов упал с [rate_limited] и надо понять, ждать секунды или до следующих суток; спрашивают про баланс и расходы; надо сверить свой лог со списаниями; планируется большой батч.\nКогда не: нужен только прайс без расхода — цены описаны у самих инструментов.\nБесплатно: квоту и лимит запросов не расходует.\nEN: Balance, quota, burst and spending report. Use after [rate_limited] or when asked about credits; free.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "verbose": {
+      "description": "true: human-readable report with the full price list",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "image_search",
+   "title": "Поиск изображений / Image search",
+   "description": "Ищет изображения по текстовому запросу и возвращает прямые ссылки на файлы, страницу-источник и разрешение; файлы не скачиваются.\nКогда: нужны картинки, фотографии, логотипы, схемы.\nКогда не: нужен текст или факты — web_search; нужно увидеть, как выглядит конкретная страница, — fetch_page.\nЦена: 1 кредит за вызов.\nEN: Image search: direct file links and source pages. Text or facts → web_search; page layout → fetch_page.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "What to search for"
+     },
+     "num": {
+      "description": "How many images (1-48, default 12)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 48
+     },
+     "timeRange": {
+      "description": "Recency: all, day, week, month, year",
+      "type": "string",
+      "enum": [
+       "all",
+       "day",
+       "week",
+       "month",
+       "year"
+      ]
+     },
+     "safe": {
+      "description": "Safe search (on by default)",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "map",
+   "title": "Карта сайта / Map a site",
+   "description": "Собирает адреса страниц сайта: robots.txt → Sitemap:, затем /sitemap.xml и /sitemap_index.xml (включая вложенные карты), а если карт нет — ссылки со стартовой. Возвращает адреса, total и разбивку по разделам.\nКогда: известен сайт, а не страница — «какие страницы есть на сайте», «дай список адресов для чтения», «собери все события с агрегатора»; нужны файлы (прайсы, PDF) — types.\nКогда не: нужен текст страниц — crawl (он читает найденное); нужен ответ по теме без привязки к сайту — web_search.\nФильтр search сравнивает подстроку с АДРЕСОМ, поэтому для русских сайтов указывайте латинский кусок пути. Один вызов читает до 8 карт сайта.\nЦена: 1 кредит за каждые 10 возвращённых адресов, минимум 1; сайт, который не пустил, не тарифицируется.\nEN: Site URL map from sitemaps with sections breakdown; types keeps PDFs/docs. Page text → crawl; topic answer → web_search.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Site or page URL (http/https)"
+     },
+     "limit": {
+      "description": "URLs to return (1-200, default 50); total shows all found",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "search": {
+      "description": "Keep URLs containing this substring; filters URLs, not page text",
+      "type": "string"
+     },
+     "selectPaths": {
+      "description": "Keep only URLs containing any of these path substrings",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "excludePaths": {
+      "description": "Drop URLs containing any of these substrings",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "types": {
+      "description": "Keep documents only: pdf, docx, xlsx, csv; read them with read_url",
+      "maxItems": 15,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "intent": {
+      "description": "Section goal in plain words; ranks URLs by meaning (if enabled)",
+      "type": "string",
+      "maxLength": 300
+     },
+     "includeSubdomains": {
+      "description": "Treat subdomains as own (default: same host only)",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "read_url",
+   "title": "Прочитать страницу / Read a page",
+   "description": "Открывает страницу по известному адресу и возвращает её текст чистым markdown без навигации и рекламы; JavaScript исполняется, SPA читаются. Читает и файлы: PDF (включая сканы), docx, xlsx, pptx, ODF, RTF, EPUB, txt/md/csv/json/xml.\nКогда: адрес известен и нужен текст — статья, документация, карточка товара, PDF по ссылке; длинная страница приходит окнами, продолжение — по offset из ответа.\nКогда не: адреса нет — сначала web_search; страниц несколько — read_urls; нужны 2–5 полей — extract; нужно увидеть вёрстку — fetch_page.\nСтарые двоичные .doc/.xls/.ppt не читаются: нужен файл в новом формате.\nЦена: 1 кредит — самый дешёвый способ получить содержимое страницы.\nEN: Fetch one known URL as clean markdown (JS rendered; PDF/Office files too). No URL → web_search; several pages → read_urls; fields → extract; layout → fetch_page.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Full page URL (http/https)"
+     },
+     "maxChars": {
+      "description": "Characters to return (200-50000, default 4000); raise for full text",
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 50000
+     },
+     "offset": {
+      "description": "Resume offset from the previous response; do not compute it",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "fresh": {
+      "description": "Re-read the page instead of cached text; price unchanged",
+      "type": "boolean"
+     },
+     "engine": {
+      "description": "auto (default), fast, dynamic (SPA), stealth; set if you know the site",
+      "type": "string",
+      "enum": [
+       "auto",
+       "fast",
+       "dynamic",
+       "stealth"
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "read_urls",
+   "title": "Прочитать несколько / Read several",
+   "description": "Читает пачку страниц параллельно и возвращает текст каждой чистым markdown — то же, что read_url, но одним вызовом и заметно быстрее.\nКогда: на руках список ссылок (например топ выдачи web_search); нужно прочитать несколько страниц подряд.\nКогда не: страница одна — read_url; нужны отдельные поля, а не текст, — extract.\nЧастичный успех — норма: упавшие ссылки перечислены блоком «Не прочитано» с кодом ошибки. Длинные страницы обрезаны по maxChars — дочитывайте по одной через read_url с offset.\nЦена: 1 кредит за каждую ссылку.\nEN: Read a batch of pages in one call. One page → read_url; fields → extract. Partial failures are listed; billed per link.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "urls": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri"
+      },
+      "description": "URLs (1-10); duplicates dropped, plan caps: 5 free, 10 paid"
+     },
+     "maxChars": {
+      "description": "Characters per page (200-50000, default 4000); modest on a batch",
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 50000
+     },
+     "engine": {
+      "description": "auto (default), fast, dynamic, stealth; applies to every link",
+      "type": "string",
+      "enum": [
+       "auto",
+       "fast",
+       "dynamic",
+       "stealth"
+      ]
+     },
+     "fresh": {
+      "description": "Re-read every page instead of cached text; price unchanged",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "urls"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "verify_claim",
+   "title": "Проверить утверждение / Verify claim",
+   "description": "Проверяет утверждение: ищет источники, читает несколько независимых страниц и возвращает вердикт с дословными цитатами. Каждая цитата сверена с текстом страницы, не найденная — отброшена.\nКогда: факт нельзя брать на веру — цифра, дата, «X поддерживает Y», утверждение из ответа пользователя или из вашей памяти; особенно если контекст не вмещает 4–5 страниц целиком.\nКогда не: нужен обзор темы — answer_search; нужен текст конкретной страницы — read_url.\nВердикт: supported / refuted / mixed / unverified; последние два — нормальный результат, а не сбой. Считает в независимых доменах: смотрите agreeing/disagreeing и confidence, а не только вердикт.\nЦена: 8 кредитов.\nEN: Verify one claim against independent sources, return verdict and verbatim quotes. Topic overview → answer_search; page text → read_url.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "claim": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "One checkable fact, not a question or a topic"
+     },
+     "maxSources": {
+      "description": "Independent sources to read (2-5, default 4); price unchanged",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 5
+     },
+     "timeRange": {
+      "description": "Recency for claims that may be stale: all, day, week, month, year",
+      "type": "string",
+      "enum": [
+       "all",
+       "day",
+       "week",
+       "month",
+       "year"
+      ]
+     },
+     "language": {
+      "description": "Source search language: auto, ru, en",
+      "type": "string",
+      "enum": [
+       "auto",
+       "ru",
+       "en"
+      ]
+     },
+     "query": {
+      "description": "Custom query when the claim searches poorly as written",
+      "type": "string",
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "claim"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "web_search",
+   "title": "Веб-поиск / Web search",
+   "description": "Ищет в живом вебе и возвращает ранжированный список: ссылка, заголовок, сниппет, домен, дата публикации (когда движок её отдаёт). Сильное покрытие русскоязычного веба.\nКогда: нужны свежие факты, ссылки или данные новее отсечки знаний; «найди», «поищи в интернете», «какие источники», «новости за неделю»; нужны документы (filetype: pdf/docx) или раздел сайта (site:).\nКогда не: адрес страницы уже известен — read_url; нужны 2–5 конкретных значений — extract; нужен готовый ответ по источникам — answer_search.\nОператоры site:, -site:, filetype:, intitle:, inurl:, «фраза», OR разбираем сами, поэтому выдача им соответствует.\nЦена: 1 кредит за вызов; выдача живая — повтор того же запроса списывается снова.\nEN: Live web search: ranked links and snippets for fresh facts, source lists, news, filetype:/site: queries. Known URL → read_url; fields → extract; written answer → answer_search.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "Search query (required)"
+     },
+     "category": {
+      "description": "Category: general, news, it, science, marketplace",
+      "type": "string",
+      "enum": [
+       "general",
+       "news",
+       "it",
+       "science",
+       "marketplace"
+      ]
+     },
+     "timeRange": {
+      "description": "Publication date window; we filter and report dropped pages",
+      "type": "string",
+      "enum": [
+       "all",
+       "day",
+       "week",
+       "month",
+       "year"
+      ]
+     },
+     "publishedAfter": {
+      "description": "Lower date bound YYYY-MM-DD; overrides timeRange",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "publishedBefore": {
+      "description": "Upper date bound YYYY-MM-DD",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "language": {
+      "description": "Language: auto, ru, en",
+      "type": "string",
+      "enum": [
+       "auto",
+       "ru",
+       "en"
+      ]
+     },
+     "country": {
+      "description": "Country profile: auto, ru, by, kz, us, gb, de. Sets default language (unless explicit) and puts that country domains first; result set unchanged",
+      "type": "string",
+      "enum": [
+       "auto",
+       "ru",
+       "by",
+       "kz",
+       "us",
+       "gb",
+       "de"
+      ]
+     },
+     "num": {
+      "description": "How many results (1-30)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+     },
+     "depth": {
+      "description": "auto: more engines/results; flash: faster, narrow, one fact",
+      "type": "string",
+      "enum": [
+       "flash",
+       "auto"
+      ]
+     },
+     "excerpts": {
+      "description": "Also pull real text of top pages (+3-10 s, same price)",
+      "type": "boolean"
+     },
+     "chunksPerSource": {
+      "description": "Text chunks per top-4 result (0-5), deeper than excerpt",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+     },
+     "includeRawContent": {
+      "description": "Full text of top-4 results (up to 20k chars each); mind num",
+      "type": "boolean"
+     },
+     "includeDomains": {
+      "description": "Search only these sites, subdomains included (up to 10)",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "excludeDomains": {
+      "description": "Exclude these sites and their subdomains (up to 10)",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "yt_srt",
+   "title": "Субтитры YouTube / YouTube transcripts",
+   "description": "Возвращает текст ролика YouTube по ссылке: субтитры (ручные или автоматические) с таймкодами, окном from/to и лимитом символов; до 5 роликов за вызов текстом, без скачивания видео.\nКогда: нужен текст, конспект или цитата из видео — «о чём ролик», «что сказали на 12-й минуте», «найди в лекции кусок про X».\nКогда не: нужен факт из ролика — verify_claim; нужен текст статьи — read_url.\nОкно from/to задаётся в СЕКУНДАХ от начала. Ролик без субтитров, приватный или прямой эфир не читается.\nЦена: 15 кредитов за каждый успешно отданный ролик; неотданный не тарифицируется.\nEN: YouTube transcript with timecodes (window in seconds, up to 5 videos). Fact-check → verify_claim; article text → read_url.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "videos": {
+      "minItems": 1,
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "YouTube links (1-5); duplicates dropped"
+     },
+     "languages": {
+      "default": [
+       "ru",
+       "en"
+      ],
+      "description": "Subtitle languages by priority (1-5, default ru, en)",
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "timestamps": {
+      "description": "true: each line starts with [mm:ss]; false: plain text, cheaper",
+      "type": "boolean"
+     },
+     "from": {
+      "description": "Window start, SECONDS from video start (default 0)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "to": {
+      "description": "Window end, SECONDS; must be greater than from",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "maxChars": {
+      "default": 200000,
+      "description": "Characters per video (200-200000, default 200000); continue via from/to",
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 200000
+     }
+    },
+    "required": [
+     "videos"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "skill://srezai-read/SKILL.md",
+   "name": "srezai-read",
+   "description": "Чтение страниц через srezai: Markdown, PDF и Office, большая страница окнами по offset, пачки ссылок, 2–5 полей по JSON-схеме, скриншот вёрстки. Триггеры: «прочитай», «что на странице», «страница не влезла», «вытащи поля». English: read page, scrape page, PDF, extract fields, screenshot.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://srezai-research/SKILL.md",
+   "name": "srezai-research",
+   "description": "Проверка и синтез: вердикт по факту с цитатами (verify до текста), готовый ответ по источникам, глубокое исследование. Триггеры: «проверь факт», «проверь до текста», «собери ответ», «исследуй тему». English: fact check, verify claim, deep research, cited answer.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://srezai-search/SKILL.md",
+   "name": "srezai-search",
+   "description": "Поиск в вебе через srezai: ссылки, факты, сниппеты, свежие новости, картинки, документы (PDF). Триггеры: «найди», «поищи в интернете», «какие источники», «новости за неделю», «найди PDF на сайте». Полный текст страницы — srezai-read. English: web search, document search, filetype search, news search, images, links, scrape SERP.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://srezai-site/SKILL.md",
+   "name": "srezai-site",
+   "description": "Карта и обход сайта: разделы и адреса, объём, поиск файлов (PDF, прайсы, каталоги), чтение раздела целиком, обход документации. Триггеры: «какие страницы на сайте», «обойди сайт», «собери раздел», «все события с агрегатора», «найди прайсы на сайте». English: site map, find PDFs, site document search, crawl website, sitemap, scrape section.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://srezai-transcript/SKILL.md",
+   "name": "srezai-transcript",
+   "description": "Субтитры и текст видео YouTube: конспект, цитата с таймкодом, длинные записи до 200 тыс. символов. Триггеры: «субтитры», «о чём видео», «цитата из видео», «что сказали в ролике». English: YouTube transcript, video quote, timestamp.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://srezai-web/SKILL.md",
+   "name": "srezai-web",
+   "description": "Веб-доступ srezai: какой канал выбрать (CLI, MCP, REST), ключ и оплата, пробный режим, экономия кредитов, бюджет задачи, что делать с 401/402/429. Триггеры: «настрой srezai», «почему 401», «сколько потрачу». English: srezai setup, keys, billing, budget, credits.",
+   "mimeType": "text/markdown"
+  }
+ ]
+}

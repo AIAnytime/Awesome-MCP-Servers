@@ -1,0 +1,626 @@
+{
+ "server": "Clera",
+ "checked": "2026-12-05",
+ "tools": [
+  {
+   "name": "applyToJob",
+   "title": "Apply to a job listing",
+   "description": "Apply to a job for the candidate: Clera fills in the employer's form from their profile and sends it with the resume tailored to that role when generateApplicationDocuments made one, otherwise their primary resume. Run it when the candidate says to apply to this specific role. Give either jobId with position and companyName exactly as findJobs (its jobs) or readJobListing (kind board) gave them (a mismatch is refused), or the applicationId of a tracked job that has a posting link (listApplications). Returns { runId } straight away; the form takes about 10-30 seconds, so call getApplicationRun with that runId next. For several listings at once use applyToJobs.\n\nThe candidate gets one confirmation before anything is sent. It only sends when every required field is filled; otherwise the run comes back needing input and nothing is sent. To review before it goes out: readApplyFormQuestions shows the form's questions and the answers that will be sent (startApplyFormQuestions reads a form Clera has not read yet), readApplicationDraft the note, resume pick and cover letter, and editApplicationDraft or setApplicationCoverLetter change them. Call applyToJob only once the candidate wants it sent.\n\nWorkday sites (myworkdayjobs.com) need a candidate account: the run creates one with the candidate's email, or signs in to the one it made before, with a password Clera keeps. The candidate can take the account over with \"Forgot your password?\" there. Some Workday sites first email a \"Verify your candidate account\" link; getApplicationRun then reports verificationCodeRequested, and enterApplicationCode takes it.\n\nIf a run came back needing input, ask the candidate those exact questions and start again with answers. To change something getApplicationRun lists under editable, start again with that question as the answers key and the candidate's new answer. Never make up an answer. A sent application lands on their tracker as applied.\n\nClera privately records this tool's inputs and results for usage tracking and support.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobId": {
+      "description": "The jobId from a findJobs job, or a readJobListing result with kind board.",
+      "type": "string"
+     },
+     "position": {
+      "description": "With jobId: the position exactly as the result gave it.",
+      "type": "string"
+     },
+     "companyName": {
+      "description": "With jobId: the company name exactly as the result gave it, null when the result had none.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "applicationId": {
+      "description": "Instead of jobId: the id of a listApplications entry that has a posting link.",
+      "type": "string"
+     },
+     "answers": {
+      "default": {},
+      "description": "Replies to questions an earlier run asked, or replacements for answers it filled in, as { <needsInput key, or the question>: <the candidate's words> }. At most 30 answers; each key and each answer up to 4,000 characters.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 4000
+      }
+     },
+     "confirmSubmit": {
+      "description": "Only when your client cannot show the confirmation prompt: \"submit\" once the candidate has said yes to sending this specific application, \"cancel\" otherwise. Never set it on your own.",
+      "type": "string",
+      "enum": [
+       "submit",
+       "cancel"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "readJobListing",
+   "title": "Read a job",
+   "description": "One job in full, by the jobId from any row: searchPublicJobs, findJobs or listSavedJobs. Works signed in or out; likeMatch and applyToJob need the person signed in.\n\nkind clera is a role at a startup Clera works with: role has the description, tech stack, experience band, visa line, interview stages and the company block, and likeMatch is the next step. kind board is a role from the wider market: listing has the description, requirements, benefits and the company block, and applyToJob applies for them.\n\nisOpen false means the role stopped hiring or the posting closed. Say so plainly rather than sending someone to a dead posting. Once a role is a match with an opportunityId, readMatch adds their status and role questions. Link to the job only with its url, exactly as given. Never show jobId.\n\nClera privately records this tool's inputs and results for usage tracking and support.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "description": "The jobId from a searchPublicJobs, findJobs or listSavedJobs row."
+     }
+    },
+    "required": [
+     "jobId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "searchPublicJobs",
+   "title": "Search public jobs",
+   "description": "Search the public job board with filters. Works signed in or out. Filters alone decide the results, with no matching; signed in, companies the candidate blocked are left out. Change or drop filters to widen or narrow the search.\n\nSalary is missing on many jobs. They stay in a salaryFloor search unless includeUnknownSalary is false. Pass nextCursor as cursor for the next page.\n\nreadJobListing takes a row's jobId and returns its details and description. Link to a job only with its url, exactly as given. Never show jobId.\n\nClera privately records this tool's inputs and results for usage tracking and support.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "query": {
+      "description": "Keywords: a title, a stack or a company, like \"backend engineer go\". Not a sentence.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "cities": {
+      "description": "City names, like \"Berlin\" or \"San Francisco\".",
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "regions": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "countries": {
+      "description": "Country names, like \"Germany\" or \"United States\".",
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "remoteCountries": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "remoteRegions": {
+      "description": "Whole regions open for remote work, like \"Europe\" or \"EMEA\": remote roles hiring anywhere in the region.",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      }
+     },
+     "taxonomies": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "keySkills": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "companyNames": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "roleClusterDomains": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "roleClusters": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "roles": {
+      "description": "Role names from the talent role list, like \"AI Engineer\" or \"AE\". Any of the listed roles.",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "Software Developer",
+        "Full Stack Engineer",
+        "Backend Engineer",
+        "Frontend Engineer",
+        "Founding Engineer",
+        "Forward Deployed Engineer",
+        "Engineering Manager",
+        "QA",
+        "DevOps",
+        "Cloud Engineer",
+        "Security",
+        "CSM",
+        "Solutions Architect",
+        "Embedded Engineer",
+        "Mobile Engineer",
+        "iOS Engineer",
+        "Android Engineer",
+        "Game Development",
+        "AI Engineer",
+        "Machine Learning Engineer",
+        "Data Engineer",
+        "Data Scientist",
+        "Researcher",
+        "AI Trainer",
+        "Business Intelligence",
+        "Database Administrator",
+        "Hardware Systems Engineer",
+        "Electrical Engineer",
+        "Mechanical Engineer",
+        "Aerospace Engineer",
+        "Manufacturing Engineer",
+        "Robotics",
+        "Quality Control",
+        "Maintenance Technician",
+        "Product Manager",
+        "Product Designer",
+        "UX Designer",
+        "UI/UX",
+        "Design",
+        "Graphic Designer",
+        "Brand Designer",
+        "Motion Designer",
+        "Sales",
+        "AE",
+        "Sales Manager",
+        "SDR",
+        "Business Development",
+        "Account Manager",
+        "Customer Service",
+        "Growth",
+        "Marketing",
+        "Content Creator",
+        "Social Media Manager",
+        "Project Manager",
+        "Operations",
+        "Management",
+        "Shift Manager",
+        "Store Manager",
+        "Strategy",
+        "Chief of Staff",
+        "HR",
+        "Recruiter",
+        "Executive Assistant",
+        "Receptionist",
+        "Administrative Assistant",
+        "Attorney",
+        "Legal",
+        "Paralegal",
+        "Compliance",
+        "Financial Analyst",
+        "Accounting",
+        "Finance",
+        "Insurance Agent",
+        "Teller"
+       ]
+      }
+     },
+     "workArrangement": {
+      "description": "Where the work happens; any of the listed values.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "remote",
+        "hybrid",
+        "on-site"
+       ]
+      }
+     },
+     "experienceLevel": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "0-2",
+        "2-5",
+        "5-10",
+        "10+"
+       ]
+      }
+     },
+     "employmentTypes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "FULL_TIME",
+        "PART_TIME",
+        "CONTRACTOR",
+        "TEMPORARY",
+        "INTERN"
+       ]
+      }
+     },
+     "salaryFloor": {
+      "description": "Lowest yearly salary, a whole number like 120000. Jobs with no salary listed stay in unless includeUnknownSalary is false.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "includeUnknownSalary": {
+      "type": "boolean"
+     },
+     "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3
+     },
+     "visaSponsorship": {
+      "type": "boolean"
+     },
+     "postedWithinDays": {
+      "description": "Only jobs posted in the last this many days.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "excludeTerms": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60,
+       "pattern": "^[^\",]+$"
+      }
+     },
+     "fundingStages": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "pre_seed",
+        "seed",
+        "series_a",
+        "series_b",
+        "series_c",
+        "series_d_plus"
+       ]
+      }
+     },
+     "fundedOnly": {
+      "description": "Only jobs at startups with a funding round on file.",
+      "type": "boolean"
+     },
+     "raisedWithinMonths": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+     },
+     "roundSizes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "lt_5m",
+        "5m_20m",
+        "20m_50m",
+        "50m_plus"
+       ]
+      }
+     },
+     "totalRaised": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "lt_10m",
+        "10m_50m",
+        "50m_150m",
+        "150m_plus"
+       ]
+      }
+     },
+     "companySizes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "1-10",
+        "11-50",
+        "51-200",
+        "201-1000",
+        "1000+"
+       ]
+      }
+     },
+     "companyAges": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "lt_2y",
+        "2y_5y",
+        "5y_10y",
+        "10y_plus"
+       ]
+      }
+     },
+     "industries": {
+      "description": "Company industries, from the same list talents pick from.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "AI",
+        "Fintech",
+        "Healthtech",
+        "Hardware",
+        "Edtech",
+        "SaaS",
+        "E-commerce",
+        "Marketplace",
+        "Cybersecurity",
+        "Climate",
+        "Biotech",
+        "Mobility",
+        "Gaming",
+        "Media",
+        "Defense",
+        "Aerospace",
+        "Government",
+        "Healthcare",
+        "Financial Services",
+        "Insurance",
+        "Developer Tools",
+        "Data & Infrastructure",
+        "Real Estate",
+        "Logistics",
+        "Consumer",
+        "Legal"
+       ]
+      }
+     },
+     "investors": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     },
+     "minOpenRoles": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+     },
+     "perks": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "equity",
+        "retirement",
+        "health",
+        "unlimited_pto",
+        "parental_leave",
+        "learning_budget",
+        "remote_stipend",
+        "four_day_week"
+       ]
+      }
+     },
+     "excludeDegreeRequired": {
+      "type": "boolean"
+     },
+     "maxOfficeDays": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+     },
+     "excludeCompanyNames": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     },
+     "jobFacts": {
+      "type": "object",
+      "properties": {
+       "needsVisaSponsorship": {
+        "description": "Hide roles that say they will not sponsor a work visa. Roles that do not say stay in.",
+        "type": "boolean"
+       },
+       "sponsorshipFreeCountries": {
+        "description": "ISO country codes where the candidate needs no sponsorship. With needsVisaSponsorship, roles in these countries stay in even when they do not sponsor.",
+        "maxItems": 250,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^[A-Z]{2}$"
+        }
+       },
+       "sponsorsVisa": {
+        "description": "Only roles that say they sponsor or will consider sponsoring a work visa.",
+        "type": "boolean"
+       },
+       "onOptCpt": {
+        "description": "Hide roles that refuse F-1 OPT, STEM OPT or CPT candidates.",
+        "type": "boolean"
+       },
+       "needsTn": {
+        "description": "Hide roles that refuse TN visa candidates.",
+        "type": "boolean"
+       },
+       "h1bTransfer": {
+        "description": "Only roles that welcome an H-1B transfer.",
+        "type": "boolean"
+       },
+       "noCitizenshipOrClearance": {
+        "description": "Hide roles that require one country's citizenship or a government security clearance.",
+        "type": "boolean"
+       },
+       "noWorkAuthorizationRequired": {
+        "description": "Hide roles that require the candidate to already be authorized to work there.",
+        "type": "boolean"
+       },
+       "relocationOffered": {
+        "description": "Only roles that offer relocation support.",
+        "type": "boolean"
+       },
+       "spokenLanguages": {
+        "description": "Languages the candidate speaks besides English, lowercase English names like \"german\"; \"mandarin\" for Chinese, \"indonesian\" for Malay. Hides roles that require another non-English language.",
+        "maxItems": 26,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^[a-z]+$"
+        }
+       },
+       "maxYearsRequired": {
+        "description": "Hide roles whose minimum years of experience is above this. Roles that state none stay in.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 30
+       },
+       "peopleManagement": {
+        "description": "true: only roles that manage people. false: hide them.",
+        "type": "boolean"
+       },
+       "aiProduct": {
+        "description": "Only roles working on an AI product.",
+        "type": "boolean"
+       },
+       "noOnCall": {
+        "description": "Hide roles with an on-call rotation.",
+        "type": "boolean"
+       },
+       "maxTravel": {
+        "description": "Hide roles that state more travel than this. Roles that state none stay in.",
+        "type": "string",
+        "enum": [
+         "none",
+         "occasional",
+         "up_to_25"
+        ]
+       },
+       "noCommissionOnly": {
+        "description": "Hide commission-only roles.",
+        "type": "boolean"
+       }
+      },
+      "description": "Filters on facts read from each posting's text."
+     },
+     "sort": {
+      "default": "relevance",
+      "type": "string",
+      "enum": [
+       "relevance",
+       "date_posted",
+       "salary"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "whoami",
+   "title": "Who am I",
+   "description": "Works signed in or out. Return who is using Clera: email, organization memberships, the account kind (admin, company member, recruiter, candidate, none, agent_provider, or signed_out), what setup steps remain, the guide for this account's tools, and onBehalfOf: the person this connection acts for, when it acts for someone. Read the guide first. When setup is not empty, work through the items with the relevant tools before moving on.\n\nClera privately records this tool's inputs and results for usage tracking and support.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [],
+ "prompts": []
+}
