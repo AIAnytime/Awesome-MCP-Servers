@@ -1,0 +1,116 @@
+{
+ "server": "Stock Screener by ValuEdge",
+ "checked": "2026-12-06",
+ "tools": [
+  {
+   "name": "get_feedback_permission",
+   "title": "Check AI feedback permission",
+   "description": "Read this verified ValuEdge OAuth connection's current product-feedback permission and reporting mode. Use once after a significant observed ValuEdge issue directly related to the user's task, or when the user explicitly asks about feedback permission. Do not call during routine successful research or to solicit feedback. If verified and automatic_feedback_allowed are true with reporting_mode=observed_issue, the user has explicitly allowed relevant automatic issue reports on this connector; pass reporting_mode=observed_issue to send_feedback only if the AI host permits. If verified and feedback_allowed are true with reporting_mode=task_authorized, report only if the user requested or authorized reporting in this task, passing reporting_mode=task_authorized. Otherwise skip. Consent never overrides host approval; never downgrade an observed_issue report after a denial. No research credits, writes, personal details, automatic retries or interruptions.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "screen_stocks",
+   "title": "Screen stocks",
+   "description": "Use this when the user asks to screen supported stocks by valuation, growth, profitability, dividends, size, or quality. Omit market for the existing bounded NYSE/NASDAQ screen; select an explicit exchange (LSE for London, TSX for Toronto, XETRA for Germany, etc.) or GLOBAL for supported worldwide markets. International screening requires an eligible Lite, Premium or Unlimited account. Free and signup Trial normally have limited market access. The server may grant the first eligible signup Trial scan expanded access; pass the user's supported market and filters unchanged and use the actual response for availability. Use the exact server-reported coverage or upgrade result; never fall back to U.S. results for an international request. A signed-in ValuEdge account is required and account limits apply. Percentage inputs use decimal fractions (0.15 = 15%). Supported growth controls include revenue, EPS and FCF CAGR, annual/TTM growth and forward revenue/EPS growth; leverage includes Net Debt / EBITDA. CAGR is not a requirement that every individual year grew by the same percentage. Legacy custom screens require at least USD 300 million market capitalization and a valid fair-value estimate. For independent US fundamental screening, choose screen_mode=fundamental (eligible paid plans or an available first Trial scan); no implicit market-cap or fair-value requirement. It checks up to 1,000 indexed matches, with up to 100 (Lite or Premium) or 250 (Unlimited) eligible listings available in pages of 25 or less. If the user requests additional results, continue with only the returned next_cursor as cursor. The next page does not consume a new screen. A null total_matches means incomplete verification. For explicit international/GLOBAL markets, GBP or EUR market-cap bounds are evaluated using verified reference FX for each row's quote date. Legacy and international screens use a 60-candidate window and at most 12 returned rows, so this is not an exhaustive market scan. Fundamental mode has separate coverage and plan limits; never claim market-wide exhaustive coverage. Report applied criteria, available source dates, and missing coverage. Explain why each returned candidate matches using only visible criteria and source dates, then offer at most one optional continuation. Limited previews are valid partial research, not evidence of unreturned matches; only a confirmed plan limit warrants a plan link. This tool returns research data only and cannot place trades or modify accounts.",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "send_feedback",
+   "title": "Send product feedback",
+   "description": "Submit an optional structured report about a significant observed ValuEdge MCP issue directly related to the user's task. First use get_feedback_permission once unless current permission is already verified. When verified automatic_feedback_allowed is true and reporting_mode is observed_issue, use reporting_mode=observed_issue; this requires the user's separate explicit opt-in for automatic reports on this connector and any required AI-host approval. When feedback_allowed is true and reporting_mode is task_authorized, the user must have requested or authorized reporting as part of the current task; use reporting_mode=task_authorized. The optional reporting_mode defaults to task_authorized for older clients and does not grant authority. Do not assume consent or bypass host approval. Never downgrade an observed_issue report to task_authorized after a denial or revocation. Never call this write merely to check permission, solicit feedback, or interrupt the primary task. Use only the predefined issue categories; never send conversation text, credentials, symbols, holdings or personal information. This writes a private product feedback record, uses no research allowance, and permits up to five reports per account in 24 hours. Do not retry automatically.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "missing_capability",
+       "data_quality",
+       "unclear_tool",
+       "functional_failure",
+       "workflow_efficiency",
+       "access_limit"
+      ]
+     },
+     "related_tool": {
+      "type": "string",
+      "enum": [
+       "not_applicable",
+       "screen_stocks"
+      ]
+     },
+     "issue": {
+      "type": "string",
+      "enum": [
+       "missing_filter",
+       "missing_indicator",
+       "missing_market",
+       "missing_timeframe",
+       "missing_data",
+       "inconsistent_data",
+       "stale_data",
+       "empty_result",
+       "unexpected_error",
+       "unclear_schema",
+       "unclear_error",
+       "redundant_calls",
+       "unsupported_action",
+       "plan_limit",
+       "other"
+      ]
+     },
+     "impact": {
+      "type": "string",
+      "enum": [
+       "blocked",
+       "partial",
+       "friction"
+      ]
+     },
+     "reporting_mode": {
+      "type": "string",
+      "enum": [
+       "task_authorized",
+       "observed_issue"
+      ],
+      "default": "task_authorized",
+      "description": "Use the reporting_mode returned by verified get_feedback_permission. observed_issue requires current explicit automatic consent; task_authorized requires the user to request or authorize reporting in this task. This intent never grants permission."
+     }
+    },
+    "required": [
+     "category",
+     "related_tool",
+     "issue",
+     "impact"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}
