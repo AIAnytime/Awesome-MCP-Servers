@@ -174,6 +174,7 @@ pick.addEventListener('change',upd);amt.addEventListener('input',upd);upd();}})(
 <section class="faq">
 <h2>Rules</h2>
 <details open><summary>What does a spot buy?</summary><p>Placement only: a clearly labelled Sponsored card and a place on this board. It does not change a server's status, its nightly checks, its tool list or where it sits in the directory itself.</p></details>
+<details><summary>What is the starred row?</summary><p>A server built by AI Anytime, the team that runs this directory. It is shown as our own product, above the paid ranks: it is not a paid rank, has no price and does not change what any rank costs.</p></details>
 <details><summary>Which servers can take a spot?</summary><p>Any server already listed in the directory. Not listed yet? Add it with a pull request first; listings are reviewed before they appear.</p></details>
 <details><summary>What if my server goes down?</summary><p>It keeps its rank and its total. If its last {DOWN_PAUSE} nightly checks all failed, it is left out of the featured cards until it answers again.</p></details>
 <details><summary>Can I top up?</summary><p>Yes. Pay again for the same server and the amounts add up.</p></details>
@@ -209,6 +210,21 @@ def band(rows: list[dict], config: dict, servers: list[dict], site_url: str, roo
     minimum = int(config["minimum"]) * 100
     top = price_for(rows, 1, config)
     items = []
+    # House spots: AI Anytime's own servers, pinned above the paid ranks and labelled as ours (never a paid rank or price).
+    by_slug = {e["slug"]: e for e in servers}
+    for slug in config.get("house", []):
+        e = by_slug.get(slug)
+        if not e:
+            continue
+        items.append(
+            f'<li class="row house"><span class="rk" title="AI Anytime product">★</span>'
+            f'<span class="av cat cat-{e["category"]}" aria-hidden="true">{esc(e["name"][:1].upper())}</span>'
+            f'<div class="bd"><a class="nm" href="{root}s/{e["slug"]}/">{esc(e["name"])}</a>'
+            f'<p>{esc(plain_text(e["description"]))}</p>'
+            f'<p class="meta"><span class="cat cat-{e["category"]}">{esc(CATEGORIES.get(e["category"], e["category"]))}</span>'
+            f'<a href="{esc(e["url"])}" rel="noopener">{esc(domain(e["url"]))}</a></p></div>'
+            f'<span class="ours">From AI Anytime</span></li>'
+        )
     for rank in range(1, max(slots, len(rows) if not full_link else 0) + 1):
         r = rows[rank - 1] if rank <= len(rows) else None
         cls = "row" + (" top" if rank <= 3 else "")
@@ -368,6 +384,9 @@ CSS = """
 .row.open .nm{color:var(--mute);font-weight:500}
 .row.open .pr{color:var(--accent);font-weight:600}
 .row.paused{opacity:.6}
+.row.house{background:var(--card);border-color:var(--line)}
+.row.house .rk{color:var(--mute);font-size:1.1rem;text-align:center}
+.row .ours{font:500 .74rem/1.35 var(--sans);border-radius:999px;padding:3px 10px;background:var(--gray-bg);color:var(--gray-fg);white-space:nowrap}
 @media (max-width:560px){.row{grid-template-columns:32px 1fr auto}.row .av{display:none}.claimbar .usd{flex:1 1 100px}}
 tr.paused td{opacity:.6}
 """
