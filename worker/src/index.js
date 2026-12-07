@@ -22,7 +22,10 @@ export default {
 
     const raw = await request.text();
     const ok = await verify(env.DODO_WEBHOOK_KEY, request.headers, raw);
-    if (!ok) return new Response("Bad signature\n", { status: 401 });
+    if (!ok) {
+      await explainFailure(env.DODO_WEBHOOK_KEY || "", request.headers, raw);
+      return new Response("Bad signature\n", { status: 401 });
+    }
 
     let event;
     try {
@@ -60,6 +63,26 @@ export async function verify(secret, headers, raw, now = Date.now()) {
   });
 }
 
+// Logs why a signature failed, never the secret: its shape, the timestamp skew, and which key encoding would match.
+async function explainFailure(secret, headers, raw) {
+  const id = headers.get("webhook-id") || "", ts = headers.get("webhook-timestamp") || "", sigs = headers.get("webhook-signature") || "";
+  const shape = { length: secret.length, whsec: secret.startsWith("whsec_"), trimmedDiffers: secret.trim() !== secret };
+  const variants = {
+    base64AfterPrefix: () => fromBase64(secret.trim().replace(/^whsec_/, "")),
+    rawWhole: () => new TextEncoder().encode(secret.trim()),
+    rawAfterPrefix: () => new TextEncoder().encode(secret.trim().replace(/^whsec_/, "")),
+  };
+  const matches = [];
+  for (const [name, bytes] of Object.entries(variants)) {
+    try {
+      const key = await crypto.subtle.importKey("raw", bytes(), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const mac = toBase64(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${raw}`))));
+      if (sigs.split(" ").some((p) => p.split(",")[1] === mac)) matches.push(name);
+    } catch { /* not decodable this way */ }
+  }
+  console.log("signature failed", JSON.stringify({ shape, skewSeconds: Math.round(Date.now() / 1000 - Number(ts)), tsDigits: ts.length, sigVersions: sigs.split(" ").map((p) => p.split(",")[0]), matches }));
+}
+
 function timingSafeEqual(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -95,8 +118,14 @@ export async function handle(event, env) {
 
 async function recordPayment(data, env) {
   const paymentId = data.payment_id;
-  const amount = Number(data.total_amount);
-  const currency = String(data.currency || "").toUpperCase();
+  // Buyers may pay in their local currency (adaptive pricing). Rank by the amount settled
+  // in the board's currency when the checkout currency differs.
+  const want = env.CURRENCY || "USD";
+  const paidIn = String(data.currency || "").toUpperCase();
+  const settledIn = String(data.settlement_currency || "").toUpperCase();
+  const useSettlement = paidIn !== want && settledIn === want && data.settlement_amount != null;
+  const amount = Number(useSettlement ? data.settlement_amount : data.total_amount);
+  const currency = useSettlement ? settledIn : paidIn;
   const slug = String((data.metadata && data.metadata.slug) || "").trim();
   const id = paymentId ? await shortHash(paymentId) : "";
   const minCents = Number(env.MIN_CENTS || 1900);

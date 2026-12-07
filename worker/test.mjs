@@ -79,6 +79,17 @@ for (const ev of [pay("pay_2", "not-listed"), pay("pay_3", "agent-coach", 5000, 
 }
 assert.equal(ledger.payments.length, 1);
 
+// 4b. a local-currency payment ranks by its USD settlement amount
+{
+  const ev = pay("pay_inr", "agent-coach", 241093, "INR");
+  Object.assign(ev.data, { settlement_amount: 2500, settlement_currency: "USD" });
+  const r = await (await worker.fetch(signed(ev), env)).json();
+  assert.equal(r.recorded, true, JSON.stringify(r));
+  assert.equal(ledger.payments.at(-1).amount, 2500);
+  assert.equal(ledger.payments.at(-1).currency, "USD");
+  ledger.payments.pop();
+}
+
 // 5. refunds mark the payment, once
 await worker.fetch(signed({ type: "refund.succeeded", data: { payment_id: "pay_1", refund_id: "ref_1" } }), env);
 assert.equal(ledger.payments[0].refunded, true);
