@@ -19,7 +19,7 @@ Data:
 import html
 import json
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlparse, urlencode
 
 FEATURED = 3
 README_SLOTS = 5
@@ -164,16 +164,13 @@ pick.addEventListener('change',upd);amt.addEventListener('input',upd);upd();}})(
         if open_
         else ""
     )
+    band_html, script = band(rows, config, servers, site_url, "../", slots=10, full_link=False)
     body = f"""
 <div class="hero">
-<h1>MCP Spotlight: <em>claim #1 for {money(price_for(rows, 1, config))}.</em></h1>
-<p class="lede">A public leaderboard for MCP servers in this directory. Pay once, any amount from {money(minimum)}. Your rank is the total you have paid, for good: you are never removed, only pushed down when someone pays more. The top 3 sit above the directory on the home page, the top one in each category leads that category, and the top {README_SLOTS} show in the GitHub README.</p>
+<h1>MCP Spotlight</h1>
+<p class="lede">A public leaderboard for MCP servers in this directory. Pay once, any amount from {money(minimum)}. Your rank is the total you have paid, for good: you are never removed, only pushed down when someone pays more. The top {BAND_ROWS} show above the directory on the home page and in the GitHub README, and the top one in each category leads that category.</p>
 </div>
-{claim}
-<section>
-<h2>The board</h2>
-<div class="scroll"><table><thead><tr><th>Rank</th><th>Server</th><th>Category</th><th>Paid</th><th>Payments</th><th>Since</th></tr></thead><tbody>{table}</tbody></table></div>
-</section>
+{band_html}
 <section class="faq">
 <h2>Rules</h2>
 <details open><summary>What does a spot buy?</summary><p>Placement only: a clearly labelled Sponsored card and a place on this board. It does not change a server's status, its nightly checks, its tool list or where it sits in the directory itself.</p></details>
@@ -195,6 +192,78 @@ def thanks_page() -> str:
 <p><a class="btn" href="../">See the board</a></p></div>
 """
 
+
+
+# ---------------------------------------------------------------- Spotlight band (home + /spotlight/)
+
+BAND_ROWS = 5
+
+
+def domain(url: str) -> str:
+    host = urlparse(url).netloc.lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def band(rows: list[dict], config: dict, servers: list[dict], site_url: str, root: str, slots: int = BAND_ROWS, full_link: bool = True) -> tuple[str, str]:
+    """Outbid-style block: a 'Claim #1 for $X' bar with inline claim form, then ranked rows (open ranks shown too)."""
+    minimum = int(config["minimum"]) * 100
+    top = price_for(rows, 1, config)
+    items = []
+    for rank in range(1, max(slots, len(rows) if not full_link else 0) + 1):
+        r = rows[rank - 1] if rank <= len(rows) else None
+        cls = "row" + (" top" if rank <= 3 else "")
+        if r:
+            e = r["entry"]
+            name = esc(e["name"])
+            items.append(
+                f'<li class="{cls}{" paused" if r["paused"] else ""}"><span class="rk">#{rank}</span>'
+                f'<span class="av cat cat-{e["category"]}" aria-hidden="true">{esc(e["name"][:1].upper())}</span>'
+                f'<div class="bd"><a class="nm" href="{root}s/{e["slug"]}/">{name}</a>'
+                f'<p>{esc(plain_text(e["description"]))}</p>'
+                f'<p class="meta"><span class="cat cat-{e["category"]}">{esc(CATEGORIES.get(e["category"], e["category"]))}</span>'
+                f'<a href="{esc(e["url"])}" rel="sponsored noopener">{esc(domain(e["url"]))}</a>'
+                f'{" · paused: down" if r["paused"] else ""}</p></div>'
+                f'<span class="pr">{money(r["total"])}</span></li>'
+            )
+        else:
+            price = price_for(rows, rank, config)
+            items.append(
+                f'<li class="{cls} open"><span class="rk">#{rank}</span><span class="av" aria-hidden="true">+</span>'
+                f'<div class="bd"><b class="nm">Open spot</b><p>Your MCP server here. Claim #{rank} from {money(price)}.</p></div>'
+                f'<a class="pr claim-at" href="#spot-q" data-claim="{price // 100}">{money(price)}</a></li>'
+            )
+    if config["checkout"]:
+        names = "".join(f'<option value="{esc(e["name"])}" data-s="{e["slug"]}"></option>' for e in sorted(servers, key=lambda e: e["name"].lower()))
+        bar = (
+            f'<div class="claimbar" id="claim"><input id="spot-q" list="spot-servers" placeholder="Search your listed MCP server" aria-label="Your MCP server" autocomplete="off">'
+            f'<datalist id="spot-servers">{names}</datalist>'
+            f'<label class="usd"><span>$</span><input id="spot-amt" type="number" min="{minimum // 100}" step="1" value="{top // 100}" aria-label="Amount in US dollars"></label>'
+            f'<a id="spot-go" class="btn" href="#" aria-disabled="true" rel="nofollow">Claim rank</a></div>'
+            f'<p class="note" id="spot-where">Not listed yet? <a href="https://github.com/AIAnytime/Awesome-MCP-Servers/blob/main/CONTRIBUTING.md">Add your server</a> first.</p>'
+        )
+        js = f"""
+(()=>{{const B={json.dumps([[r["entry"]["slug"], r["total"]] for r in rows])},base={json.dumps(config["checkout"])},min={minimum},site={json.dumps(site_url)};
+const q=document.getElementById('spot-q'),amt=document.getElementById('spot-amt'),go=document.getElementById('spot-go'),w=document.getElementById('spot-where');if(!q)return;
+const opts=[...document.getElementById('spot-servers').options],byName=new Map(opts.map(o=>[o.value.toLowerCase(),o.dataset.s]));
+const slug=()=>byName.get(q.value.trim().toLowerCase())||'';
+function upd(){{const s=slug(),c=Math.round((+amt.value||0)*100),ok=s&&c>=min,have=(B.find(b=>b[0]===s)||[0,0])[1],tot=have+c,r=B.filter(b=>b[0]!==s&&b[1]>=tot).length+1,nm=s?q.value.trim():'your server';
+w.textContent=c<min?'The minimum is $'+min/100+'.':q.value&&!s?'Pick a server from the list: only servers in the directory can claim a spot.':have?'Adds to '+nm+"'s $"+have/100+': $'+tot/100+' in total, #'+r+' on the board.':'$'+(c/100)+' puts '+nm+' at #'+r+'.';
+go.setAttribute('aria-disabled',ok?'false':'true');
+go.href=ok?base+'?'+new URLSearchParams({{metadata_slug:s,paymentAmount:(c/100).toFixed(2),redirect_url:site+'/spotlight/thanks/?s='+s}}):'#';}}
+q.addEventListener('input',upd);amt.addEventListener('input',upd);
+document.querySelectorAll('[data-claim]').forEach(b=>b.addEventListener('click',e=>{{e.preventDefault();amt.value=b.dataset.claim;upd();q.focus();}}));
+const pre=new URLSearchParams(location.search).get('s'),o=pre&&opts.find(o=>o.dataset.s===pre);if(o)q.value=o.value;upd();}})();"""
+    else:
+        bar, js = '<p class="note">Payments open soon.</p>', ""
+    more = f'<a href="{root}spotlight/">Full board and rules →</a>' if full_link else ""
+    html = (
+        f'<section class="band" aria-labelledby="band-h"><div class="band-top">'
+        f'<div><span class="sponsored">Spotlight · Sponsored</span>'
+        f'<h2 id="band-h">Claim #1 for <span class="amt">{money(top)}</span></h2>'
+        f'<p class="sub">Pay once, from {money(minimum)}. Rank is the total paid: outbid and you move down, never out.</p></div>{more}</div>'
+        f'{bar}<ol class="rows">{"".join(items)}</ol></section>'
+    )
+    return html, js
 
 # ---------------------------------------------------------------- README slots
 
@@ -268,5 +337,37 @@ CSS = """
 .claim select,.claim input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
 .claim .btn,.claim .note{grid-column:1/-1;justify-self:start}
 .btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.band{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 26px}
+.band-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.band-top>a{font-size:.9rem;white-space:nowrap}
+.band h2{margin:8px 0 2px;font-size:1.55rem;letter-spacing:-.01em}
+.band h2 .amt{font-variant-numeric:tabular-nums}
+.band .sub{margin:0;color:var(--mute);font-size:.92rem}
+.claimbar{display:flex;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
+.claimbar input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
+.claimbar>input{flex:1 1 260px}
+.claimbar .usd{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding-left:12px;flex:0 0 120px}
+.claimbar .usd span{color:var(--mute)}
+.claimbar .usd input{border:0;background:transparent;width:100%;padding-left:4px}
+.claimbar .btn{white-space:nowrap}
+.band #spot-where{margin:4px 0 12px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{display:grid;grid-template-columns:40px 40px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid transparent}
+.row+.row:not(.top){border-top-color:var(--line);border-radius:0}
+.row.top{background:color-mix(in srgb,var(--accent) 6%,var(--card));border-color:color-mix(in srgb,var(--accent) 14%,var(--line))}
+.row .rk{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);font-size:1.05rem}
+.row.top .rk{color:var(--accent)}
+.row .av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:1.05rem;padding:0}
+.row.open .av{border:1px dashed var(--line);color:var(--mute);background:transparent}
+.row .bd{min-width:0}
+.row .nm{font-weight:600;color:var(--ink);text-decoration:none}
+.row .bd p{margin:2px 0 0;color:var(--mute);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{display:flex;gap:8px;align-items:center;font-size:.8rem}
+.row .meta a{color:var(--mute)}
+.row .pr{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);text-decoration:none}
+.row.open .nm{color:var(--mute);font-weight:500}
+.row.open .pr{color:var(--accent);font-weight:600}
+.row.paused{opacity:.6}
+@media (max-width:560px){.row{grid-template-columns:32px 1fr auto}.row .av{display:none}.claimbar .usd{flex:1 1 100px}}
 tr.paused td{opacity:.6}
 """

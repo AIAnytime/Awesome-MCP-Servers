@@ -27,7 +27,6 @@ SITE_URL = os.environ.get("SITE_URL", "https://mcp.aianytime.net").rstrip("/")
 MCP_URL = os.environ.get("MCP_URL", "").rstrip("/")
 YOUTUBE = "https://www.youtube.com/@AIAnytime"
 MAIN_SITE = "https://aianytime.net"
-ACADEMY = "https://academy.aianytime.net"
 BTC_ADDRESS = "bc1qsneqznxpzyxzzv006jthz4c8v8h5cs57myw342"
 
 SITE_NAME = "Awesome MCP Servers by AI Anytime"
@@ -393,7 +392,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="{root}">Awesome MCP Servers <span>by AI Anytime</span></a>
-<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}spotlight/">Spotlight</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
+<nav><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}spotlight/">Spotlight</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
 <button id="refresh" class="icon" type="button" title="Reload for the latest check results" aria-label="Reload page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 <button id="theme" class="icon" type="button" title="Switch between light and dark" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
 </div></header>
@@ -422,10 +421,10 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <p class="links"><a href="{MAIN_SITE}">aianytime.net</a><a href="{YOUTUBE}">YouTube</a><a href="{REPO_URL}">GitHub</a></p>
 </div>
 <div class="academy">
-<span class="eyebrow">AI Anytime Academy</span>
-<h3>Become an AI engineer by building.</h3>
-<p>Structured career tracks, browser coding labs, an AI mentor and AI-reviewed portfolio projects. Start for free.</p>
-<a class="cta" href="{ACADEMY}">Explore the Academy</a>
+<span class="eyebrow">Research · arXiv 2504.12757</span>
+<h3>MCP Guardian: a security-first layer for MCP-based AI systems.</h3>
+<p>Our paper on securing MCP tool calls with authentication, rate limiting, logging, tracing and WAF scanning, to guard against malicious tool servers and compromised data.</p>
+<a class="cta" href="https://arxiv.org/abs/2504.12757">Read the paper</a>
 </div>
 </div></footer>
 <script>{COPY_JS}{script}</script>
@@ -505,6 +504,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
         },
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
     )
+    band_html, band_js = spotlight.band(SPOT_ROWS, SPOT_CONFIG, servers, SITE_URL, "./")
     body = f"""
 <div class="hero">
 <h1>MCP server directory, <em>checked every night.</em></h1>
@@ -518,7 +518,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
 <p class="note">{remote} hosted endpoints checked, last on <time datetime="{esc(generated)}">{esc(generated[:10])}</time> (UTC). Local stdio servers run on your machine and are not checked.</p>
 <ul class="chips">{chips}</ul>
 </div>
-{spotlight.sponsored_cards(spotlight.featured(SPOT_ROWS), "./")}
+{band_html}
 <div id="directory" class="controls">
 <input id="q" type="search" placeholder="Search servers, descriptions and tool names" aria-label="Search">
 <select id="cat" aria-label="Category"><option value="">All categories</option>{cat_options}</select>
@@ -550,7 +550,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
         body,
         "./",
         SITE_URL + "/",
-        JS,
+        JS + band_js,
         schema,
     )
 
