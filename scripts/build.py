@@ -307,6 +307,7 @@ CSS += spotlight.CSS
 spotlight.CATEGORIES = CATEGORIES
 SPOT_ROWS: list[dict] = []
 SPOT_CONFIG: dict = {"minimum": 19, "currency": "USD", "checkout": ""}
+SPOT_HOUSE: list[dict] = []
 CSS += """
 /* Airtable-style select colours for tags, statuses and categories */
 :root{--blue-bg:#cfdfff;--blue-fg:#1d3a8a;--cyan-bg:#d0f0fd;--cyan-fg:#0b4f6c;--teal-bg:#c2f5e9;--teal-fg:#0d5546;--green-bg:#d1f7c4;--green-fg:#1f5a14;--yellow-bg:#ffeab6;--yellow-fg:#6e4800;--orange-bg:#fee2d5;--orange-fg:#8a3a12;--red-bg:#ffdce5;--red-fg:#9b1c3a;--pink-bg:#ffdaf6;--pink-fg:#8a1d6f;--purple-bg:#ede2fe;--purple-fg:#4b2a9a;--gray-bg:#eceef1;--gray-fg:#3d424b}
@@ -428,6 +429,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 </div>
 </div></footer>
 <script>{COPY_JS}{script}</script>
+{spotlight.floater(SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE, root)}
 </body>
 </html>
 """
@@ -805,9 +807,10 @@ def llms_full_txt(servers: list[dict], generated: str) -> str:
 
 
 def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) -> None:
-    global SPOT_ROWS, SPOT_CONFIG
+    global SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE
     SPOT_CONFIG, payments = spotlight.load(ROOT)
     SPOT_ROWS = spotlight.board(payments, servers)
+    SPOT_HOUSE = [e for slug in SPOT_CONFIG.get("house", []) for e in servers if e["slug"] == slug]
     if out.exists():
         shutil.rmtree(out)
     (out / "api").mkdir(parents=True)

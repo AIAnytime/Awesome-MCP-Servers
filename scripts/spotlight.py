@@ -281,6 +281,35 @@ const pre=new URLSearchParams(location.search).get('s'),o=pre&&opts.find(o=>o.da
     )
     return html, js
 
+
+# ---------------------------------------------------------------- floating card (every page)
+
+
+def floater(rows: list[dict], config: dict, house: list[dict], root: str) -> str:
+    """Small dismissible card: the paid #1 if there is one, else the first house spot (labelled as ours)."""
+    top = next((r for r in rows if not r["paused"]), None)
+    if top:
+        e, tag = top["entry"], '<span class="sponsored">#1 · Sponsored</span>'
+    elif house:
+        e, tag = house[0], '<span class="ours">From AI Anytime</span>'
+    else:
+        return ""
+    claim = money(price_for(rows, 1, config))
+    return (
+        f'<aside class="floater" id="floater" hidden aria-label="Spotlight">'
+        f'<button class="fx" type="button" aria-label="Dismiss">×</button>'
+        f'<div class="fl-top">{tag}<span class="fl-k">MCP Spotlight</span></div>'
+        f'<a class="fl-main" href="{root}s/{e["slug"]}/"><span class="av cat cat-{e["category"]}" aria-hidden="true">{esc(e["name"][:1].upper())}</span>'
+        f'<span><b>{esc(e["name"])}</b><small>{esc(plain_text(e["description"]))}</small></span></a>'
+        f'<a class="fl-claim" href="{root}spotlight/">Claim #1 for {claim} →</a></aside>'
+        "<script>(()=>{const f=document.getElementById('floater');if(!f)return;const k='floaterHiddenUntil';"
+        "try{if(+localStorage.getItem(k)>Date.now())return}catch(e){}"
+        "if(/\\/spotlight\\//.test(location.pathname))return;"
+        "setTimeout(()=>{f.hidden=false;requestAnimationFrame(()=>f.classList.add('on'))},1200);"
+        "f.querySelector('.fx').addEventListener('click',()=>{f.classList.remove('on');setTimeout(()=>f.hidden=true,200);"
+        "try{localStorage.setItem(k,Date.now()+7*864e5)}catch(e){}})})();</script>"
+    )
+
 # ---------------------------------------------------------------- README slots
 
 SLOT_W, SLOT_H = 420, 64
@@ -384,6 +413,19 @@ CSS = """
 .row.open .nm{color:var(--mute);font-weight:500}
 .row.open .pr{color:var(--accent);font-weight:600}
 .row.paused{opacity:.6}
+.floater{position:fixed;right:18px;bottom:18px;z-index:50;width:min(340px,calc(100vw - 36px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(15,20,35,.12);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s}
+.floater.on{opacity:1;transform:none}
+.floater .fx{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--mute);font-size:1.15rem;line-height:1;cursor:pointer;padding:4px}
+.fl-top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.fl-k{font-size:.74rem;color:var(--mute)}
+.fl-main{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink)}
+.fl-main .av{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-weight:700;padding:0;flex:none}
+.fl-main b{display:block;font-size:.95rem}
+.fl-main small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:.8rem;line-height:1.35}
+.fl-claim{display:block;margin-top:8px;font-size:.82rem}
+.floater .ours{font:500 .72rem/1.35 var(--sans);border-radius:999px;padding:2px 9px;background:var(--gray-bg);color:var(--gray-fg)}
+@media (max-width:560px){.floater{right:10px;left:10px;bottom:10px;width:auto}}
+@media print{.floater{display:none}}
 .row.house{background:var(--card);border-color:var(--line)}
 .row.house .rk{color:var(--mute);font-size:1.1rem;text-align:center}
 .row .ours{font:500 .74rem/1.35 var(--sans);border-radius:999px;padding:3px 10px;background:var(--gray-bg);color:var(--gray-fg);white-space:nowrap}
