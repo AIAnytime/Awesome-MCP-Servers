@@ -187,7 +187,7 @@ nav a+.icon{margin-left:18px}
 .hero{padding:44px 0 18px}
 h1{font:700 clamp(2rem,5.2vw,3.1rem)/1.08 var(--sans);letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
 em,i{font-style:normal}em{font-weight:600}
-h1 em{color:var(--accent);font-weight:inherit}
+h1 em{color:inherit;font-weight:inherit}
 .lede{font-size:1.1rem;color:var(--mute);max-width:64ch;margin:0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:26px 0 8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -402,7 +402,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <aside class="support" aria-label="Support AI Anytime">
 <div>
 <h2>Support AI Anytime</h2>
-<p>This directory is free, checks every server each night, and has no ads. If it saves you time, subscribe to the AI Anytime YouTube channel for hands-on AI and MCP tutorials, or chip in to keep it running.</p>
+<p>Awesome MCP Servers is free to use, and every listed server is checked each night. Sponsored placements are clearly labelled and never affect a server's checks or status. If the directory is useful to you, subscribe to AI Anytime on YouTube for practical AI and MCP tutorials, or support the project with a donation.</p>
 <a class="yt" href="{YOUTUBE}?sub_confirmation=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>Subscribe on YouTube</a>
 </div>
 <div class="btc">
