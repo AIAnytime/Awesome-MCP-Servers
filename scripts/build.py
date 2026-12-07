@@ -20,6 +20,7 @@ from pathlib import Path
 
 import budget
 import sections
+import spotlight
 from lib import CATEGORIES, README, REPO_URL, ROOT, load_servers, render_directory, splice_readme, validate
 
 SITE_URL = os.environ.get("SITE_URL", "https://mcp.aianytime.net").rstrip("/")
@@ -303,6 +304,10 @@ document.getElementById('refresh').addEventListener('click',()=>location.reload(
 
 
 CSS += sections.SECTION_CSS
+CSS += spotlight.CSS
+spotlight.CATEGORIES = CATEGORIES
+SPOT_ROWS: list[dict] = []
+SPOT_CONFIG: dict = {"minimum": 19, "currency": "USD", "checkout": ""}
 CSS += """
 /* Airtable-style select colours for tags, statuses and categories */
 :root{--blue-bg:#cfdfff;--blue-fg:#1d3a8a;--cyan-bg:#d0f0fd;--cyan-fg:#0b4f6c;--teal-bg:#c2f5e9;--teal-fg:#0d5546;--green-bg:#d1f7c4;--green-fg:#1f5a14;--yellow-bg:#ffeab6;--yellow-fg:#6e4800;--orange-bg:#fee2d5;--orange-fg:#8a3a12;--red-bg:#ffdce5;--red-fg:#9b1c3a;--pink-bg:#ffdaf6;--pink-fg:#8a1d6f;--purple-bg:#ede2fe;--purple-fg:#4b2a9a;--gray-bg:#eceef1;--gray-fg:#3d424b}
@@ -388,7 +393,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="{root}">Awesome MCP Servers <span>by AI Anytime</span></a>
-<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
+<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}spotlight/">Spotlight</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
 <button id="refresh" class="icon" type="button" title="Reload for the latest check results" aria-label="Reload page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 <button id="theme" class="icon" type="button" title="Switch between light and dark" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
 </div></header>
@@ -513,6 +518,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
 <p class="note">{remote} hosted endpoints checked, last on <time datetime="{esc(generated)}">{esc(generated[:10])}</time> (UTC). Local stdio servers run on your machine and are not checked.</p>
 <ul class="chips">{chips}</ul>
 </div>
+{spotlight.sponsored_cards(spotlight.featured(SPOT_ROWS), "./")}
 <div id="directory" class="controls">
 <input id="q" type="search" placeholder="Search servers, descriptions and tool names" aria-label="Search">
 <select id="cat" aria-label="Category"><option value="">All categories</option>{cat_options}</select>
@@ -563,6 +569,7 @@ def collection_page(slug: str, title: str, intro: str, entries: list[dict], gene
 <h1>{esc(title)}</h1>
 <p class="lede">{esc(intro)}</p>
 <p class="note" style="margin:14px 0 22px">{esc(summary)}</p>
+{spotlight.sponsored_cards(spotlight.featured(SPOT_ROWS, slug, 1), "../../", "Top in " + title) if slug in CATEGORIES else ""}
 <ul class="list">
 {chr(10).join(card(e, "../../") for e in entries)}
 </ul>
@@ -625,6 +632,7 @@ def server_page(entry: dict, related: list[dict], detail: dict | None = None) ->
 {health}
 {connect}
 {tools}
+{spotlight.boost_box(entry, SPOT_ROWS, SPOT_CONFIG, SITE_URL)}
 <h2>Badge</h2>
 <p>Maintain this server? Put its live status in your README:</p>
 <p><img src="../../badge/{entry["slug"]}.svg" alt="MCP status badge" height="20"></p>
@@ -797,6 +805,9 @@ def llms_full_txt(servers: list[dict], generated: str) -> str:
 
 
 def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) -> None:
+    global SPOT_ROWS, SPOT_CONFIG
+    SPOT_CONFIG, payments = spotlight.load(ROOT)
+    SPOT_ROWS = spotlight.board(payments, servers)
     if out.exists():
         shutil.rmtree(out)
     (out / "api").mkdir(parents=True)
@@ -841,6 +852,21 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
     ]:
         badge = {"schemaVersion": 1, "label": label, "message": message, "color": color}
         (out / "api" / f"badge-{name}.json").write_text(json.dumps(badge), encoding="utf-8")
+    (out / "spotlight" / "thanks").mkdir(parents=True)
+    spot_body, spot_js = spotlight.spotlight_page(SPOT_ROWS, SPOT_CONFIG, servers, SITE_URL, generated)
+    (out / "spotlight" / "index.html").write_text(
+        page(
+            "MCP Spotlight: claim the top spot on the MCP server directory",
+            f"A public, pay-once leaderboard for MCP servers. Rank is the total paid; the top spots are featured above the directory and in the GitHub README. From ${SPOT_CONFIG['minimum']}.",
+            spot_body, "../", f"{SITE_URL}/spotlight/", spot_js,
+        ),
+        encoding="utf-8",
+    )
+    (out / "spotlight" / "thanks" / "index.html").write_text(page("Thank you", "Your Spotlight payment is being recorded.", spotlight.thanks_page(), "../../", f"{SITE_URL}/spotlight/thanks/", index=False), encoding="utf-8")
+    spotlight.write_slots(out, SPOT_ROWS, SPOT_CONFIG, SITE_URL)
+    board_api = {"generated": generated, "minimum": SPOT_CONFIG["minimum"], "currency": SPOT_CONFIG["currency"],
+                 "board": [{"rank": i, "slug": r["entry"]["slug"], "name": r["entry"]["name"], "total_cents": r["total"], "payments": r["payments"], "featured": not r["paused"]} for i, r in enumerate(SPOT_ROWS, 1)]}
+    (out / "api" / "spotlight.json").write_text(json.dumps(board_api, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out / "budget").mkdir()
     (out / "api" / "budget.json").write_text(json.dumps(budget.data(servers, tools_dir, generated), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out / "budget" / "index.html").write_text(
@@ -856,7 +882,7 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
     )
     (out / "llms.txt").write_text(llms_txt(servers), encoding="utf-8")
     (out / "llms-full.txt").write_text(llms_full_txt(servers, generated), encoding="utf-8")
-    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/", f"{SITE_URL}/budget/"] + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
+    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/", f"{SITE_URL}/budget/", f"{SITE_URL}/spotlight/"] + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{esc(u)}</loc><lastmod>{generated[:10]}</lastmod></url>\n" for u in urls)

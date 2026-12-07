@@ -39,8 +39,23 @@ assistants to tools and data. This repository is two things:
 
 Built and maintained by [AI Anytime](https://www.youtube.com/@AIAnytime). Additions come from the community — see [Contributing](#-contributing).
 
+## 🔦 Spotlight
+
+Sponsored spots on the [MCP Spotlight board](https://mcp.aianytime.net/spotlight/), updated automatically. Rank is the total paid; pay once from $19 and you are never removed, only pushed down. Spots are placement only: they never change a server's checks or its place in the list below.
+
+<p>
+<a href="https://mcp.aianytime.net/spotlight/go/1/"><img src="https://mcp.aianytime.net/spotlight/slot-1.svg" alt="Spotlight #1" width="420"></a>
+<a href="https://mcp.aianytime.net/spotlight/go/2/"><img src="https://mcp.aianytime.net/spotlight/slot-2.svg" alt="Spotlight #2" width="420"></a>
+<a href="https://mcp.aianytime.net/spotlight/go/3/"><img src="https://mcp.aianytime.net/spotlight/slot-3.svg" alt="Spotlight #3" width="420"></a>
+<a href="https://mcp.aianytime.net/spotlight/go/4/"><img src="https://mcp.aianytime.net/spotlight/slot-4.svg" alt="Spotlight #4" width="420"></a>
+<a href="https://mcp.aianytime.net/spotlight/go/5/"><img src="https://mcp.aianytime.net/spotlight/slot-5.svg" alt="Spotlight #5" width="420"></a>
+</p>
+
+**[Claim a spot →](https://mcp.aianytime.net/spotlight/)**
+
 ## 🗒 Contents
 
+- [Spotlight](#-spotlight)
 - [Servers in this repo](#-servers-in-this-repo)
 - [Quick start](#-quick-start)
 - [Community directory](#-community-directory)
