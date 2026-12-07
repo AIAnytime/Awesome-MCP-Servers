@@ -116,7 +116,16 @@ export async function handle(event, env) {
   return { ignored: type || "unknown" };
 }
 
+// The Dodo account sells other products too; only payments that include a Spotlight product count here.
+export function isSpotlightPayment(data, env) {
+  const ids = String(env.SPOTLIGHT_PRODUCTS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!ids.length) return true;
+  const cart = Array.isArray(data.product_cart) ? data.product_cart : [];
+  return cart.some((item) => ids.includes(item && item.product_id));
+}
+
 async function recordPayment(data, env) {
+  if (!isSpotlightPayment(data, env)) return { ignored: "not a Spotlight product" };
   const paymentId = data.payment_id;
   // Buyers may pay in their local currency (adaptive pricing). Rank by the amount settled
   // in the board's currency when the checkout currency differs.

@@ -13,6 +13,7 @@ const env = {
   WORKFLOW: "site.yml",
   CURRENCY: "USD",
   MIN_CENTS: "1900",
+  SPOTLIGHT_PRODUCTS: "pdt_spot_live,pdt_spot_test",
 };
 
 function signed(event, { ts = Math.floor(Date.now() / 1000), tamper = false } = {}) {
@@ -47,7 +48,7 @@ globalThis.fetch = async (url, init = {}) => {
 };
 
 const pay = (payment_id, slug, total_amount = 1900, currency = "USD") =>
-  ({ business_id: "bus_1", type: "payment.succeeded", timestamp: new Date().toISOString(), data: { payment_id, total_amount, currency, metadata: { slug } } });
+  ({ business_id: "bus_1", type: "payment.succeeded", timestamp: new Date().toISOString(), data: { payment_id, total_amount, currency, metadata: { slug }, product_cart: [{ product_id: "pdt_spot_live", quantity: 1 }] } });
 
 // 1. signature checks
 assert.equal((await worker.fetch(signed(pay("pay_1", "agent-coach"), { tamper: true }), env)).status, 401, "tampered body rejected");
@@ -104,6 +105,16 @@ globalThis.fetch = async (url, init = {}) => {
 };
 await worker.fetch(signed(pay("pay_9", "agent-coach", 2500)), env);
 assert.equal(ledger.payments.length, 1, "recorded after a retry");
+
+// 6b. payments for the account's other products are ignored quietly (no ledger line, no issue)
+{
+  calls = [];
+  const ev = pay("pay_academy", "", 1200);
+  ev.data.product_cart = [{ product_id: "pdt_academy", quantity: 1 }];
+  const r = await (await worker.fetch(signed(ev), env)).json();
+  assert.deepEqual(r, { ignored: "not a Spotlight product" });
+  assert.ok(!calls.some((c) => c.endsWith("/issues")), "no issue for other products");
+}
 
 // 7. other events are ignored
 assert.deepEqual(await (await worker.fetch(signed({ type: "payment.failed", data: {} }), env)).json(), { ignored: "payment.failed" });
