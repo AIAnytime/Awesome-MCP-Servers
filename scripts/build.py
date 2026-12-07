@@ -184,7 +184,7 @@ nav a+.icon{margin-left:18px}
 .icon:hover{color:var(--accent);border-color:var(--accent)}
 .icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hero{padding:44px 0 18px}
-h1{font:700 clamp(2rem,5.2vw,3.1rem)/1.08 var(--sans);letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
+h1{font:600 clamp(1.85rem,4.2vw,2.55rem)/1.15 var(--sans);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
 em,i{font-style:normal}em{font-weight:600}
 h1 em{color:inherit;font-weight:inherit}
 .lede{font-size:1.1rem;color:var(--mute);max-width:64ch;margin:0}
