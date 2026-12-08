@@ -187,6 +187,7 @@ nav a+.icon{margin-left:18px}
 h1{font:600 clamp(1.85rem,4.2vw,2.55rem)/1.15 var(--sans);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
 em,i{font-style:normal}em{font-weight:600}
 h1 em{color:inherit;font-weight:inherit}
+h1 .by{color:var(--mute);font-weight:500}
 .lede{font-size:1.1rem;color:var(--mute);max-width:64ch;margin:0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:26px 0 8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -391,6 +392,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <style>{CSS}</style>
 </head>
 <body>
+{spotlight.topbar(SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE, root)}
 <header class="top"><div class="wrap">
 <a class="brand" href="{root}">Awesome MCP Servers <span>by AI Anytime</span></a>
 <nav><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}spotlight/">Spotlight</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
@@ -509,7 +511,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
     band_html, band_js = spotlight.band(SPOT_ROWS, SPOT_CONFIG, servers, SITE_URL, "./")
     body = f"""
 <div class="hero">
-<h1>MCP server directory, <em>checked every night.</em></h1>
+<h1>Awesome MCP Servers <span class="by">by AI Anytime</span></h1>
 <p class="lede">Awesome MCP Servers is a community list of Model Context Protocol servers. Each hosted server is sent a real MCP handshake nightly, so you can see which ones answer, which need a sign-in, how many tools they expose and how much of your context those tools cost.</p>
 <div class="stats">
 <div class="stat"><b>{len(servers)}</b><span>servers listed</span></div>

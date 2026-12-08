@@ -310,6 +310,30 @@ def floater(rows: list[dict], config: dict, house: list[dict], root: str) -> str
         "try{localStorage.setItem(k,Date.now()+7*864e5)}catch(e){}})})();</script>"
     )
 
+
+# ---------------------------------------------------------------- top bar (every page)
+
+
+def topbar(rows: list[dict], config: dict, house: list[dict], root: str) -> str:
+    """Thin highlighted bar above the header: the paid #1, or the house spot (labelled as ours) until #1 is claimed."""
+    top = next((r for r in rows if not r["paused"]), None)
+    if top:
+        e, tag, who = top["entry"], "#1 on MCP Spotlight", "Sponsored"
+    elif house:
+        e, tag, who = house[0], "Featured MCP server", "From AI Anytime"
+    else:
+        return ""
+    desc = plain_text(e["description"])
+    desc = desc if len(desc) <= 90 else desc[:89].rstrip() + "…"
+    return (
+        f'<div class="topbar" role="note"><div class="wrap">'
+        f'<span class="tb-tag">{tag}</span>'
+        f'<a class="tb-name" href="{root}s/{e["slug"]}/">{esc(e["name"])}</a>'
+        f'<span class="tb-desc">{esc(desc)}</span><span class="tb-who">{who}</span>'
+        f'<a class="tb-claim" href="{root}spotlight/">Claim #1 for {money(price_for(rows, 1, config))} →</a>'
+        f'</div></div>'
+    )
+
 # ---------------------------------------------------------------- README slots
 
 SLOT_W, SLOT_H = 420, 64
@@ -413,6 +437,17 @@ CSS = """
 .row.open .nm{color:var(--mute);font-weight:500}
 .row.open .pr{color:var(--accent);font-weight:600}
 .row.paused{opacity:.6}
+.topbar{background:#5b3df5;color:#fff;font-size:.84rem}
+.topbar .wrap{display:flex;gap:10px;align-items:center;padding-top:7px;padding-bottom:7px;white-space:nowrap;overflow:hidden}
+.topbar a{color:#fff}
+.tb-tag{font-weight:600;font-size:.72rem;letter-spacing:.02em;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 9px}
+.tb-name{font-weight:600;text-decoration:none}
+.tb-name:hover{text-decoration:underline}
+.tb-desc{opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tb-who{opacity:.7;font-size:.74rem}
+.tb-claim{margin-left:auto;font-weight:500;text-underline-offset:2px}
+@media (max-width:700px){.tb-desc,.tb-who{display:none}}
+@media (max-width:420px){.tb-tag{display:none}}
 .floater{position:fixed;right:18px;bottom:18px;z-index:50;width:min(340px,calc(100vw - 36px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(15,20,35,.12);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s}
 .floater.on{opacity:1;transform:none}
 .floater .fx{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--mute);font-size:1.15rem;line-height:1;cursor:pointer;padding:4px}
