@@ -122,6 +122,8 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Agents, IDEs & developer tools
 
+- **[OLEG x402 Security & DevTools](https://x402.fored.id)** `http` — 250+ live security, DNS/TLS, HTTP headers, OpenAPI, Dockerfile, Solidity, and supply-chain audit tools via Streamable HTTP MCP (`https://x402.fored.id/mcp`) and Base USDC x402.
+
 - **[A1 Gallery](https://www.a1.gallery/mcp)** `http` — Design references from a hand-picked gallery of real live websites: sections, full pages, fonts, font pairings and the colours, type sizes and spacing measured off each page. OAuth, free A1 account (30 calls a week). Endpoint: `https://www.a1.gallery/api/mcp`
 - **[Agent Coach](https://upskill.coach/docs/mcp)** `http` — Free coach and security-scanned library of skills, MCP servers, repos and prompts for AI agents: set one goal, get matched items, check in daily; no account or API key to start. Endpoint: `https://upskill.coach/mcp`
 - **[Agent Credit Bureau Benchmarks](https://github.com/saka20130026-oss/agent-verification-api-quickstart/tree/main/mcp)** `stdio` — Read-only access to synthetic order-total benchmark scores, histories, and signed response fields via a local Python MCP server; no account or key.
