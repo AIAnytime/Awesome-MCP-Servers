@@ -18,14 +18,16 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+import budget
 import sections
+import spotlight
 from lib import CATEGORIES, README, REPO_URL, ROOT, load_servers, render_directory, splice_readme, validate
 
 SITE_URL = os.environ.get("SITE_URL", "https://mcp.aianytime.net").rstrip("/")
 MCP_URL = os.environ.get("MCP_URL", "").rstrip("/")
 YOUTUBE = "https://www.youtube.com/@AIAnytime"
 MAIN_SITE = "https://aianytime.net"
-ACADEMY = "https://academy.aianytime.net"
+BTC_ADDRESS = "bc1qsneqznxpzyxzzv006jthz4c8v8h5cs57myw342"
 
 SITE_NAME = "Awesome MCP Servers by AI Anytime"
 KEYWORDS = "MCP servers, Model Context Protocol, MCP directory, remote MCP servers, MCP server list, awesome mcp servers, AI agents, Claude, Cursor, AI Anytime"
@@ -150,23 +152,24 @@ def badge_svg(entry: dict) -> str:
 
 
 CSS = """
-:root{--bg:#f6f4ee;--card:#fffdf8;--ink:#121118;--mute:#625f6d;--line:#dedad0;--accent:#5b3df5;--accent-soft:#ebe6ff;
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+--bg:#FBFDFE;--card:#ffffff;--ink:#121118;--mute:#5f6470;--line:#e1e6ec;--accent:#5b3df5;--accent-soft:#ebe6ff;
 --lime:#d4f75e;--night:#0d0c12;--night-2:#17151f;--night-line:#2b2935;
---live:#1a7f37;--auth:#5b3df5;--down:#c0262d;--off:#8a8794;--code:#efece3}
+--live:#1a7f37;--auth:#2d6ae0;--down:#c0262d;--off:#8a8794;--code:#eef2f6}
 /* Dark: follows the system unless the visitor picked a theme with the header button. */
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0c12;--card:#17151f;--ink:#f6f4ee;--mute:#a9a6b5;--line:#2b2935;
---accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#a594ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}}
-:root[data-theme=dark]{--bg:#0d0c12;--card:#17151f;--ink:#f6f4ee;--mute:#a9a6b5;--line:#2b2935;
---accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#a594ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
+--accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#8db4ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}}
+:root[data-theme=dark]{--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
+--accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#8db4ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}
 .icon .sun{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .icon .sun{display:block}:root:not([data-theme=light]) .icon .moon{display:none}}
 :root[data-theme=dark] .icon .sun{display:block}:root[data-theme=dark] .icon .moon{display:none}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 body{min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;width:100%}
 a{color:var(--accent)}
-code{font:.86em "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+code{font:.86em var(--mono);background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
 .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
 header.top{border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
@@ -181,8 +184,10 @@ nav a+.icon{margin-left:18px}
 .icon:hover{color:var(--accent);border-color:var(--accent)}
 .icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hero{padding:44px 0 18px}
-h1{font:400 clamp(2.3rem,6vw,3.6rem)/1.05 "Instrument Serif",ui-serif,Georgia,serif;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
-h1 em{font-style:italic;color:var(--accent)}
+h1{font:600 clamp(1.85rem,4.2vw,2.55rem)/1.15 var(--sans);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+em,i{font-style:normal}em{font-weight:600}
+h1 em{color:inherit;font-weight:inherit}
+h1 .by{color:var(--mute);font-weight:500}
 .lede{font-size:1.1rem;color:var(--mute);max-width:64ch;margin:0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:26px 0 8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -201,7 +206,7 @@ h1 em{font-style:italic;color:var(--accent)}
 .card h3 a{color:var(--ink);text-decoration:none}
 .card h3 a:hover{text-decoration:underline}
 .card p{margin:6px 0 0;color:var(--mute);font-size:.94rem;overflow-wrap:anywhere}
-.tag{font:500 .7rem "Geist Mono",ui-monospace,Menlo,monospace;background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 6px}
+.tag{font:500 .7rem var(--mono);background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 6px}
 .pill{font-size:.76rem;font-weight:600;white-space:nowrap}
 .pill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:currentColor}
 .live{color:var(--live)}.auth{color:var(--auth)}.down{color:var(--down)}.unprobed{color:var(--off)}
@@ -221,16 +226,27 @@ h2{font-size:1.35rem;letter-spacing:-.02em;margin:0 0 10px}
 .fineprint{margin-top:44px;color:var(--mute);font-size:.86rem}
 footer{margin-top:22px;background:var(--night);color:#b9b6c6;font-size:.92rem;border-top:1px solid var(--night-line)}
 footer .wrap{padding-top:36px;padding-bottom:36px}
-footer a{color:#f6f4ee}
+footer a{color:#FBFDFE}
 .foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;align-items:start}
-.foot h2{font:400 1.7rem/1.1 "Instrument Serif",ui-serif,Georgia,serif;color:#f6f4ee;margin:0 0 8px;letter-spacing:0}
+.foot h2{font:700 1.7rem/1.1 var(--sans);color:#FBFDFE;margin:0 0 8px;letter-spacing:-.02em}
 .foot p{margin:0 0 12px;max-width:46ch}
 .foot .links a{margin-right:16px;white-space:nowrap}
 .academy{background:var(--night-2);border:1px solid var(--night-line);border-radius:16px;padding:20px 22px}
-.academy .eyebrow{font:500 .72rem "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
-.academy h3{font:400 1.5rem/1.15 "Instrument Serif",ui-serif,Georgia,serif;color:#f6f4ee;margin:6px 0 8px}
+.academy .eyebrow{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
+.academy h3{font:700 1.3rem/1.2 var(--sans);letter-spacing:-.02em;color:#FBFDFE;margin:6px 0 8px}
 .academy a.cta{display:inline-block;background:var(--lime);color:#121118;font-weight:600;text-decoration:none;border-radius:999px;padding:9px 18px;margin-top:4px}
 .academy a.cta:hover{filter:brightness(1.06)}
+.support{margin-top:44px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:center}
+.support h2{font:700 1.8rem/1.1 var(--sans);margin:0 0 6px;letter-spacing:-.02em}
+.support p{margin:0;color:var(--mute);max-width:52ch}
+.yt{display:inline-flex;align-items:center;gap:8px;background:#e62117;color:#fff!important;font-weight:600;text-decoration:none;border-radius:999px;padding:10px 20px;margin-top:14px}
+.yt:hover{filter:brightness(1.08)}
+.yt svg{width:20px;height:20px;fill:currentColor}
+.btc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.btc .eyebrow{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#f7931a}
+.btc .cmd{margin-top:8px}
+.btc .cmd code{font-size:.8rem}
+nav a.ytnav{color:#e62117;font-weight:600}
 .crumbs{margin:26px 0 8px;font-size:.9rem}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:16px 0}
 dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
@@ -288,6 +304,28 @@ document.getElementById('refresh').addEventListener('click',()=>location.reload(
 
 
 CSS += sections.SECTION_CSS
+CSS += spotlight.CSS
+spotlight.CATEGORIES = CATEGORIES
+SPOT_ROWS: list[dict] = []
+SPOT_CONFIG: dict = {"minimum": 19, "currency": "USD", "checkout": ""}
+SPOT_HOUSE: list[dict] = []
+CSS += """
+/* Airtable-style select colours for tags, statuses and categories */
+:root{--blue-bg:#cfdfff;--blue-fg:#1d3a8a;--cyan-bg:#d0f0fd;--cyan-fg:#0b4f6c;--teal-bg:#c2f5e9;--teal-fg:#0d5546;--green-bg:#d1f7c4;--green-fg:#1f5a14;--yellow-bg:#ffeab6;--yellow-fg:#6e4800;--orange-bg:#fee2d5;--orange-fg:#8a3a12;--red-bg:#ffdce5;--red-fg:#9b1c3a;--pink-bg:#ffdaf6;--pink-fg:#8a1d6f;--purple-bg:#ede2fe;--purple-fg:#4b2a9a;--gray-bg:#eceef1;--gray-fg:#3d424b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--blue-bg:#1e3a6e;--blue-fg:#c4d8ff;--cyan-bg:#0f4a5c;--cyan-fg:#b8eafc;--teal-bg:#114d43;--teal-fg:#aef0df;--green-bg:#1f4d2b;--green-fg:#b7f0c1;--yellow-bg:#5a4410;--yellow-fg:#ffe3a0;--orange-bg:#5c2f16;--orange-fg:#fdd3bd;--red-bg:#5e1f2e;--red-fg:#ffc9d6;--pink-bg:#5a1d4f;--pink-fg:#ffcdf0;--purple-bg:#3f2a6b;--purple-fg:#e0d0ff;--gray-bg:#33363d;--gray-fg:#e2e4e9}}
+:root[data-theme=dark]{--blue-bg:#1e3a6e;--blue-fg:#c4d8ff;--cyan-bg:#0f4a5c;--cyan-fg:#b8eafc;--teal-bg:#114d43;--teal-fg:#aef0df;--green-bg:#1f4d2b;--green-fg:#b7f0c1;--yellow-bg:#5a4410;--yellow-fg:#ffe3a0;--orange-bg:#5c2f16;--orange-fg:#fdd3bd;--red-bg:#5e1f2e;--red-fg:#ffc9d6;--pink-bg:#5a1d4f;--pink-fg:#ffcdf0;--purple-bg:#3f2a6b;--purple-fg:#e0d0ff;--gray-bg:#33363d;--gray-fg:#e2e4e9}
+.pill,.state,.tag,.hint,.cat{display:inline-flex;align-items:center;border:0;border-radius:999px;padding:2px 9px;font:500 .74rem/1.35 var(--sans);letter-spacing:0;white-space:nowrap}
+.pill::before,.state::before{content:none!important}
+.pill.live,.state.verified,.hint.read{background:var(--green-bg);color:var(--green-fg)}
+.pill.auth{background:var(--blue-bg);color:var(--blue-fg)}
+.pill.down,.state.failed,.hint.danger{background:var(--red-bg);color:var(--red-fg)}
+.pill.unprobed,.state.untested,.hint{background:var(--gray-bg);color:var(--gray-fg)}
+.tag{background:var(--purple-bg);color:var(--purple-fg)}.tag.t-http{background:var(--cyan-bg);color:var(--cyan-fg)}.tag.t-sse{background:var(--yellow-bg);color:var(--yellow-fg)}.tag.t-stdio{background:var(--purple-bg);color:var(--purple-fg)}
+a.cat{text-decoration:none}a.cat:hover{filter:brightness(.96)}
+.chips a.cat{border:0;padding:5px 12px;font-size:.88rem}.chips a.cat span{color:inherit;opacity:.7}
+.cat.cat-developer-tools{background:var(--blue-bg);color:var(--blue-fg)}.cat.cat-search{background:var(--cyan-bg);color:var(--cyan-fg)}.cat.cat-knowledge-memory{background:var(--teal-bg);color:var(--teal-fg)}.cat.cat-media{background:var(--pink-bg);color:var(--pink-fg)}.cat.cat-security{background:var(--red-bg);color:var(--red-fg)}.cat.cat-finance{background:var(--green-bg);color:var(--green-fg)}.cat.cat-marketing{background:var(--orange-bg);color:var(--orange-fg)}.cat.cat-cloud-data{background:var(--purple-bg);color:var(--purple-fg)}.cat.cat-commerce-travel{background:var(--yellow-bg);color:var(--yellow-fg)}.cat.cat-productivity{background:var(--gray-bg);color:var(--gray-fg)}.cat.cat-no-auth{background:var(--green-bg);color:var(--green-fg)}.cat.cat-local{background:var(--gray-bg);color:var(--gray-fg)}
+"""
+CATEGORY_COLOR = {'developer-tools': 'blue', 'search': 'cyan', 'knowledge-memory': 'teal', 'media': 'pink', 'security': 'red', 'finance': 'green', 'marketing': 'orange', 'cloud-data': 'purple', 'commerce-travel': 'yellow', 'productivity': 'gray', 'no-auth': 'green', 'local': 'gray'}
 
 
 def jsonld(*items: dict) -> str:
@@ -331,7 +369,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <meta name="keywords" content="{esc(KEYWORDS)}">
 <meta name="author" content="AI Anytime">
 <meta name="robots" content="{'index,follow,max-image-preview:large,max-snippet:-1' if index else 'noindex,follow'}">
-<meta name="theme-color" content="#f6f4ee">
+<meta name="theme-color" content="#FBFDFE">
 <link rel="canonical" href="{esc(canonical)}">
 <link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/json" title="Directory data" href="{root}api/servers.json">
@@ -350,21 +388,30 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <meta name="twitter:description" content="{esc(description)}">
 <meta name="twitter:image" content="{SITE_URL}/og.png">
 {schema}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
 <script>try{{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <style>{CSS}</style>
 </head>
 <body>
+{spotlight.topbar(SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE, root)}
 <header class="top"><div class="wrap">
-<a class="brand" href="{root}">Awesome MCP Servers <span>by AI Anytime</span></a>
-<nav><a href="{ACADEMY}">Academy</a><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a>
+<nav><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a><a href="{root}spotlight/">Spotlight</a><a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
 <button id="refresh" class="icon" type="button" title="Reload for the latest check results" aria-label="Reload page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 <button id="theme" class="icon" type="button" title="Switch between light and dark" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
 </div></header>
 <main class="wrap">
 {body}
+<aside class="support" aria-label="Support AI Anytime">
+<div>
+<h2>Support AI Anytime</h2>
+<p>Awesome MCP Servers is free to use, and every listed server is checked each night. Sponsored placements are clearly labelled and never affect a server's checks or status. If the directory is useful to you, subscribe to AI Anytime on YouTube for practical AI and MCP tutorials, or support the project with a donation.</p>
+<a class="yt" href="{YOUTUBE}?sub_confirmation=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>Subscribe on YouTube</a>
+</div>
+<div class="btc">
+<span class="eyebrow">Donate Bitcoin</span>
+<p>Send any amount to this BTC address (Bitcoin network only):</p>
+{command_block(BTC_ADDRESS)}
+</div>
+</aside>
 <p class="fineprint">Checks record what a server answered, not whether it is safe. A listing is not a security audit; read a server's source and permissions before you connect it.
 <a href="{REPO_URL}/blob/main/CONTRIBUTING.md">Add a server</a> · <a href="{root}api/servers.json">JSON</a> · <a href="{root}llms.txt">llms.txt</a> · <a href="{root}llms-full.txt">llms-full.txt</a></p>
 <p class="fineprint" style="margin-top:8px">Browse: {browse} · <a href="{root}c/no-auth/">No account needed</a> · <a href="{root}c/local/">Local servers</a></p>
@@ -376,13 +423,14 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <p class="links"><a href="{MAIN_SITE}">aianytime.net</a><a href="{YOUTUBE}">YouTube</a><a href="{REPO_URL}">GitHub</a></p>
 </div>
 <div class="academy">
-<span class="eyebrow">AI Anytime Academy</span>
-<h3>Become an AI engineer by building.</h3>
-<p>Structured career tracks, browser coding labs, an AI mentor and AI-reviewed portfolio projects. Start for free.</p>
-<a class="cta" href="{ACADEMY}">Explore the Academy</a>
+<span class="eyebrow">Research · arXiv 2504.12757</span>
+<h3>MCP Guardian: a security-first layer for MCP-based AI systems.</h3>
+<p>Our paper on securing MCP tool calls with authentication, rate limiting, logging, tracing and WAF scanning, to guard against malicious tool servers and compromised data.</p>
+<a class="cta" href="https://arxiv.org/abs/2504.12757">Read the paper</a>
 </div>
 </div></footer>
 <script>{COPY_JS}{script}</script>
+{spotlight.floater(SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE, root)}
 </body>
 </html>
 """
@@ -401,13 +449,13 @@ def command_block(command: str) -> str:
 def card(entry: dict, root: str = "") -> str:
     s = entry["status"]
     text = " ".join([entry["name"], plain(entry["description"]), CATEGORIES[entry["category"]], entry["transport"], *s.get("tool_names", [])]).lower()
-    tag = "" if entry["transport"] == "none" else f'<span class="tag">{entry["transport"]}</span>'
+    tag = "" if entry["transport"] == "none" else f'<span class="tag t-{entry["transport"]}">{entry["transport"]}</span>'
     fact_html = "".join(f"<span>{f}</span>" for f in facts(entry))
     command = install_command(entry)
     return (
         f'<li class="card" data-name="{esc(entry["name"].lower())}" data-cat="{entry["category"]}" data-status="{s["status"]}" '
         f'data-tools="{s.get("tools", 0)}" data-tokens="{s.get("tool_tokens", 0)}" data-stars="{(s.get("repo") or {}).get("stars", 0)}" data-text="{esc(text)}">'
-        f'<h3><a href="{root}s/{entry["slug"]}/">{esc(entry["name"])}</a>{tag}{pill(entry)}</h3>'
+        f'<h3><a href="{root}s/{entry["slug"]}/">{esc(entry["name"])}</a>{pill(entry)}{tag}<span class="cat cat-{entry["category"]}">{esc(CATEGORIES[entry["category"]])}</span></h3>'
         f"<p>{md(entry['description'])}</p>"
         + (f'<div class="facts">{fact_html}</div>' if fact_html else "")
         + (command_block(command) if command else "")
@@ -433,8 +481,8 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
         else "<p>The whole directory, with the latest check results, is one JSON file.</p>"
     )
     chips = "".join(
-        f'<li><a href="c/{slug}/">{esc(title)} <span>{sum(e["category"] == slug for e in servers)}</span></a></li>' for slug, title in CATEGORIES.items()
-    ) + "".join(f'<li><a href="c/{slug}/">{esc(title)} <span>{sum(map(keep, servers))}</span></a></li>' for slug, title, _, keep in COLLECTIONS)
+        f'<li><a class="cat cat-{slug}" href="c/{slug}/">{esc(title)} <span>{sum(e["category"] == slug for e in servers)}</span></a></li>' for slug, title in CATEGORIES.items()
+    ) + "".join(f'<li><a class="cat cat-{slug}" href="c/{slug}/">{esc(title)} <span>{sum(map(keep, servers))}</span></a></li>' for slug, title, _, keep in COLLECTIONS)
     faq = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in FAQ)
     schema = jsonld(
         ORG,
@@ -459,10 +507,11 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
         },
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
     )
+    band_html, band_js = spotlight.band(SPOT_ROWS, SPOT_CONFIG, servers, SITE_URL, "./")
     body = f"""
 <div class="hero">
-<h1>MCP servers we actually connect to, <em>every night.</em></h1>
-<p class="lede">A community directory of Model Context Protocol servers. Each hosted server is sent a real MCP handshake nightly, so you can see which ones answer, which need a sign-in, how many tools they expose and how much of your context those tools cost.</p>
+<h1>Awesome MCP Servers <span class="by">by AI Anytime</span></h1>
+<p class="lede">Awesome MCP Servers is a community list of Model Context Protocol servers. Each hosted server is sent a real MCP handshake nightly, so you can see which ones answer, which need a sign-in, how many tools they expose and how much of your context those tools cost.</p>
 <div class="stats">
 <div class="stat"><b>{len(servers)}</b><span>servers listed</span></div>
 <div class="stat"><b class="live">{counts["live"]}</b><span>answer without credentials</span></div>
@@ -472,6 +521,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
 <p class="note">{remote} hosted endpoints checked, last on <time datetime="{esc(generated)}">{esc(generated[:10])}</time> (UTC). Local stdio servers run on your machine and are not checked.</p>
 <ul class="chips">{chips}</ul>
 </div>
+{band_html}
 <div id="directory" class="controls">
 <input id="q" type="search" placeholder="Search servers, descriptions and tool names" aria-label="Search">
 <select id="cat" aria-label="Category"><option value="">All categories</option>{cat_options}</select>
@@ -498,12 +548,12 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
 </section>
 """
     return page(
-        "Awesome MCP Servers: a directory that checks every server nightly",
+        "MCP Server Directory & List: Awesome MCP Servers, Checked Nightly",
         f"{len(servers)} Model Context Protocol servers, with hosted endpoints connected to nightly: status, auth, tool count and context cost.",
         body,
         "./",
         SITE_URL + "/",
-        JS,
+        JS + band_js,
         schema,
     )
 
@@ -522,6 +572,7 @@ def collection_page(slug: str, title: str, intro: str, entries: list[dict], gene
 <h1>{esc(title)}</h1>
 <p class="lede">{esc(intro)}</p>
 <p class="note" style="margin:14px 0 22px">{esc(summary)}</p>
+{spotlight.sponsored_cards(spotlight.featured(SPOT_ROWS, slug, 1), "../../", "Top in " + title) if slug in CATEGORIES else ""}
 <ul class="list">
 {chr(10).join(card(e, "../../") for e in entries)}
 </ul>
@@ -541,7 +592,7 @@ def collection_page(slug: str, title: str, intro: str, entries: list[dict], gene
 def server_page(entry: dict, related: list[dict], detail: dict | None = None) -> str:
     s = entry["status"]
     url = f"{SITE_URL}/s/{entry['slug']}/"
-    rows = [("Category", f'<a href="../../c/{entry["category"]}/">{esc(CATEGORIES[entry["category"]])}</a>')]
+    rows = [("Category", f'<a class="cat cat-{entry["category"]}" href="../../c/{entry["category"]}/">{esc(CATEGORIES[entry["category"]])}</a>')]
     if entry["transport"] != "none":
         rows.append(("Transport", f"<code>{entry['transport']}</code>"))
     rows.append(("Source", f'<a href="{esc(entry["url"])}" rel="nofollow noopener">{esc(entry["url"])}</a>'))
@@ -556,7 +607,7 @@ def server_page(entry: dict, related: list[dict], detail: dict | None = None) ->
         rows.append(("Protocol", esc(s["protocol"])))
     if "tools" in s:
         rows.append(("Tools", str(s["tools"])))
-        rows.append(("Context cost", f"about {s['tool_tokens']:,} tokens for the tool definitions (estimated at four characters per token)"))
+        rows.append(("Context cost", f'about {s["tool_tokens"]:,} tokens for the tool definitions (estimated at four characters per token) · <a href="../../budget/?s={entry["slug"]}">Add up your setup</a>'))
         rows.append(("Tool definitions last changed", esc(s.get("tools_changed", "no change seen since first check"))))
     if "latency_ms" in s and s["status"] != "down":
         rows.append(("Handshake time", f"{s['latency_ms']} ms"))
@@ -584,6 +635,7 @@ def server_page(entry: dict, related: list[dict], detail: dict | None = None) ->
 {health}
 {connect}
 {tools}
+{spotlight.boost_box(entry, SPOT_ROWS, SPOT_CONFIG, SITE_URL)}
 <h2>Badge</h2>
 <p>Maintain this server? Put its live status in your README:</p>
 <p><img src="../../badge/{entry["slug"]}.svg" alt="MCP status badge" height="20"></p>
@@ -756,6 +808,10 @@ def llms_full_txt(servers: list[dict], generated: str) -> str:
 
 
 def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) -> None:
+    global SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE
+    SPOT_CONFIG, payments = spotlight.load(ROOT)
+    SPOT_ROWS = spotlight.board(payments, servers)
+    SPOT_HOUSE = [e for slug in SPOT_CONFIG.get("house", []) for e in servers if e["slug"] == slug]
     if out.exists():
         shutil.rmtree(out)
     (out / "api").mkdir(parents=True)
@@ -791,9 +847,46 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
 
     api = {"generated": generated, "site": SITE_URL, "categories": CATEGORIES, "servers": [e | {"page": f"{SITE_URL}/s/{e['slug']}/"} for e in servers]}
     (out / "api" / "servers.json").write_text(json.dumps(api, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # shields.io endpoint badges, so the README's counters update with each nightly check
+    answered = sum(e["status"]["status"] in ("live", "auth") for e in servers)
+    checked = answered + sum(e["status"]["status"] == "down" for e in servers)
+    for name, label, message, color in [
+        ("servers", "servers listed", str(len(servers)), "5b4cf5"),
+        ("live", "answered last night", f"{answered} of {checked} hosted", "1f8a3b"),
+    ]:
+        badge = {"schemaVersion": 1, "label": label, "message": message, "color": color}
+        (out / "api" / f"badge-{name}.json").write_text(json.dumps(badge), encoding="utf-8")
+    (out / "spotlight" / "thanks").mkdir(parents=True)
+    spot_body, spot_js = spotlight.spotlight_page(SPOT_ROWS, SPOT_CONFIG, servers, SITE_URL, generated)
+    (out / "spotlight" / "index.html").write_text(
+        page(
+            "MCP Spotlight: claim the top spot on the MCP server directory",
+            f"A public, pay-once leaderboard for MCP servers. Rank is the total paid; the top spots are featured above the directory and in the GitHub README. From ${SPOT_CONFIG['minimum']}.",
+            spot_body, "../", f"{SITE_URL}/spotlight/", spot_js,
+        ),
+        encoding="utf-8",
+    )
+    (out / "spotlight" / "thanks" / "index.html").write_text(page("Thank you", "Your Spotlight payment is being recorded.", spotlight.thanks_page(), "../../", f"{SITE_URL}/spotlight/thanks/", index=False), encoding="utf-8")
+    spotlight.write_slots(out, SPOT_ROWS, SPOT_CONFIG, SITE_URL)
+    board_api = {"generated": generated, "minimum": SPOT_CONFIG["minimum"], "currency": SPOT_CONFIG["currency"],
+                 "board": [{"rank": i, "slug": r["entry"]["slug"], "name": r["entry"]["name"], "total_cents": r["total"], "payments": r["payments"], "featured": not r["paused"]} for i, r in enumerate(SPOT_ROWS, 1)]}
+    (out / "api" / "spotlight.json").write_text(json.dumps(board_api, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (out / "budget").mkdir()
+    (out / "api" / "budget.json").write_text(json.dumps(budget.data(servers, tools_dir, generated), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (out / "budget" / "index.html").write_text(
+        page(
+            "MCP context budget calculator: how many tokens do your MCP servers use?",
+            "Pick the MCP servers you use and see how many tokens their tool definitions add to every prompt, the heaviest tools, and clashing tool names. Measured nightly.",
+            budget.body(servers, generated),
+            "../",
+            f"{SITE_URL}/budget/",
+            budget.JS,
+        ),
+        encoding="utf-8",
+    )
     (out / "llms.txt").write_text(llms_txt(servers), encoding="utf-8")
     (out / "llms-full.txt").write_text(llms_full_txt(servers, generated), encoding="utf-8")
-    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/"] + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
+    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/", f"{SITE_URL}/budget/", f"{SITE_URL}/spotlight/"] + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{esc(u)}</loc><lastmod>{generated[:10]}</lastmod></url>\n" for u in urls)
