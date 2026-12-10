@@ -349,6 +349,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Xquik](https://github.com/Xquik-dev/x-twitter-scraper)** `http` — X/Twitter search, extraction workflows, account insights, webhooks, and SDK access. [Docs](https://docs.xquik.com/mcp/overview)
 - **[You.com](https://github.com/youdotcom-oss/mcp)** `http` — Web search via the hosted You.com MCP. Works with no API key on the free profile (about 100 searches a day). Endpoint: `https://api.you.com/mcp?profile=free` · [Docs](https://you.com/docs/agents/mcp-server)
 - **[YouTube Transcripts MCP](https://github.com/gunnargray-dev/youtube-transcripts-mcp)** `http` — YouTube transcripts with video metadata (text, timestamped segments or SRT), filtered YouTube search, chapters, and timestamped extractive summaries; no YouTube API key. Local stdio free; hosted pay-per-call on Apify (API token). Endpoint: `https://parallelstudio--youtube-transcripts-mcp.apify.actor/mcp` · Registry: `io.github.gunnargray-dev/youtube-transcripts-mcp`
+- **[Present of AI](https://presentofai.com/mcp)** `http` - Read-only remote MCP server exposing a CC BY 4.0 AI timeline dataset (5,200+ sourced events), daily 16,700+ AI job openings, and AI industry news.
 
 ### Knowledge, memory & context
 
