@@ -93,6 +93,8 @@ Reference implementations you can run locally. Each folder is self-contained —
 
 ## 🚀 Quick start
 
+- [Muart API](https://muart.ai/) - Stateless remote MCP server (`https://muart.ai/mcp`) and unified multimodal AI gateway for image, video, and audio generation.
+
 ```bash
 git clone https://github.com/AIAnytime/Awesome-MCP-Servers.git
 cd Awesome-MCP-Servers/weather
