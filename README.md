@@ -781,6 +781,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[YouTube Video Review Queue | HTF Agentic](https://apify.com/apifmcpfactory/youtube-video-review)** `http` — Create a dated watch, cite or skip queue from eligible YouTube results, with source links. Requires your own Apify account. [HTF product guide](https://howthtechnologyfactory.pro/products/youtube-video-review.html)
 - **[zaDojo](https://github.com/zaDojo/seo-geo-mcp)** `http` — SEO and AI search visibility: free Google Search Console, Google Analytics and site audits, plus pay-as-you-go SERP, keyword research, rank tracking and AI visibility tracking (ChatGPT, Gemini, Perplexity, Google AI Overviews). OAuth or API key · [Docs](https://zadojo.com/docs/mcp)
 - **[ZeroBounce](https://github.com/zerobounce/zerobounce-mcp)** `http` — Official ZeroBounce server: validate, score and find email addresses, clean lists in bulk, run inbox placement tests and warmup. OAuth sign-in; free tier available. Endpoint: `https://mcp.zerobounce.net/mcp` · [Docs](https://www.zerobounce.net/mcp) · Registry: `net.zerobounce/mcp`
+- **[ZeroSDR](https://github.com/NewOdysseyConsulting/zerosdr-mcp)** `http` — Research buyers and company signals, measure outbound offers, and prepare campaign drafts in a ZeroSDR workspace using OAuth. Campaign launch and reply sending require confirmation in ZeroSDR.
 
 ### Cloud, ops & data
 
