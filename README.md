@@ -592,6 +592,8 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Marketing, content & social
 
+- [AVDEB MCP Server](https://avdeb.com/developers/mcp/) - Free read-only server for AI product searches.
+
 - **[AdMakeAI](https://github.com/mesmerlord/admakeai-mcp)** `http` — Generate Meta and TikTok ad images and UGC-style video ads, pull competitors' live ads from the Meta Ad Library, and draft and report on Meta campaigns. OAuth 2.1 sign-in or an `x-api-key` header; 30 free credits, no card. Endpoint: `https://admakeai.com/api/mcp` · [Docs](https://admakeai.com/agents) · Registry: `com.admakeai/admakeai`
 - **[Agent Desk](https://github.com/yellowstake/agent-desk)** `http` — Agent Desk is a free, open-source tool that tells US insurance agents whether they can call, autodial or text a lead, and cites the rule behind each answer. [Docs](https://yellowstake.com/tools/agent-desk)
 - **[AgentSEO](https://github.com/AgentSEO-dev/agentseo-clients/tree/main/packages/mcp-server)** `http` — SEO MCP server for keyword research, SERP analysis, backlinks, rank tracking, site audits and AI search visibility monitoring for AEO workflows; execution requires an AgentSEO account, API key and usage credits.
