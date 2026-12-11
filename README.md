@@ -498,6 +498,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Yap MCP](https://github.com/founden-bot/yap-mcp)** `stdio` — Transcribes audio and video files on your computer with NVIDIA Parakeet TDT v3 (25 European languages, no API key, no upload) and searches your Yap dictation history. MIT licensed. Install: `claude mcp add yap -- npx -y github:founden-bot/yap-mcp` · [Website](https://yapapp.cc/mcp)
 - **[YouTube Transcript & Subtitles Scraper API](https://apify.com/johnvc/YoutubeTranscripts)** `http` — Transcripts, subtitles and captions for YouTube videos and Shorts as JSON, in bulk from any URL format. Apify API token required, pay per video. Endpoint: `https://mcp.apify.com?tools=johnvc/YoutubeTranscripts`
 - **[YouTubeTranscriptAPI](https://youtubetranscriptapi.com/docs/mcp)** `http` — Read YouTube video transcripts with or without timestamps, search YouTube or a single channel, and list channel and playlist videos; read-only tools. Endpoint: `https://youtubetranscriptapi.com/mcp` (OAuth, or an API key as a Bearer header; free credits to start) · Registry: `com.youtubetranscriptapi/youtube`
+- **[Zebracat](https://www.zebracat.ai/mcp)** `http` — Create, automate and publish AI videos: text, scripts, photos or blogs to finished videos with voiceover and captions. Endpoint: `https://mcp.zebracat.ai/mcp` (OAuth, no API key; a Zebracat plan is needed to generate videos) · [Docs](https://www.zebracat.ai/mcp)
 
 ### Security
 
