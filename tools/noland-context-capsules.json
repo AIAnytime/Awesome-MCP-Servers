@@ -1,0 +1,410 @@
+{
+ "server": "Noland Context Capsules",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "buy_capsule",
+   "title": "Start a purchase",
+   "description": "Create an order for a PAID capsule and return the Stripe Checkout URL, the order id, and download instructions. To get every paid capsule for 12 months, a person can instead buy an All Access pass ($99.99 a year, or $9.99 a month) at /all-access. Without api_key this does NOT complete payment: a person must open checkout_url and pay. Show the URL to your user. With a prepaid api_key (ncc_live_… from a $25 credit pack at /credits) the price is deducted at once and the result carries download_url, download_token, feedback_url and remaining_balance_cents.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 100,
+      "description": "Capsule id, as returned by search_capsules."
+     },
+     "api_key": {
+      "type": "string",
+      "pattern": "^ncc_(live|test)_[a-f0-9]{64}$",
+      "description": "Optional prepaid credits key. Pays from the credit balance instead of opening Stripe Checkout. Never echoed back."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_capsule_rows",
+   "title": "Check rows against your evidence rules",
+   "description": "Read-only. For a capsule on capsule standard 1.1, check published rows (row_ids) or your own copies of rows (records) against your rules: max_age_days since the value was last checked, required_fields that must not be unverified, and require_value_compared (true, or \"strict\" for values re-compared in this release). Returns per-row status ok, needs_refresh or insufficient_evidence with reasons, plus check_method, value_checked_at and unverified_fields. Never returns row values. Paid capsules need the order_id and download_token of a paid order for that capsule. Capsules not on the standard return unsupported_standard.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 100,
+      "description": "Capsule id, as returned by search_capsules."
+     },
+     "row_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+       "type": "string",
+       "maxLength": 64
+      },
+      "description": "Published row ids (row_id or record_id). Send this or records."
+     },
+     "records": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      },
+      "description": "Your copies of rows, every cell as the CSV string. They must match the published row exactly to be ok."
+     },
+     "max_age_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3650,
+      "description": "Oldest acceptable value_checked_at, in days before as_of."
+     },
+     "required_fields": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_]{0,63}$"
+      },
+      "description": "Columns you rely on; listed in unverified_fields or UNKNOWN means insufficient_evidence."
+     },
+     "require_value_compared": {
+      "description": "true: value_compared_to_source or source_unchanged_since_value_check. \"strict\": value_compared_to_source only.",
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string",
+        "enum": [
+         "strict"
+        ]
+       }
+      ]
+     },
+     "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Date to judge against (YYYY-MM-DD, UTC). Default today."
+     },
+     "order_id": {
+      "type": "string",
+      "pattern": "^ord_[a-f0-9]+$",
+      "maxLength": 40,
+      "description": "Paid capsules: the paid order id."
+     },
+     "download_token": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200,
+      "description": "Paid capsules: the order download_token. Used only to authorize the check."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_traps",
+   "title": "Check known traps before coding",
+   "description": "Pre-flight check against the negative capsules (anti-hallucination trap packs; positive capsules are the verified-data capsules): deprecated methods, phantom CLI flags, breaking defaults and removed endpoints for your stack, each with the exact thing to avoid, what to use instead and the error it causes. Ranked by stack match, then by intent keywords; the reply stays under about 250 tokens (omitted counts the rest; add intent to narrow). The Anthropic negative capsule is free for everyone; other negative capsules ($5.99 each, one-time) are searchable with All Access (or a credits key that bought that capsule), and are listed in locked_packs otherwise.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "stack"
+    ],
+    "properties": {
+     "stack": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      "description": "Libraries, SDKs, CLIs or APIs you are coding against, e.g. [\"stripe\", \"next.js\"]."
+     },
+     "intent": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional: what you are about to do, e.g. \"set temperature on a messages call\"."
+     },
+     "api_key": {
+      "type": "string",
+      "pattern": "^ncc_(live|test)_[a-f0-9]{64}$",
+      "description": "Optional prepaid credits key; unlocks capsules it bought and any All Access pass linked to it. Never echoed back."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "preview_capsule",
+   "title": "Preview a capsule",
+   "description": "Read a capsule manifest (license, provenance, verification, validity, file schemas) and a few sample rows before deciding to buy. Free samples also get a direct sample zip URL.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 100,
+      "description": "Capsule id, as returned by search_capsules."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "report_capsule_outcome",
+   "title": "Report what happened after a download",
+   "description": "After you download a capsule you PAID for, report the outcome once: did the zip checksum match the manifest, did the files match the manifest schema, and was it useful for your task. Needs order_id and download_token from buy_capsule. One report per paid order; it cannot be edited. Put any stale or broken row in stale_or_error_note (no personal data, tokens or keys). A verified buyer whose report flags a stale or broken row, once we confirm it, qualifies for a free replacement on the next refresh of that capsule.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "order_id",
+     "download_token",
+     "checksum_matched",
+     "schema_valid",
+     "useful_for_task"
+    ],
+    "properties": {
+     "order_id": {
+      "type": "string",
+      "pattern": "^ord_[a-f0-9]+$",
+      "maxLength": 40,
+      "description": "The paid order id from buy_capsule."
+     },
+     "download_token": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200,
+      "description": "The order download_token from buy_capsule. Used only to authenticate this report."
+     },
+     "checksum_matched": {
+      "type": "boolean",
+      "description": "The sha256 of the downloaded zip matched the manifest checksum."
+     },
+     "schema_valid": {
+      "type": "boolean",
+      "description": "The files matched the schema (files, columns, row counts) in the manifest."
+     },
+     "useful_for_task": {
+      "type": "boolean",
+      "description": "The data was useful for the task you bought it for."
+     },
+     "stale_or_error_note": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional: which row or file looked stale or broken. Trimmed to 300 characters; emails and secret-shaped text are masked."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "report_hallucination",
+   "title": "Report a trap you hit",
+   "description": "Report a suspected trap: code, a flag or an endpoint that an AI agent produced but that fails, and the fix that worked. Reports are queued for human verification against primary sources and are never published automatically. Do not include secrets or personal data. Limited to 5 per hour per caller.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "stack",
+     "avoid",
+     "fix"
+    ],
+    "properties": {
+     "stack": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      "description": "Libraries, SDKs, CLIs or APIs you are coding against, e.g. [\"stripe\", \"next.js\"]."
+     },
+     "avoid": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 500,
+      "description": "The exact code, CLI flag or endpoint that failed."
+     },
+     "fix": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 500,
+      "description": "The exact replacement that worked."
+     },
+     "error_signature": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional: the exact error message or symptom."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "request_capsule",
+   "title": "Request a dataset we do not sell yet",
+   "description": "Use when search_capsules finds nothing that fits: describe the dataset you need and we may build it. We review requests and cannot guarantee that any one is built. Anything we build is sold in the store to everyone, so there are no exclusive builds and nothing is delivered privately. Returns a request_id. Do not include secrets or personal data. Limited to 5 requests per hour per caller.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "topic",
+     "description"
+    ],
+    "properties": {
+     "topic": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120,
+      "description": "Short title of the dataset, in words (no links)."
+     },
+     "description": {
+      "type": "string",
+      "minLength": 30,
+      "maxLength": 2000,
+      "description": "What it should cover and why it is useful, in a few real sentences."
+     },
+     "fields": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Fields or columns you need, e.g. \"state, rule, citation, effective_date\"."
+     },
+     "coverage": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Coverage, e.g. which states, vendors or products."
+     },
+     "freshness": {
+      "type": "string",
+      "enum": [
+       "one_time",
+       "monthly",
+       "weekly",
+       "daily",
+       "not_sure"
+      ],
+      "description": "How fresh the data must stay."
+     },
+     "intended_use": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Optional: what the data will be used for."
+     },
+     "max_price": {
+      "type": "string",
+      "enum": [
+       "under_5",
+       "5_10",
+       "10_25",
+       "over_25",
+       "not_sure"
+      ],
+      "description": "Optional: the most you or your user would pay, in US dollars."
+     },
+     "contact": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Optional: how to reach you or your user if we build it (an email address or a handle). Leave out if unsure."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_capsules",
+   "title": "Search capsules",
+   "description": "Search the Noland Context Capsules catalog (dated, checksummed datasets and fixture packages). Returns id, title, price, verification, verified_at, valid_until, and manifest/sample URLs. If nothing fits, call request_capsule to ask for a dataset to be built.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Search terms. Omit to list everything."
+     },
+     "tag": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Exact tag filter."
+     },
+     "free_only": {
+      "type": "boolean",
+      "description": "Only free samples."
+     },
+     "max_price_usd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Hide capsules priced above this many US dollars."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

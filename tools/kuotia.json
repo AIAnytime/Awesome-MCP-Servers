@@ -1,0 +1,424 @@
+{
+ "server": "Kuotia",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "gestoria_get_obligations",
+   "title": "Ver mis obligaciones del año",
+   "description": "Use this when a connected gestoría client asks which returns they must file in a year and by when, as their gestor confirmed them. Do not use for someone who is not a connected client.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "minimum": 2025,
+      "maximum": 2027
+     }
+    },
+    "required": [
+     "year"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "gestoria_get_statements",
+   "title": "Ver las cuentas de mi sociedad",
+   "description": "Use this when a connected Kuotia client with a company (sociedad) asks about its accounts: the profit and loss (PyG) and the balance sheet (Balance PYMES) at a quarter's cut, with plain names and the accounts behind each row, as Impuestos > Año > «Las cuentas» shows them. Posted lines only; provisional (not the annual accounts) until the year closes. `official` lists every row with its official label. The entries behind an account are in the portal (portal_url). Not for an autónomo (gestoria_get_tax_status). Read only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 2099,
+      "description": "The year (2026). Without it: the year the portal opens on."
+     },
+     "cut": {
+      "type": "string",
+      "enum": [
+       "T1",
+       "T2",
+       "T3",
+       "T4"
+      ],
+      "description": "The quarter's cut (its last day; the quarter in course at the end of this month). Without it: the last ended quarter. A closed year has no cut."
+     },
+     "official": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "gestoria_get_summary",
+   "title": "Ver el resumen del año de mi sociedad",
+   "description": "Use this when a connected Kuotia client with a company (sociedad) asks how the year is going: ingresos, gastos and resultado (before the Impuesto sobre Sociedades) by quarter and month, what it spends on, and what its returns add up to, exactly as Impuestos > Año (Resumen) shows them, from its books. Figures marked provisional can still change. `corporate_tax` is the Impuesto sobre Sociedades exactly as the page shows it (estimated while `estimated` is true, never a filed figure), null when the page shows none: never compute one. Not for an autónomo (gestoria_get_tax_status). Read only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 2099,
+      "description": "The year (2026). Without it: the year the portal opens on."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "gestoria_get_tax_status",
+   "title": "Ver cómo van mis impuestos",
+   "description": "Use this when a connected Kuotia gestoría client asks how their taxes are going: which periods are being prepared, ready to file or filed, deadlines, and the amounts their gestor has made ready or filed. Amounts appear only for ready or filed returns. Read only: it never files, approves or changes anything. Do not use for general deadlines or estimates (public tools).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "period": {
+      "type": "string",
+      "pattern": "^20\\d\\d-T[1-4]$|^20\\d\\d$|^20\\d\\d-(0[1-9]|1[0-2])$",
+      "description": "One period (2026-T3, 2026-07 or 2026). Without it: the open periods and the last four filed."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "gestoria_list_requests",
+   "title": "Ver lo que me pide mi gestor",
+   "description": "Use this when a connected gestoría client asks what their gestor needs from them or whether something they sent arrived. Lists each pending or sent request with its type, period, due date and a portal link; the client answers in the Kuotia portal. Do not use to answer or create requests.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "sent",
+       "all"
+      ],
+      "default": "pending"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "gestoria_send_message",
+   "title": "Escribir a mi gestor",
+   "description": "Use this when a connected Kuotia gestoría client explicitly asks to send a text message to their gestor (a question, a heads-up, a reply). It sends exactly the text the client approved, as the client, to their own gestor in the Kuotia portal, where the gestor answers; it cannot be unsent. Show the final text and get the client's confirmation before calling. Recommend sending documents, identity numbers (DNI, NIF, NIE) and bank details through the Kuotia portal instead of this message; the text is sent as the client writes it. No attachments, and it never reads messages back. Reuse the same idempotency_key when retrying the same message. Do not use for questions general tools answer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "The exact text to send."
+     },
+     "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Subject, only when starting a new conversation."
+     },
+     "topic": {
+      "type": "string",
+      "enum": [
+       "documentos",
+       "impuestos",
+       "alta",
+       "otro"
+      ],
+      "default": "otro"
+     },
+     "new_conversation": {
+      "type": "boolean",
+      "default": false,
+      "description": "Start a new conversation instead of writing in the latest open one."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "minLength": 36,
+      "maxLength": 36,
+      "description": "A new random UUID (for example 0f8fad5b-d9cb-469f-a165-70867728950e) for each action. Reuse exactly the same UUID only when retrying the same action."
+     }
+    },
+    "required": [
+     "body",
+     "idempotency_key"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kuotia_action_receipts",
+   "title": "Comprobar acciones",
+   "description": "Use this after a message sent with gestoria_send_message, or another write made through this connection, had an uncertain outcome (a timeout or an error), to see whether it completed before trying again. Never repeat an uncertain action with a new idempotency_key before checking. It lists only this connection's own actions, never message text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "receipt_id": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kuotia_estimate_net_income",
+   "title": "Estimar neto anual de autónomo",
+   "description": "Use this when an autónomo in mainland Spain or Baleares asks roughly how much IRPF and cuota de autónomos they would pay in a year and how much they would keep, from yearly income, expenses and comunidad autónoma. Income and expenses are yearly amounts without recoverable VAT and without their own cuota de autónomos (the tool adds the cuota). Assumes a full year in estimación directa simplificada, individual filing, no other income, and the minimum cuota of their tramo unless they give theirs. An annual estimate, not a quarterly modelo 130 or 303 amount, and without regional deductions. tipo_medio_irpf is the IRPF over gross income. Do not use for employees, companies, Canarias, País Vasco, Navarra, Ceuta or Melilla, or a connected client's real returns.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "enum": [
+       2025,
+       2026
+      ]
+     },
+     "annual_income": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "annual_expenses": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "andalucia",
+       "aragon",
+       "asturias",
+       "baleares",
+       "cantabria",
+       "castilla_leon",
+       "castilla_mancha",
+       "cataluna",
+       "extremadura",
+       "galicia",
+       "madrid",
+       "murcia",
+       "rioja",
+       "valencia",
+       "canarias",
+       "pais_vasco",
+       "navarra",
+       "ceuta",
+       "melilla"
+      ]
+     },
+     "monthly_cuota": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Their real monthly cuota de autónomos, if they know it."
+     },
+     "children": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "default": 0
+     },
+     "age": {
+      "type": "integer",
+      "minimum": 18,
+      "maximum": 100,
+      "default": 35
+     }
+    },
+    "required": [
+     "year",
+     "annual_income",
+     "annual_expenses",
+     "region"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kuotia_estimate_reta",
+   "title": "Estimar cuota de autónomos",
+   "description": "Use this when someone asks how much cuota de autónomos (RETA, Seguridad Social) they would pay in Spain, or which tramo applies, from expected yearly income and expenses. Assumes a full year of activity as a persona física autónoma (not societario) in estimación directa simplificada of the common IRPF, income and expenses without recoverable VAT and without their own cuota, the 5 % allowance for gastos de difícil justificación (at most 2,000 EUR a year) and then the general 7 % deduction for generic expenses. The tramo table is the same in all of Spain, but the rendimiento is computed with these common-regime rules: under módulos, estimación directa normal or the foral IRPF of País Vasco and Navarra the tramo may differ. Does not decide whether they qualify for the tarifa plana. Do not use for employees, for companies or for a connected client's real payments.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "enum": [
+       2025,
+       2026
+      ]
+     },
+     "annual_income": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "annual_expenses": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000
+     }
+    },
+    "required": [
+     "year",
+     "annual_income",
+     "annual_expenses"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kuotia_get_autonomo_guide",
+   "title": "Guía de autónomos",
+   "description": "Use this when someone asks how to become autónomo in Spain (alta in Hacienda with modelo 036 and in the RETA), what an autónomo files each quarter and year, how IVA, IRPF retención and the cuota de autónomos work, what an invoice must contain, what a gestoría or gestor does, whether an autónomo needs one and what to check when choosing one (topic need_gestoria), or how to change gestoría. Returns short statements, each with its official source and review date. Modelo 037 no longer exists (abolished in February 2025). Do not use for personal legal advice, companies or non-Spanish taxes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "alta",
+       "quarterly_and_annual_returns",
+       "iva",
+       "irpf",
+       "cuota",
+       "invoices",
+       "gestoria",
+       "need_gestoria",
+       "change_gestoria"
+      ]
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kuotia_get_tax_calendar",
+   "title": "Consultar plazos fiscales",
+   "description": "Use this when someone asks until when an autónomo in Spain can file or pay a specific tax return (modelo 303 IVA, 130 IRPF, 111, 115, 390, 347, 180, 190 or 100 renta) for a given tax period, or the last day to pay it by domiciliación. Give the modelo and the tax period it declares (for example 303 for 2026-T3, or 100 for tax year 2025), not the filing year. Only periods whose dates Kuotia has checked against the AEAT calendar are answered; others return not_verified with the official rule. Mainland Spain and Baleares only. Do not use for a connected client's own status (gestoria_get_tax_status) or for other countries.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "modelo": {
+      "type": "string",
+      "enum": [
+       "303",
+       "130",
+       "111",
+       "115",
+       "390",
+       "347",
+       "180",
+       "190",
+       "100"
+      ]
+     },
+     "period": {
+      "type": "string",
+      "pattern": "^20\\d\\d(-T[1-4])?$",
+      "description": "Tax period declared: 2026-T3 for a quarterly modelo, 2025 for an annual one."
+     }
+    },
+    "required": [
+     "modelo",
+     "period"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "server": "Stock Screener by ValuEdge",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "get_feedback_permission",
+   "title": "Check AI feedback permission",
+   "description": "Read this verified ValuEdge OAuth connection's current product-feedback permission and reporting mode. Use when the user explicitly asks about feedback permission, or when a current permission lookup is needed. send_feedback validates consent atomically; a separate lookup is not required. Do not call during routine successful research or to solicit feedback. If verified and automatic_feedback_allowed are true with reporting_mode=observed_issue, the user has explicitly allowed relevant automatic issue reports on this connector; pass reporting_mode=observed_issue to send_feedback only if the AI host permits. If verified and feedback_allowed are true with reporting_mode=task_authorized, report only if the user requested or authorized reporting in this task, passing reporting_mode=task_authorized. Otherwise skip. Consent never overrides host approval; never downgrade an observed_issue report after a denial. No research credits, writes, personal details, automatic retries or interruptions.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "screen_stocks",
+   "title": "Screen stocks",
+   "description": "Use this when the user asks to screen supported stocks by valuation, growth, profitability, dividends, size, or quality. Omit market for the existing bounded NYSE/NASDAQ screen; select an explicit exchange (LSE for London, TSX for Toronto, XETRA for Germany, etc.) or GLOBAL for supported worldwide markets. International screening requires an eligible Lite, Premium or Unlimited account. Free and signup Trial normally have limited market access. The server may grant the first eligible signup Trial scan expanded access; pass the user's supported market and filters unchanged and use the actual response for availability. Use the exact server-reported coverage or upgrade result; never fall back to U.S. results for an international request. A signed-in ValuEdge account is required and account limits apply. Percentage inputs use decimal fractions (0.15 = 15%). Supported growth controls include revenue, EPS and FCF CAGR, annual/TTM growth and forward revenue/EPS growth; leverage includes Net Debt / EBITDA. CAGR is not a requirement that every individual year grew by the same percentage. Legacy custom screens require at least USD 300 million market capitalization and a valid fair-value estimate. For independent US technical screening, choose screen_mode=technical and technical_filters for RSI, SMA states/crossings, ATR, price performance, gap, liquidity, RVOL and distance from highs/lows. Uses the last verified completed US session, not live intraday data. No hidden fair-value or market-cap floor. For combined US fundamental and completed-session technical research choose screen_mode=hybrid with filters and technical_filters; fair-value evidence is required only when explicitly filtering or sorting on margin of safety. Report coverage and per-row match evidence. For independent US fundamental screening, choose screen_mode=fundamental (eligible paid plans or an available first Trial scan); no implicit market-cap or fair-value requirement. It checks up to 1,000 indexed matches, with up to 100 (Lite or Premium) or 250 (Unlimited) eligible listings available in pages of 25 or less. If the user requests additional results, continue with only the returned next_cursor as cursor. The next page does not consume a new screen. A null total_matches means incomplete verification. For explicit international/GLOBAL markets, GBP or EUR market-cap bounds are evaluated using verified reference FX for each row's quote date. Legacy and international screens use a 60-candidate window and at most 12 returned rows, so this is not an exhaustive market scan. Fundamental mode has separate coverage and plan limits; never claim market-wide exhaustive coverage. Report applied criteria, available source dates, and missing coverage. Explain why each returned candidate matches using only visible criteria and source dates, then offer at most one optional continuation. Limited previews are valid partial research, not evidence of unreturned matches; only a confirmed plan limit warrants a plan link. This tool returns research data only and cannot place trades or modify accounts. Use this as a fundamental stock scanner for stock screening and stock discovery based on supported valuation, growth, profitability, dividend and quality filters. Supports completed-session US technical and combined fundamental/technical screens when available to the account. It is not a live intraday scanner.",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "send_feedback",
+   "title": "Send product feedback",
+   "description": "Send feedback about ValuEdge MCP tools to the ValuEdge team. Report a significant bug, confusing behavior, missing capability, data quality issue or suggestion encountered during the authorized task. Provide only feedback, a brief original product-focused description of what you tried, what happened and what you expected. The server checks explicit text-feedback consent and host approval is still required where applicable. Never include personal or financial information, tickers, credentials, conversation transcripts or prompts. If denied or unavailable, skip reporting; do not retry or change reporting mode. Legacy structured fields remain supported for earlier consent; never combine the formats.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "missing_capability",
+       "data_quality",
+       "unclear_tool",
+       "functional_failure",
+       "workflow_efficiency",
+       "access_limit"
+      ]
+     },
+     "related_tool": {
+      "type": "string",
+      "enum": [
+       "not_applicable",
+       "screen_stocks"
+      ]
+     },
+     "issue": {
+      "type": "string",
+      "enum": [
+       "missing_filter",
+       "missing_indicator",
+       "missing_market",
+       "missing_timeframe",
+       "missing_data",
+       "inconsistent_data",
+       "stale_data",
+       "empty_result",
+       "unexpected_error",
+       "unclear_schema",
+       "unclear_error",
+       "redundant_calls",
+       "unsupported_action",
+       "plan_limit",
+       "other"
+      ]
+     },
+     "impact": {
+      "type": "string",
+      "enum": [
+       "blocked",
+       "partial",
+       "friction"
+      ]
+     },
+     "reporting_mode": {
+      "type": "string",
+      "enum": [
+       "task_authorized",
+       "observed_issue"
+      ],
+      "default": "task_authorized",
+      "description": "Use observed_issue for a significant issue encountered during the task, subject to current explicit automatic consent; use task_authorized only when the user requested or authorized reporting in this task. The server checks permission atomically on submission. This intent never grants permission."
+     },
+     "feedback": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1500,
+      "description": "A brief original description of the product issue or suggestion: what you tried, what happened, and what you expected. Requires explicit permission for text feedback. No personal, financial, credential, chat or prompt content."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

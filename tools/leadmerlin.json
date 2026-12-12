@@ -1,0 +1,274 @@
+{
+ "server": "LeadMerlin",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "check_website_tech",
+   "title": "Check website tech",
+   "description": "Free: detect the CMS, analytics, ad pixels, chat and booking tools a single website runs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Website URL or domain"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "enrich_domains",
+   "title": "Enrich domains",
+   "description": "Enrich up to 100 businesses you already have, by website domain: owner name, checked emails, phone line type, tech. Spends 1 credit per domain (recently enriched domains are free). Returns a job_id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "leads": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+       "type": "object",
+       "properties": {
+        "domain": {
+         "type": "string",
+         "description": "e.g. acmeplumbing.com"
+        },
+        "business_name": {
+         "type": "string",
+         "description": "Optional"
+        },
+        "city": {
+         "type": "string",
+         "description": "Optional"
+        },
+        "state": {
+         "type": "string",
+         "description": "Optional"
+        }
+       },
+       "required": [
+        "domain"
+       ]
+      }
+     }
+    },
+    "required": [
+     "leads"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_locations",
+   "title": "Find locations",
+   "description": "Look up location codes for a city, county, state or country (free). Use the returned location_code in start_search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Place name, e.g. \"Austin\" or \"Austin, Texas\""
+     }
+    },
+    "required": [
+     "q"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_website_emails",
+   "title": "Find website emails",
+   "description": "Free: find the email addresses published on one website (homepage plus up to 4 contact/about/team pages), with the page each was found on, role-based/free-provider flags and an MX check. Limited per day; use start_search or enrich_domains for lists.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "description": "Website URL or domain, e.g. acmeplumbing.com"
+     }
+    },
+    "required": [
+     "domain"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_job",
+   "title": "Get job status",
+   "description": "Status and counts for a search or enrichment job (queued, running, completed, failed, cancelled). Poll every ~5 seconds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "description": "Job id from start_search or enrich_domains"
+     }
+    },
+    "required": [
+     "job_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_results",
+   "title": "Get job results",
+   "description": "Enriched businesses for a job, paginated. Pass next_cursor from the previous page to continue.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "description": "Job id"
+     },
+     "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Page size (default 50)"
+     }
+    },
+    "required": [
+     "job_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_usage",
+   "title": "Get usage",
+   "description": "Current plan, credit balance and phone line-type allowance.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "start_search",
+   "title": "Start a lead search",
+   "description": "Start an async search for local businesses by keyword in up to 5 locations, then enrich each one. Spends 1 credit per business with a website (website-less and off-niche listings are free). Returns a job_id; poll get_job. Call once per search: every call starts a new paid job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keyword": {
+      "type": "string",
+      "description": "Business niche, e.g. \"plumber\"",
+      "minLength": 2,
+      "maxLength": 80
+     },
+     "location_codes": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "description": "Codes from find_locations"
+     },
+     "max_leads": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Cap on businesses charged and enriched. Strongly recommended."
+     },
+     "strictness": {
+      "type": "string",
+      "enum": [
+       "off",
+       "moderate",
+       "strict"
+      ],
+      "description": "Niche filter. moderate (default) drops keyword coincidences; strict also drops adjacent trades."
+     },
+     "phone_line_type": {
+      "type": "boolean",
+      "description": "Look up mobile/landline/VoIP for each main phone (default true, monthly plan allowance)."
+     },
+     "exclude_exported": {
+      "type": "boolean",
+      "description": "Skip businesses this account already exported (not charged)."
+     }
+    },
+    "required": [
+     "keyword",
+     "location_codes"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "suggest_keywords",
+   "title": "Suggest keywords",
+   "description": "Turn a niche into matching Google business categories and sharper search keywords (free). Helps avoid off-niche results.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "niche": {
+      "type": "string",
+      "description": "Niche, e.g. \"basement waterproofing\""
+     }
+    },
+    "required": [
+     "niche"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "server": "You.com",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "you-discover",
+   "title": "Agent Discovery",
+   "description": "Discover AI agents, MCP servers, A2A agents, and skills via ARD Agent Finder services and the You.com catalog. Search-only — never installs or connects. Returns ranked results with relevance scores.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "Natural-language task to find agents/tools for."
+     },
+     "finder": {
+      "default": "all",
+      "description": "Which external Agent Finder service(s) to query: github (GitHub Agent Finder), huggingface (Hugging Face finder), or all. The You.com catalog is always included.",
+      "type": "string",
+      "enum": [
+       "github",
+       "huggingface",
+       "all"
+      ]
+     },
+     "limit": {
+      "default": 10,
+      "description": "Max consolidated results (1–25).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "you-extract",
+   "title": "Extract Web Page or PDF Content",
+   "description": "Extract full content from a specific webpage or PDF URL in markdown and/or HTML. Use when you already have a URL and need the complete document — such as a filing, contract, or research paper — rather than a search highlight. PDF tables are preserved as tables; parse_effort \"standard\" (default) also parses complex PDF pages via an advanced model. Keyless callers may only pass `url`; formats, extraction_source, timeout and parse_effort require an API key.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Webpage or PDF URL to extract content from. Runtime validation requires a public http or https URL."
+     },
+     "formats": {
+      "default": [
+       "markdown"
+      ],
+      "description": "Output formats: [\"markdown\"] (default), [\"html\"], or [\"markdown\", \"html\"]. Mapped to the Extract API `full_page.extraction_formats`.",
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "string",
+        "enum": [
+         "markdown",
+         "html"
+        ]
+       }
+      ],
+      "items": {
+       "type": "string",
+       "enum": [
+        "markdown",
+        "html"
+       ]
+      },
+      "minItems": 1
+     },
+     "extraction_source": {
+      "description": "Where full-page content comes from: \"blend\" (default, cached when available, crawled live otherwise), \"cache\" (cached only, fastest), or \"fetch\" (always crawled live).",
+      "type": "string",
+      "enum": [
+       "blend",
+       "cache",
+       "fetch"
+      ]
+     },
+     "timeout": {
+      "description": "Optional timeout in seconds (2-100) for the whole extract request, including crawl. Default: 30.",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 100
+     },
+     "parse_effort": {
+      "description": "PDF parsing effort (no effect on webpages): \"lite\" extracts embedded content only; \"standard\" (default) also parses complex pages via an advanced model.",
+      "type": "string",
+      "enum": [
+       "lite",
+       "standard"
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "you-search",
+   "title": "Web Search",
+   "description": "Search the web (keyless free tier). Returns ranked results with URLs and snippets — read them with you-extract before answering; snippets are not page content.\n>\nQuery tips:\n- One intent per search, phrased naturally: \"tariff exemptions for semiconductor imports 2026\" — not a question, not a pile of synonyms.\n- Inline filters are mapped automatically: `site:cdc.gov`, `lang:fr`, `loc:DE`.\n- Set `highlights: true` to also return query-relevant passages from each result; omitted or false returns plain snippets only.\n- Knowledge answers and full-page extraction are not available on this endpoint.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short natural-language phrase describing one thing to find, e.g. \"tariff exemptions for semiconductor imports 2026\". Inline `site:`, `lang:`, `loc:` filters are mapped automatically. Max 50 words / 400 characters after operator mapping."
+     },
+     "count": {
+      "default": 30,
+      "description": "Max results per section",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "freshness": {
+      "description": "Limit results to a recent window. Use it when recency matters — news, prices, releases, \"this year\" — and omit it for evergreen facts. Pass a named bucket (`day`, `week`, `month`, `year`) or a date range `YYYY-MM-DDtoYYYY-MM-DD`. If the query already names a timeframe, the broader of the two wins, so this can only widen, never narrow, the query phrase.",
+      "type": "string"
+     },
+     "highlights": {
+      "default": false,
+      "description": "Explicitly enable query-relevant passage extraction (highlights) for each result. Omitted or false returns plain snippets only.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

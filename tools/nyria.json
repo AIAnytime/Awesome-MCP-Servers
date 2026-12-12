@@ -1,0 +1,184 @@
+{
+ "server": "Nyria",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "nyria_describe_states",
+   "title": "Describe states",
+   "description": "Plain meaning of each status value Nyria returns for bots, strategies, broker connections, orders and plans. Call it before explaining a status to the trader.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "machine": {
+      "description": "One of bot, strategy, broker, order or plan; omit it for all five.",
+      "type": "string",
+      "enum": [
+       "bot",
+       "strategy",
+       "broker",
+       "order",
+       "plan"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nyria_list_bots",
+   "title": "List bots",
+   "description": "List bots deployed on your strategy. Shows each bot's broker, account type (live or paper), status, and position size.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nyria_order_status",
+   "title": "Order status",
+   "description": "Look up an order by the order_id from nyria_send_alert or nyria_recent_orders. Shows each bot's order: status, quantity, filled quantity, fill price, broker and account type.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "order_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "The order_id from nyria_send_alert or nyria_recent_orders"
+     }
+    },
+    "required": [
+     "order_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nyria_positions",
+   "title": "Open positions",
+   "description": "Show open positions on each broker account that has a bot on this strategy: account (last 4 digits), instrument, side, filled quantity and average price. Covers positions Nyria opened; trades placed outside Nyria are not listed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nyria_preview_alert",
+   "title": "Preview trade alert",
+   "description": "Parse a trade alert without placing any orders. Use this to verify your alert message will be interpreted correctly before sending it live. JSON alerts with order keys (order_type, limit_price, stop_loss, stop_loss_limit, take_profit, bots) and the FLATTEN action are read the same way. Live accounts refuse stop loss and take profit: send them as exit alerts. Stop, stop-limit and trailing-stop orders aren't available yet. A close alert closes the whole position. Partial exits aren't available yet.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "The alert message to preview. A JSON alert may carry the same order keys as nyria_send_alert."
+     }
+    },
+    "required": [
+     "message"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nyria_recent_orders",
+   "title": "Recent orders",
+   "description": "View recent orders placed through your strategy. Shows order_id, instrument, action, status, quantity, price, and timestamp. Pass an order_id to nyria_order_status for its fill.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "default": 20,
+      "description": "Number of orders to return",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nyria_send_alert",
+   "title": "Send trade alert",
+   "description": "Send a trade alert to your Nyria strategy. The alert is parsed and forwarded to every bot on the strategy. If the strategy has live bots, this places real orders in your broker account, exactly like the webhook; the alert also reaches accounts that copy the strategy. Preview first when unsure. Alerts cannot set position size on entries (the bot controls sizing); an exit closes the whole position. Partial exits aren't available yet. Live accounts refuse stop loss and take profit: send a stop or a target as its own exit alert. The reply lists an order_id per order leg; pass it to nyria_order_status to see each bot's fill.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "The alert message, e.g. 'BUY AAPL' or 'SELL TO CLOSE SPY 450C 12/20'. A JSON alert may add order keys: order_type (market or limit), limit_price, stop_loss, stop_loss_limit and take_profit (a price, or a share of the entry price like \"2%\"; live accounts refuse them, so send a stop or a target as its own exit alert), bots (a list of bot ids to route to; the first 8 characters are enough). Action FLATTEN cancels working orders, then closes every open position the strategy's bots hold. Stop, stop-limit and trailing-stop orders aren't available yet. A broker that cannot place a requested order type refuses the alert; it is never sent as a market order."
+     }
+    },
+    "required": [
+     "message"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nyria_strategy_info",
+   "title": "Strategy info",
+   "description": "Show the strategy this connection sends to: name, status, equity type and active bot count.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

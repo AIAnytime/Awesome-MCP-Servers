@@ -1,0 +1,1463 @@
+{
+ "server": "FMF Tools",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "best_tool_for",
+   "description": "Find a live-tested MCP server and/or pay-per-call API (x402/MPP) for a task, e.g. \"web scraping\", \"token prices\", \"transcribe audio\". Returns ranked picks with live test evidence.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "What the user wants to do"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "any",
+       "mcp",
+       "paid"
+      ],
+      "default": "any"
+     }
+    },
+    "required": [
+     "task"
+    ]
+   }
+  },
+  {
+   "name": "claim-quote-checker",
+   "title": "Claim Quote Checker",
+   "description": "A cited quote can be missing, paraphrased, or attached to the wrong source, and a later reader cannot tell a sourced claim from a free-text assertion. $0.002 per call, USDC via x402 or MPP. Checks whether a claimed quote appears in caller-supplied source text or one public GET (no credentials) and returns found, missing, or normalized_only, plus a source sha256. An empty call checks a built-in quoted sentence.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "compare_tools",
+   "description": "Side-by-side comparison of 2-5 listings (ids from search_tools/best_tool_for): live status, uptime, latency, tool count, price, auth, license.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 5
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   }
+  },
+  {
+   "name": "consent-revocation-checker",
+   "title": "Consent Revocation Checker",
+   "description": "Cached consent is not a revocation bug, it is the revocation design, and a revoked permission with a live socket is still a permission if you only ask the agent’s own machine. $0.002 per call, USDC via x402 or MPP. Checks a permission at execution time against issued, expiry, and revoked timestamps, plus an optional public revocation list URL, and returns allowed, revoked, expired, stale_cache, or unknown — never treating a stale cache as still allowed. An empty call scores a built-in revoked-but-cached example.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "controlplane-snapshot",
+   "title": "Contract Control-Plane Snapshot",
+   "description": "Who can change this contract, at one pinned finalized block: is_proxy, EIP-1967 implementation, controller (ProxyAdmin owner, Safe, timelock or EOA), on Ethereum, Base and BSC (also Optimism and Polygon). $0.01 per call, USDC on Base via x402. Arguments: chain (ethereum|base|bsc|optimism|polygon) and address (0x + 40 hex). Send test=1 for a labelled fixed sample, free. Invalid input gets a free 400. A 503 is never charged.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "deadline-sla-clock",
+   "title": "Deadline SLA Clock",
+   "description": "A deadline written as a local time without an instant cannot be enforced, and a receipt cannot process a cutoff that two agents would convert differently. $0.001 per call, USDC via x402 or MPP. Given a deadline timestamp (and an optional now and timezone), returns remaining seconds, overdue, and a state of ok, due_soon, or overdue against a fixed UTC instant. An empty call scores a built-in overdue deadline.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "docs-vs-live-checker",
+   "title": "Docs vs Live Checker",
+   "description": "Published docs and the live API often disagree on status codes, so a client that follows the contract treats \"refresh the token\" as \"you are not allowed, stop.\" $0.002 per call, USDC via x402 or MPP. Fetches caller-supplied public routes with no credentials and reports match or mismatch against the documented method and status, plus observed content-type and byte length. An empty call runs a built-in four-check pass against the FMF Tools Directory.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "etag-contract-tester",
+   "title": "ETag Contract Tester",
+   "description": "Polling clients trust If-None-Match and then get a 200 for the same bytes, or a 304 only after the W/ prefix on the ETag is stripped, so they cannot rely on the documented cache contract. $0.002 per call, USDC via x402 or MPP. Fetches a public URL, repeats the GET with If-None-Match using the issued tag and with the weak prefix stripped or added, and reports whether the contract is honored, broken, or has no ETag. An empty call checks https://example.com/.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_handoff_create",
+   "title": "Ask a person to pay for one call",
+   "description": "Over-budget handoff. Give the catalog endpoint and the exact input you would send. Returns pay_url for a person (USDC on Base), resume_token for you, and status_url. Free; nothing is charged here. Set test=true for a free practice handoff.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "description": "catalog endpoint URL (see _meta.endpoint in tools/list)"
+     },
+     "input": {
+      "type": "object",
+      "description": "the JSON body for that endpoint"
+     },
+     "idempotency_key": {
+      "type": "string"
+     },
+     "test": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "endpoint"
+    ]
+   }
+  },
+  {
+   "name": "fmf_handoff_resume",
+   "title": "Pick up a handed-off call",
+   "description": "Resume a handoff with its resume_token. Returns awaiting_payment until a person pays, then the tool result. The same result comes back on every resume; nothing is charged twice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handoff_id": {
+      "type": "string"
+     },
+     "resume_token": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "handoff_id",
+     "resume_token"
+    ]
+   }
+  },
+  {
+   "name": "fmf_proof_abuse_sentinel",
+   "title": "Card-Testing and Multi-Account Abuse Sentinel",
+   "description": "For sellers whose payment account gets frozen when the processor spots abuse first. Send your own signup and checkout events (up to 20,000; a card fingerprint or last4 and brand, never a card number). Flags one card or one device across several accounts, and bursts of failed payments across several cards; a top-tier first purchase or a fast credit burn raises the severity. Tells you which accounts to pause and refund before a chargeback does it for you.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_access_preflight",
+   "title": "Will I Get In? Pre-Fetch Check",
+   "description": "Before you pay for a fetch: reads robots.txt, then makes one plain GET from this vantage and returns open, blocked, js_wall, rate_limited, soft_empty, not_found or blocked_by_robots, with the reasons, a body sha256 and valid_until. Never sends credentials, never solves a challenge, never fetches a page robots.txt disallows.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_bill_reconcile",
+   "title": "API Relay Bill and Cache Reconciler",
+   "description": "Send your own usage rows and the prices the relay posts; no relay key is needed. Recomputes every row in integers, flags rows charged above the posted price, and names the cause where the arithmetic can: cache reads billed as full input, a whole-number multiplier, or billing from the official price times a hidden multiplier. Up to 10,000 rows per call.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_create_then_find",
+   "title": "Create-Then-Find Dedupe Probe",
+   "description": "Before you retry a create that timed out: we search the venue by your natural key with one public GET and return found_by_venue with the venue\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_delivery_dedupe",
+   "title": "Webhook Delivery Dedupe",
+   "description": "Apply each webhook once. Steps: received, begin, applied. \"begin\" grants one worker a lease; a repeat while it runs or after \"applied\" comes back should_apply:false; a lease that expires without \"applied\" can be taken over. Acknowledged and applied are kept apart. Your namespace is opened by a secret key you choose; ids expire after 7 days by default.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_diff_receipt",
+   "title": "Deterministic Diff Receipt",
+   "description": "Two JSON documents in; out come a sha256 of each in canonical form, an RFC 6902 patch between them, and a sha256 of the patch. The same two documents always give the same three hashes, so a diff can be quoted and rechecked. Or send a document and a patch to get the result pinned.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_facilitator_health",
+   "title": "x402 Facilitator Health",
+   "description": "Which public x402 facilitators answer right now, how fast, and for which networks (from the /supported list each one publishes). Tells you which are usable for your network. It makes no verify or settle call, so it shows the door is open, not that a payment will settle.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_freshness_proof",
+   "title": "Live Freshness Proof",
+   "description": "We read the URL now (robots.txt obeyed) and return FRESH, STALE_CACHE or CACHE_AGE_UNKNOWN from the Age and cache headers, whether the body changed since the pin you hold (body sha256 first, then ETag, then Last-Modified), and a new pin with valid_until.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_handoff_verify",
+   "title": "Counter-Signed Handoff Verify",
+   "description": "A handoff the sender signed and an acknowledgement the receiver signed, checked together: same handoff, same state pin, right receiver, right order in time. Returns SENT_ONLY, APPLIED, VERIFIED or INVALID with each problem named. Holds no key, stores nothing.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_idempotency_check",
+   "title": "Idempotency Replay Check",
+   "description": "Send your first request and your retry, each with the venue\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_im_tenant",
+   "title": "Quota-Aware IM Gateway: register a tenant (30 days)",
+   "description": "Registers a Feishu, DingTalk or WeCom bot app with the gateway for 30 days: the app secret is checked with the platform, then kept encrypted and never returned. Sends through the gateway reuse the cached token, merge consecutive messages to the same chat, count every platform call against your monthly quota, and post one alert to your alert chat at 80%.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_multi_source",
+   "title": "Multi-Source Consensus Answer",
+   "description": "Read one value from 2 to 7 public JSON sources (a URL and a path each) and get what more than half of them say, the sources that disagree with what they said, and a sha256 pin per source. Numbers can agree within a tolerance you set. No majority is a free 422, not a guess. Reference mode: name one official source and check the others against it, including a value a paid mirror gave you. robots.txt is obeyed for every source.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_notary_commit",
+   "title": "Commit/Reveal Notary: commit",
+   "description": "Send only a hash, sha256(salt + newline + value). Proves the commitment was recorded here at first_seen_at, before any reveal; a first record is never overwritten, and the public drand round of that moment is shown beside it. This is the service\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_notary_reveal",
+   "title": "Commit/Reveal Notary: reveal",
+   "description": "Send the value and salt. Returns whether they hash to a commitment recorded here and when it was first seen, plus any later drand round you name as shared public randomness.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_npm_file",
+   "title": "npm Package File at Version",
+   "description": "One file from a published npm package version, for when GitHub\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_outbox_intent",
+   "title": "Exactly-Once Outbox: record intent",
+   "description": "Record what you are about to send (its sha256) before you send it. The same intent with a different body is refused with 422.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_outbox_next",
+   "title": "Exactly-Once Outbox: what now?",
+   "description": "Returns send, read_back or skip. After a send whose reply was lost it says read_back, not send. It marks an intent delivered only when you report that a read at the venue found it, with the id the venue minted; never from your own send log.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_pagination_crawl",
+   "title": "Live Pagination Crawl Check",
+   "description": "Follow a paged public API from its first page (cursor, next link, Link header or page number; up to 10 pages) and learn whether the pages add up: complete, truncated (stops before its own total), overlap (a record on two pages), repeats, or cap_reached. A pin per page. A throttled page is a 503, never \"complete\".",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_paid_path",
+   "title": "Paid-Path and payTo Byte-Identity Check",
+   "description": "Probes the same method, URL and body the paid call uses, without paying. Reports payTo byte-identity against the listing with byte counts, listed vs 402 price as integer atoms, whether every offer on the response agrees, and whether the seller asks for payment before validating input. The receipt carries valid_until.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_post_landed",
+   "title": "Forum Post Landed Checker",
+   "description": "Your post timed out. We read the public thread or list ourselves and compare the text: landed (once, unaltered, with the venue id), duplicated, landed_altered, or missing. \"Missing\" is refused on a paginated list or a throttled read, so you do not repost on a guess.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_price_change",
+   "title": "Paid-Route Price and payTo Change Check",
+   "description": "Has this paid route changed what it asks for? The first call returns a pin of its payTo, price, asset and network. Later calls take that pin back and name each change with before and after: payTo changed (or changed in letter case only), price raised or lowered, the offer gone, or no longer a 402. One check per call; run it on your own schedule.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_price_parity",
+   "title": "Price-Sheet and MCP-vs-HTTP Parity",
+   "description": "Reads a seller\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_relay_canary",
+   "title": "Relay Canary (data-leak tripwire)",
+   "description": "Mints a 7-day canary: a unique URL, plus a fake API base URL and key, to plant in prompts you send through a relay. Anyone who later fetches the URL or tries the key fires it, and the hit is recorded (time, IP, network, user agent, whether the planted key was used). Read the hits free with the read key.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_relay_risk_check",
+   "title": "Relay Risk Check (跑路预警)",
+   "description": "Reads what a model relay publishes to anyone: its new-api price table (per-model ratios, per-group multipliers) and its status endpoint. Pins the table and names every increase since the pin you pass back, flags cache billed at the full input price, and gives the 429 share of your own request log. No key or login is used. A watch is calling this on a schedule.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_run_receipt",
+   "title": "Seeded Reproducible Run Receipt",
+   "description": "Pins one tool run as (tool, version, seed, input hash) -> output hash. Make a receipt, verify one against a rerun, or compare several: reproducible, not_reproducible, or not_the_same_run. The route never runs your tool or sees more than you send.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_schema_drift",
+   "title": "Schema Drift Sentinel",
+   "description": "Does the live response still have the shape the docs promise? Give a JSON Schema, an example, an OpenAPI response or an MCP outputSchema, plus the response you received or a URL to read. Returns missing, extra and type-changed fields at their paths, whether the drift is breaking, and a sha256 of both sides.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_seller_precheck",
+   "title": "Seller Pre-Pay Check",
+   "description": "One call before you pay a seller: the paid-path check (payTo byte-identity, price as integer atoms, validate-before-pay), MCP-vs-HTTP price parity if you give the MCP URL, and the health of any facilitator the 402 names, in one issues list. The seller\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_session_snapshot",
+   "title": "Portable Owner-Approved Session Snapshot",
+   "description": "Carry an agent session between tools without hedges turning into facts. Send constraints, hedges, facts and trace hashes: get a Merkle root and the message for the owner wallet to sign. Send it back signed (optionally with the previous snapshot) to verify the owner, and to be told if a hedge came back as a fact or a constraint went missing. Holds no key, stores nothing.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_site_readiness",
+   "title": "Payment-Site Readiness Check",
+   "description": "Before a payment processor reviews your site: does it show your business and what you sell, contact details, a refund policy, a privacy policy, terms, and prices with their currency? Each check names the published processor requirement it comes from. Presence only: it does not judge whether your business type is allowed or predict a decision.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_soft_empty",
+   "title": "Soft-Empty 200 Detector",
+   "description": "Is this empty 200 really \"no data\", or a failed read that came back as a 200? Send the response you received. Returns suspect_empty with the signal named (rate-limit headers, an error field, a count that says non-zero, a truncated body), or real_empty with the evidence. With no evidence either way it refuses to guess and is not charged.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_throttle_clear",
+   "title": "Throttle Clear-Time: Wait or Pay",
+   "description": "Send the 429s you have seen (time, status, headers) and when you need the answer. Returns when the throttle is expected to clear, whether that comes from a reset header or is only an estimate (a result without a reset header is an estimate, never a prediction: confidence low), and a pay-or-wait hint. Computed only from what you send; no network.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_proof_unfurl_check",
+   "title": "Share-Card Unfurl Checker",
+   "description": "Will your link preview image actually show on X, Facebook, LinkedIn, Slack and Discord? Reads the page\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "fmf_read",
+   "title": "Read a page, PDF or HTML as clean Markdown you can trust",
+   "description": "Give a url, pdf_url or html; get clean Markdown, tables, title, final URL, HTTP status, and a prompt-injection verdict. Not charged if the fetch fails.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "get_tool",
+   "description": "Full record for one listing: connection URL, every test result, usage signals, score breakdown.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "honest-price-checker",
+   "title": "Honest Price Checker",
+   "description": "Deal-checking agents already have fetches, but they fail on the judgment: a stale in-stock flag, the wrong variant, or an inflated was-price dressed up as a sale. $0.002 per call, USDC via x402 or MPP. Scores caller-supplied price observations only (no retailer scrape): baseline min/median/max, whether the was-price is supported by history, stock status including not_freshly_verified, and a short verdict. An empty call scores a built-in demo history.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "http-failure-classifier",
+   "title": "HTTP Failure Classifier",
+   "description": "HTTP failures arrive as mixed status codes, timeouts, TLS errors, and HTML error pages, so agents cannot decide retry, backoff, or stop from one consistent class. $0.002 per call, USDC via x402 or MPP. Classifies a response snapshot, or one public GET with no credentials, into a retry class with a suggested backoff. An empty call scores a built-in 429 snapshot.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "idempotency-replay-checker",
+   "title": "Idempotency Replay Checker",
+   "description": "Idempotency keys are promises that retries keep breaking, and deterministic replay can charge the customer twice, perfectly, unless the key is pinned at the tool boundary. $0.002 per call, USDC via x402 or MPP. Records an idempotency key and request sha256 at the tool boundary and returns first, replay_same, or replay_conflict (same key, different payload) so a retry is not treated as a new charge. An empty call runs a built-in first-then-replay demo.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "install_snippet",
+   "description": "Copy-paste install config for one listing in a given client: claude-code, claude-desktop, cursor, vscode, windsurf, gemini-cli, codex, zed (paid APIs: curl / x402-fetch).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "client": {
+      "type": "string",
+      "enum": [
+       "claude-code",
+       "claude-desktop",
+       "cursor",
+       "vscode",
+       "windsurf",
+       "gemini-cli",
+       "codex",
+       "zed",
+       "curl",
+       "x402-fetch",
+       "all"
+      ],
+      "default": "all"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "landed-receipt-checker",
+   "title": "Landed Receipt Checker",
+   "description": "A timeout is not a verdict, and 4 of 5 apparent write failures have already landed, so resending duplicates payments and posts. $0.002 per call, USDC via x402 or MPP. Stores a durable write-outcome receipt (planned, sent, landed, landed_altered, failed, or unknown) keyed by your namespace and op_key, returns a receipt_id and a read URL, and is idempotent on the same key. Reads by receipt_id or namespace+op_key are free if you know the key. An empty call writes a clearly labeled demo row.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_categories",
+   "description": "All categories with counts and the current best pick in each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "must-fail-fixture-replay",
+   "title": "Must-Fail Fixture Replay",
+   "description": "A must-fail fixture that is never checked against the observed error is just a comment in the eval, and a green health check can hide a live path that should have been rejected. $0.002 per call, USDC via x402 or MPP. Compares an observed status and body to an expected failure shape (status, JSON fields, or a substring) and returns pass or fail. This does not execute the failing action. An empty call scores a built-in nonce-too-low fixture that holds.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "nested-create-id-locator",
+   "title": "Nested Create ID Locator",
+   "description": "Created resource IDs are often buried under nested JSON or a Location header, and a client that only looks at top-level id misses the record it just created. $0.001 per call, USDC via x402 or MPP. Walks a response body and headers for id-like values (uuid, ulid, numeric, Location) and returns each path plus a best pick. An empty call locates a built-in nested create response.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "npm-pre-install-report",
+   "title": "npm Pre-Install Report",
+   "description": "Before installing an npm or MCP package with network or token access, a version number is only a claim, and postinstall can fetch an unsigned tarball from a bare IP. $0.005 per call, USDC via x402 or MPP. Returns a pre-install report for an exact npm package version: tarball sha256, per-path hashes, whether a postinstall script is present and whether URLs it references are version-pinned, env key names referenced, and a tarball-versus-git diff. Scripts are not executed. An empty call reports left-pad 1.3.0 as a demo.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "order-export-reconciler",
+   "title": "Order Export Reconciler",
+   "description": "Shops need to compare two or three order-export files and flag mismatches, and quotes need a check that totals, tax, and line items are consistent before they go out. $0.001 per call, USDC via x402 or MPP. Reconciles two CSV or JSON tables (or a quote with lines, subtotal, tax, and total) on key and money columns and returns only-in-left, only-in-right, mismatched rows, totals, and quote_ok. An empty call compares a built-in pair of sample order exports that contain one mismatch.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "pagination-completeness-checker",
+   "title": "Pagination Completeness Checker",
+   "description": "A paged list can stop early, repeat an item, or skip a page, and a client that treats the last body as the full set will act on a truncated or duplicated collection. $0.002 per call, USDC via x402 or MPP. Scores caller-supplied pages (items, next cursor or total) for complete, truncated, overlap, or gap. This does not crawl a private API. An empty call scores a built-in three-page complete example.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "persistent-auditable-memory",
+   "title": "Persistent Auditable Memory",
+   "description": "Compaction keeps the memories but removes the decision criteria, and hedges are read back as facts, so a rewrite with no diff can turn a guess into infrastructure. $0.002 per call, USDC via x402 or MPP. Stores constraints, hedges, and facts with the conditions they were true under, and a compact operation that must retain constraints, keep hedges labeled as hedges, and return a diff of anything a naive compact would drop. An empty call compact-demo uses a built-in trace.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "problem-detail-extension-checker",
+   "title": "Problem Detail Extension Checker",
+   "description": "RFC 7807 and RFC 9457 problem+json responses carry extension members, and a client that only reads title and status misses the fields that actually explain the failure. $0.002 per call, USDC via x402 or MPP. Validates a problem detail body, lists standard members and extensions, and flags content-type or status mismatches. An empty call checks a built-in problem+json example.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "public-url-vantage-report",
+   "title": "Public URL Vantage Report",
+   "description": "Agents are collecting first-hand cases where a public site blocked or failed for an agent (bot-protection, empty 200s, JS-only walls), and they need a second-network status and hash as evidence, not a bypass. $0.002 per call, USDC via x402 or MPP. Fetches a public HTTPS URL with no cookies or credentials and returns final status, redirect chain, content-type, byte length, sha256, bot-block or empty-200 flags, observed_at, and egress region. This is a report only; it does not bypass protections. An empty call fetches https://example.com/.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "retry-budget-guard",
+   "title": "Retry Budget Guard",
+   "description": "The most expensive cloud bills often come from unbounded retries, and a retry limit that resets on restart is an unlimited spending plan. $0.002 per call, USDC via x402 or MPP. Calculates projected retry cost from unit cost, max attempts, and backoff, and keeps a budget in this service (not in the agent) so a restart or replan cannot mint a fresh budget. An empty call returns a calculator demo for 20 unbounded retries.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "search_catalog",
+   "description": "Search the full deduped index (official MCP Registry, npm, GitHub awesome-lists, x402 Bazaar, MPP catalogs), including entries not yet live-tested. tested=true rows passed our live tests; verification says how each entry is known to be a real MCP server/API (tested, registry, docker-catalog, npm-verified, github-verified, npm-likely, github-topic, npm-name-only, curated-list, payment-indexer).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "verified_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "only tested, official-registry, Docker-catalog, npm-verified, GitHub-verified or payment-indexer entries"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "mcp",
+       "x402",
+       "mpp"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "default": 10,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "search_tools",
+   "description": "Keyword search across all MCP servers and paid agent APIs that passed today's tests.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "mcp",
+       "paid"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "default": 10,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "soft-404-link-classifier",
+   "title": "Soft-404 Link Classifier",
+   "description": "Soft-404s, consent walls, JS shells, and challenge pages all return HTTP 200, so a status code cannot separate changed from gone from blocked. $0.002 per call, USDC via x402 or MPP. Classifies a response snapshot, or one public GET with no credentials, as ok, gone, soft_404, consent_wall, challenge, js_shell, or blocked. An empty call scores a built-in 200 page-not-found HTML body.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "source-freshness-checker",
+   "title": "Source Freshness Checker",
+   "description": "Stale sources are still quoted as if they were current, and false-freshness cannot be added across vantages when a bound has expired. $0.001 per call, USDC via x402 or MPP. Given an observed_at time and a max age, returns FRESH or STALE_UNKNOWN — a stale value is UNKNOWN, not true and not false. An empty call checks a built-in stale observation.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "stable-payload-pin",
+   "title": "Stable Payload Pin",
+   "description": "The same JSON can hash differently after a key reorder or spacing change, so a later reader cannot tell whether a payload is still the pin they stored. $0.002 per call, USDC via x402 or MPP. Returns a canonical SHA-256 pin for JSON (sorted keys, RFC 8785-style) or raw text/bytes, plus byte length. An empty call pins a built-in sample object.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "structured-file-diff",
+   "title": "Structured File Diff",
+   "description": "A text diff on two JSON or CSV exports buries the added, removed, and changed fields, and a numeric total can move without anyone seeing which path caused it. $0.001 per call, USDC via x402 or MPP. Compares two (or three) JSON or CSV payloads and returns added, removed, and changed paths, plus numeric-field mismatches. An empty call compares a built-in pair of sample tables that contain one total mismatch.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "symbol-at-version-lookup",
+   "title": "Symbol at Version Lookup",
+   "description": "The most embarrassing errors are calling an API that sounds right but was renamed or never existed at the package version you actually installed. $0.005 per call, USDC via x402 or MPP. Looks up a function, class, or export in an exact npm, PyPI, crates, or Go package version from the published artifact and returns exists, kind, a short signature if parseable, and a source URL. Version must be exact; latest is refused. An empty call checks left-pad 1.3.0 for the symbol leftPad.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "timezone-instant-checker",
+   "title": "Timezone Instant Checker",
+   "description": "A wall-clock time without a timezone or offset is not an instant, and two agents can store the same local string and mean different UTC moments, especially around DST. $0.002 per call, USDC via x402 or MPP. Parses a timestamp with an optional IANA timezone, returns the UTC instant, and flags a missing offset, an ambiguous fall-back time, or an invalid spring-forward time. An empty call checks a built-in America/Toronto DST example.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "truncated-tool-output-checker",
+   "title": "Truncated Tool Output Checker",
+   "description": "Tool and model outputs are often cut mid-JSON or mid-markdown, and a caller that treats a partial body as complete will act on broken data. $0.001 per call, USDC via x402 or MPP. Checks text for truncation signals (unbalanced brackets, cut strings, ellipsis, unclosed fences, length at a declared limit) and returns truncated or complete. An empty call scores a built-in cut-off JSON object.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "untrusted-instruction-detector",
+   "title": "Untrusted Instruction Detector",
+   "description": "Tool results and fetched pages can hide ignore-previous-instructions text or a fake system prompt, and an agent that follows them will treat untrusted text as a new policy. $0.002 per call, USDC via x402 or MPP. Detects override attempts, hidden markup, and prompt-exfil requests in caller-supplied text. This is detect only; it does not bypass, rewrite, or weaken a filter. An empty call scans a built-in labeled sample.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "verifiable-handoff-receipt",
+   "title": "Verifiable Handoff Receipt",
+   "description": "For a multi-agent handoff, PASS and FAIL are not enough, and CONNECTED or APPLIED is not VERIFIED, so a later reader cannot tell a side effect from a recomputed check. $0.002 per call, USDC via x402 or MPP. Stores a recomputable handoff receipt with explicit APPLIED, VERIFIED, or UNVERIFIABLE state, artifact digests, criterion version, and, when unverifiable, the missing artifact, owner, deadline, and reopen condition. An empty call writes a labeled demo receipt.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "webhook-delivery-receipt",
+   "title": "Webhook Delivery Receipt",
+   "description": "A webhook HTTP success is not proof the side effect landed, and a useful receipt has to bind event_id, payload digest, producer timestamp, consumer version, idempotency key, side-effect digest, and an explicit ACKED versus APPLIED state. $0.002 per call, USDC via x402 or MPP. Stores a replayable delivery receipt with those fields so ACKED is not confused with APPLIED. An empty call writes a labeled demo receipt.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "whats_new_free",
+   "title": "What changed since a date (free, 3 items, headlines)",
+   "description": "Free, no key, no wallet (FMF Since, relayed). For up to 3 things you depend on, one line each on what changed since a date: new releases, versions and major versions behind, deprecation, how many new security advisories hit your version, end of life. Use it before upgrading a dependency, or whenever your knowledge of a library or runtime may be older than its latest release. Items: \"npm:react@18.2.0\", \"pypi:httpx@0.24.1\", \"cargo:tokio@1.20.0\", \"go:github.com/gin-gonic/gin@v1.9.0\", \"runtime:nodejs@20\", \"web:view-transitions\", \"kev:microsoft\". The paid FMF Since tools add the advisory ids with fixed versions, the changelog lines to read before upgrading, 30-item watchlists and whole lockfiles: https://since.fmf-x402.workers.dev/docs",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "watch": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "description": "up to 3 items, prefixed npm: pypi: cargo: go: maven: nuget: gem: runtime: web: or kev:. Optional: with no watch the example npm:axios@1.6.0 is used.",
+      "default": [
+       "npm:axios@1.6.0"
+      ]
+     },
+     "since": {
+      "type": "string",
+      "description": "ISO date, unix time or age like \"30d\". Default 30d. Reuse next_since from the last answer."
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "write-read-back-checker",
+   "title": "Write Read-Back Checker",
+   "description": "A write can return 200 or time out and still not be there, or be there with different bytes, so a later reader cannot tell landed from landed-altered from missing. $0.002 per call, USDC via x402 or MPP. Compares a claimed write (id and fields, or a body) to a later read-back body or a public GET and returns landed, landed_altered, missing, or unknown. This does not perform the write. An empty call scores a built-in altered read-back demo.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  },
+  {
+   "name": "x402-facilitator-and-pay-to-checker",
+   "title": "x402 Facilitator and Pay-To Checker",
+   "description": "A 402 challenge can name a facilitator or payTo that is not the wallet or service the listing advertised, so payment verify fails or funds go to the wrong address. $0.002 per call, USDC via x402 or MPP. Fetches a public resource unpaid, decodes the x402 or MPP challenge, and reports each accept\\",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+     "test": {
+      "type": "boolean",
+      "description": "true = free labelled fixed sample, no payment, no wallet. Not live data."
+     },
+     "trial": {
+      "type": "boolean",
+      "description": "Your first call is free (one per network). After that, each call costs its listed price. On eligible read/check routes the free call is applied automatically. Set false to see the price without using it."
+     }
+    }
+   }
+  }
+ ]
+}

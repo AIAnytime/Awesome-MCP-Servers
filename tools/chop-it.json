@@ -1,0 +1,3389 @@
+{
+ "server": "Chop it",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "create_shopping_list",
+   "title": "Build a consolidated shopping list",
+   "description": "Makes a shopping list, grouped by aisle, for chosen dinners, with servings scaled and duplicate ingredients merged. Takes one source: the latest menuDraftId with every dinner chosen, a savedWeekId, exact catalogue/owned recipeIds with servings, or curatedWeek naming a Chop it featured week. Returns shoppingListId, source references and buy/covered/checkStock counts; remainingItemCount includes stock checks, and note identifies unresolved recipes and an incomplete list. get_shopping_list, update_shopping_list and open_shop_handoff use the returned ID. Pantry follows the plan, else pantryMode, else the account's choice (off until the shopper chooses it): ignore/focus skip stock, use covers comparable measured stock and leaves unmeasured stock to confirm. leaveOutPantry applies only when requested. Low/zero stock covers nothing; whole buying items round up. Creates no plan, leaves This Week unchanged and adds nothing to a trolley. Guests can list their own dinners, including plans based on ingredients named in chat; saved Pantry, extras and fromCurrentWeek need a linked account. fromCurrentWeek:true, sent alone, lists This Week at its saved portions for “shop this week” and returns the owned list, exact buy targets and quick checks together; that shoppingListId and revision serve the whole shop. reviewLink:true also returns the review link for shopping the list; currentWeek (the This Week card: its activeCollectionId and each dinner's portions) lists exactly those dinners with that link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "curatedWeek": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Name or slug of a Chop it featured week, such as Five Nights, Big Flavours. Uses its current published seasonal dinners. Omit menuDraftId and recipeIds."
+     },
+     "menuDraftId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ],
+      "description": "The latest menuDraftId from plan_week or plan_week, including after swaps."
+     },
+     "savedWeekId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "A Saved Week to shop as it was saved, with its dinners and portions. The Pantry follows the account's choice (off until chosen). This Week stays unchanged."
+     },
+     "recipeIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Explicit recipe ids (used when no menuDraftId)."
+     },
+     "pantryMode": {
+      "type": "string",
+      "enum": [
+       "ignore",
+       "use",
+       "focus"
+      ],
+      "description": "Omit to follow the account's Pantry choice, which is off until the shopper chooses it. Send use only when they want what they have taken off, or ignore to leave it out; either is kept as their choice. focus does not read stock. For a draft, omit or match its pantryMode; change the draft first otherwise."
+     },
+     "leaveOutPantry": {
+      "type": "boolean",
+      "description": "Only when asked to leave out Pantry items. Uses the same reversible stock coverage as Chef IQ Shop, including listed items without comparable amounts. Low or zero stock never covers a line."
+     },
+     "servings": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Portions per dinner, with recipeIds only. A plan or Saved Week keeps its own portions."
+     },
+     "extras": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 160,
+         "description": "What to buy, with any brand or pack size that tells it apart."
+        },
+        "quantity": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 100000,
+         "description": "Amount to buy, in unit."
+        },
+        "unit": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 40,
+         "description": "Unit for quantity, e.g. g, ml, each, pack."
+        }
+       },
+       "required": [
+        "name",
+        "quantity",
+        "unit"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "Household extras the shopper explicitly selected, with the amount to buy in addition to dinner requirements. Include distinguishing brands and pack sizes in the name. Ask about unknown quantities."
+     },
+     "fromCurrentWeek": {
+      "type": "boolean",
+      "const": true,
+      "description": "Explicitly shop the signed-in shopper’s current week with its saved dinner portions. The Pantry follows the account’s choice, off until chosen (the whole week, as for a trial shop or a full cost breakdown); pantryMode \"use\" or \"ignore\" changes that choice. reviewLink cannot be added: call open_shop_handoff with the returned shoppingListId for a review link."
+     },
+     "currentWeek": {
+      "type": "object",
+      "properties": {
+       "activeCollectionId": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The activeCollectionId get_my_week returned for This Week."
+       },
+       "dinners": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "recipeId": {
+           "type": "string",
+           "minLength": 1,
+           "description": "A dinner in This Week, by its recipeId."
+          },
+          "servings": {
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "description": "That dinner's portions exactly as get_my_week shows them."
+          }
+         },
+         "required": [
+          "recipeId",
+          "servings"
+         ],
+         "additionalProperties": false
+        },
+        "minItems": 1,
+        "maxItems": 100,
+        "description": "Every dinner in This Week with its saved portions."
+       }
+      },
+      "required": [
+       "activeCollectionId",
+       "dinners"
+      ],
+      "additionalProperties": false,
+      "description": "The exact This Week card, including each displayed serving count."
+     },
+     "reviewLink": {
+      "type": "boolean",
+      "const": true,
+      "description": "Also return the review link for shopping this list."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "delete_recipe",
+   "title": "Remove a recipe from my library",
+   "description": "Permanently deletes one of the user's own saved recipes, such as a duplicate or a bad import. It cannot be undone, so it suits a request where the user has confirmed which recipe to delete. Catalogue recipes can't be deleted. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recipeId": {
+      "type": "string",
+      "description": "Id of one of the user's own saved recipes (from search_recipes with library:true)."
+     }
+    },
+    "required": [
+     "recipeId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_saved_week",
+   "title": "Delete a saved week",
+   "description": "Permanently deletes one of the user's Saved weeks by savedWeekId; irreversible, so it suits an explicit request that names the week. expectedTitle is the week's current title as list_saved_weeks shows it; a mismatch, or a week that is currently This Week, is refused and nothing is deleted. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "savedWeekId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The Saved Week to delete, by the savedWeekId list_saved_weeks returned."
+     },
+     "expectedTitle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Saved Week's title exactly as last read with list_saved_weeks or get_saved_week. A different title deletes nothing."
+     }
+    },
+    "required": [
+     "savedWeekId",
+     "expectedTitle"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_shopping_list",
+   "title": "Delete a shopping list",
+   "description": "Deletes the requested saved shopping list after the shopper confirms its exact ID and revision. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "shoppingListId": {
+      "type": "string",
+      "pattern": "^list_[a-f0-9]+$",
+      "description": "The owned list to delete, by the exact list_ ID get_shopping_list returned."
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The list's revision from your latest get_shopping_list read. If the list has changed since, nothing is deleted: read it again."
+     }
+    },
+    "required": [
+     "shoppingListId",
+     "expectedRevision"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_food_preferences",
+   "title": "See food preferences",
+   "description": "Returns the account's food preferences, the same record the app's Food preferences settings show: the diet (none, vegetarian, vegan or pescatarian), the foods to avoid (fourteen common foods such as milk, eggs, peanuts or gluten) and dislikes (other foods the household doesn't eat). Every planning, search and recipe tool applies these on each call. Also returns the saved UK/US region for recipe and shopping-list presentation, and cookingFor, how many the household cooks for. An unset region or OTHER means keep original metric in chat unless the user specifies UK/US. Read-only. Without a linked account it returns an empty result and a note on planning without one.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_menu_draft",
+   "title": "Review or discard a dinner draft",
+   "description": "Reads the exact draft you were planning, by menuDraftId, rather than This Week or a Saved Week. Returns its current menuDraftId, dinner slots, choices, selections, locks, servings and slotIssues after revisions or widget edits. Guest drafts work before linking; a linked read attaches that draft to the account and saves it as This Week only when none exists, confirmed in note. An unavailable draft needs its exact savedWeekId via plan_week with savedWeekId or the user reopening that intended week. Use action discard only when asked to retire the exact current unsaved draft in your signed-in account. Pass menuDraftId alone. It does not touch This Week, Saved Weeks or shopping lists.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "menuDraftId": {
+      "type": "string",
+      "description": "The draft to read. Omit only when reading by configurationId."
+     },
+     "configurationId": {
+      "type": "string",
+      "pattern": "^configure_[0-9a-f-]{36}$",
+      "description": "Set by the weekly chooser widget after a reload: reads the newest draft built from that chooser."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "read",
+       "discard"
+      ],
+      "description": "Defaults to read. Discard needs an exact owned menuDraftId and no configurationId."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_my_week",
+   "title": "See what I'm cooking this week",
+   "description": "Reads the dinners and portions in This Week, not a Saved Week, draft or pinned shopping list. Does not plan or change anything. While This Week is empty, starterWeeks holds ten seasonal Chef IQ weeks to offer first; plan_week (request.action=create) uses one with its five recipe ids in includeRecipeIds. shoppingListId identifies a matching owned snapshot, or a read-only week: reference for an app-created week. get_shopping_list reads its latest revision, line IDs and Pantry coverage; browser-only ticks/extras/overrides are unavailable. A none/stale/unavailable list is not permission to create one. Without a linked account it returns an empty result and a note on planning without one. A Saved Week is never This Week unless made current. Two kinds of list: an owned shoppingListId is a saved snapshot that update_shopping_list and open_shop_handoff use; a week: reference is a read-only live view of This Week, taking off today's Pantry only when the account has chosen it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_pantry",
+   "title": "See what's in the pantry",
+   "description": "Reads current Pantry items, locations, quantities, fullness and expiry; supersedes remembered stock. includeTrolleyQuote adds saved quoted prices. Relevant to cooking from stock or using it up; ordinary dinner ideas need no Pantry read. Without a linked account it returns an empty result and a note on planning without one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "purchaseLotsFor": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Read original pack prices, brands and remaining amounts for this exact Pantry row."
+     },
+     "includeTrolleyQuote": {
+      "type": "boolean",
+      "description": "Read the last explicitly saved trolley estimate, including any individual prices."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_recipe",
+   "title": "Get the full recipe",
+   "description": "Reads a complete recipeId from search, a draft/week or the owner's library. Guests have the guest collection including all ten seasonal Chef IQ weeks and an hourly detail budget; linked accounts have 100 distinct full catalogue recipes per rolling 24 hours across sessions/copy/share tools. Repeat admitted reads and own saved recipes remain available; bulk export needs business access. servings scales only when ingredients and method reconcile; scalingNote means the returned original servings still apply. optional marks garnishes. Nutrition is estimated per serving or withheld with nutritionNote. US names and measures are available via region US. Show display when present, and relay askRegion once per conversation. Canonical quantities remain metric. Read-only. With dinners (recipeId and servings pairs) instead, it scores those dinners' nutrition and plant variety.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "forEdit": {
+      "type": "boolean",
+      "description": "Include exact unscaled ingredient lines and method steps for a targeted recipe edit."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Display names and measurements for this call only. Defaults to the linked account region, otherwise the original metric recipe. Does not save a preference."
+     },
+     "recipeId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Recipe id from search_recipes, plan_week, or search_recipes with library:true."
+     },
+     "servings": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Requested servings. Simple ingredient amounts scale using Shop rounding; a scalingNote explains when embedded quantities require keeping the complete written recipe for review. Omit for the recipe's own count."
+     },
+     "dinners": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "recipeId": {
+         "type": "string",
+         "minLength": 1,
+         "description": "A dinner to score, by its exact recipeId."
+        },
+        "servings": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 100,
+         "description": "Portions of that dinner."
+        }
+       },
+       "required": [
+        "recipeId",
+        "servings"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 14,
+      "description": "Up to 14 dinners to score together for nutrition and plant variety. Send instead of recipeId."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_saved_week",
+   "title": "Read a saved week",
+   "description": "Reads one named Saved Week by savedWeekId, not This Week or a draft. Returns all its dinners with compact recipe titles and stored servings. Keeps unavailable recipe IDs and unknown portions explicit. No app widget, new draft, full recipe hydration or change to This Week. For comparisons, pass compareWithCurrentWeek with the exact savedWeekId in context. Ask which week if unclear; plan_week with savedWeekId creates an editable copy for changes; create_shopping_list shops it directly by savedWeekId. Requires a linked Chop it account. With shareCode instead, it reads the dinners behind a shared week link, without an account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "savedWeekId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The Saved Week to read, by the savedWeekId list_saved_weeks or save_week returned."
+     },
+     "compareWithCurrentWeek": {
+      "type": "boolean",
+      "description": "Include differences from This Week for this exact saved week."
+     },
+     "shareCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{6,8}$",
+      "description": "The intentional public share code, never a private collection or draft ID."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_shop_stats",
+   "title": "See what was cooked, spent and wasted",
+   "description": "Reads what the account cooked, shopped, spent and threw away, week by week for up to twelve weeks: the figures behind the app's Shop Stats. Use for ‘what did we cook last week’, ‘how much have I spent on food’ or ‘when did I last shop’. Read-only. Spending covers only shops logged in the app or with update_pantry paidShop; it reads no supermarket account, and a week with no logged shop shows nothing spent. Not for this week's plan (get_my_week) or what is in the kitchen (get_pantry). lastShop.items lists the latest shop's lines for report_food_waste. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "weeks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "How many weeks to return, ending with the current week. 1 to 12; 4 when omitted."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_shopping_list",
+   "title": "Read a shopping list",
+   "description": "Reads one shopping list by shoppingListId: its lines by aisle, quantities, line IDs and current revision. Without shoppingListId it lists the account's unexpired lists instead, newest first, paged by limit and offset. Read-only. It reads a list already made, not the dinners in This Week (get_my_week) or a plan (get_menu_draft); create_shopping_list makes one. An owned shoppingListId is a saved snapshot that update_shopping_list and open_shop_handoff use. A week: reference is a read-only live view of This Week, taking off today's Pantry only when the account has chosen it; it cannot be updated or handed off and leaves out ticks, extras and overrides made in the browser. Only buy lines carry purchaseQuantity or a retailerTarget; check-stock lines need a look at what is in the house; original quantities are for cooking. region UK or US words the lines for this call. Guests can read the list create_shopping_list returned to them; account lists and week: references need a linked account. Lists expire after 24 hours: create_shopping_list makes a new one from the same menuDraftId or savedWeekId, without the earlier ticks. shoppingListId current_week reads This Week’s list for a question; a request to shop the week uses create_shopping_list with fromCurrentWeek:true, and dinners shown in chat keep their own list. For a supermarket shop, get_shopping_profile and manage_work_shop request.action=check_packs check these buy lines against the shelf; a line without evidence stays unresolved. Filling a trolley needs a browser-capable host and the Shopper skill.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "shoppingListId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The exact shopping list to read or update. Never infer the list from an old widget."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "When listing the account's lists: how many to skip. Not used with shoppingListId."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10,
+      "description": "When listing the account's lists: how many to return, 10 unless set. Not used with shoppingListId."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_shopping_profile",
+   "title": "Find retailer products and shopping preferences",
+   "description": "Reads saved shopping preferences. With search, returns retailer search terms and verified matches for each list line. Recheck live price, size and trolley quantity. For new packs use manage_work_shop with request.action=check_packs. show_shopping_usuals opens the picker. learn_shopping_preferences saves history. Retailer guide: https://chopit.app/.well-known/agent-skills/chop-it-shopper/references/site-guide.md",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeUsualProducts": {
+      "type": "boolean",
+      "description": "Include learnt regular products, brands and sizes for the requested usuals selection. source.retailer identifies the store."
+     },
+     "siteOrigin": {
+      "type": "string",
+      "maxLength": 255,
+      "description": "Origin of the selected supermarket, for example https://www.ocado.com, without its product path."
+     },
+     "runId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Existing shop progress run for associating remembered products."
+     },
+     "search": {
+      "type": "object",
+      "properties": {
+       "market": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$",
+        "description": "Market of the reviewed list, when known."
+       },
+       "retailer": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "The supermarket selected for this list."
+       },
+       "lines": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "lineId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120,
+           "description": "Exact buy-line ID from the reviewed list."
+          },
+          "name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 160,
+           "description": "Product name from the buy line’s retailerTarget."
+          },
+          "quantity": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "description": "Amount still to buy from retailerTarget, not a pack count."
+          },
+          "unit": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 30,
+           "description": "Unit paired with the retailerTarget quantity."
+          }
+         },
+         "required": [
+          "lineId",
+          "name",
+          "quantity",
+          "unit"
+         ],
+         "additionalProperties": false
+        },
+        "minItems": 1,
+        "maxItems": 100,
+        "description": "The reviewed buy lines that need retailer matches."
+       }
+      },
+      "required": [
+       "retailer",
+       "lines"
+      ],
+      "additionalProperties": false,
+      "description": "Retailer matching for a reviewed list; omit for preferences only."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "learn_shopping_preferences",
+   "title": "Learn from past orders",
+   "description": "Replaces the saved shopping profile from past supermarket orders. Requires learning to be on and an explicit request to save. Use only history the shopper shared or authorised Work to read. Count orders containing each product. Never guess. For public links include source.siteOrigin, market, productId and productPath. Otherwise keep title and size. Omit private order links. Use \"confirmed\" only for a stated usual and \"favourite_only\" for favourites absent from orders. Contacts no retailer and places no order.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "object",
+      "properties": {
+       "retailer": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 40,
+        "description": "Supermarket named by the shopper, e.g. Ocado."
+       },
+       "siteOrigin": {
+        "type": "string",
+        "maxLength": 255,
+        "description": "Retailer origin without a path, e.g. https://www.ocado.com. Needed, with market, for product links to be kept."
+       },
+       "market": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$",
+        "description": "Delivery country code, e.g. GB."
+       },
+       "coverage": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 160,
+        "description": "Which orders the counts cover, in plain words, such as “last 6 delivered orders, September to November”."
+       }
+      },
+      "required": [
+       "retailer",
+       "coverage"
+      ],
+      "additionalProperties": false,
+      "description": "Where this purchase history came from."
+     },
+     "purchases": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "productName": {
+         "type": "string",
+         "minLength": 2,
+         "maxLength": 160,
+         "description": "The product’s title as the supermarket prints it."
+        },
+        "brand": {
+         "type": "string",
+         "maxLength": 60,
+         "description": "The printed brand, when shown."
+        },
+        "packSize": {
+         "type": "string",
+         "maxLength": 40,
+         "description": "The printed pack size, such as 500g or 6 pack."
+        },
+        "productLink": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "pattern": "^[A-Za-z0-9._~-]{1,120}$",
+           "description": "Exact retailer product ID from its page or link."
+          },
+          "productPath": {
+           "type": "string",
+           "maxLength": 300,
+           "description": "The pathname of that product’s public page, with no query or fragment."
+          }
+         },
+         "required": [
+          "productId",
+          "productPath"
+         ],
+         "additionalProperties": false,
+         "description": "The product’s public page on this supermarket, when one was seen. Never an order, receipt or account link."
+        },
+        "ordersCount": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 500,
+         "description": "How many of the analysed orders held this product."
+        },
+        "ordersTotal": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 500,
+         "description": "How many orders were analysed in all."
+        },
+        "lastDeliveryDate": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "The date of the last delivered order holding it, YYYY-MM-DD."
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "confirmed",
+          "inferred",
+          "favourite_only"
+         ],
+         "description": "confirmed only when the person said it is their usual; inferred when it recurs in the orders; favourite_only when it is on a favourites list but in no order."
+        },
+        "note": {
+         "type": "string",
+         "maxLength": 200,
+         "description": "A short note the person gave about this product, such as “only when on offer”."
+        }
+       },
+       "required": [
+        "productName",
+        "ordersCount",
+        "ordersTotal"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 400,
+      "description": "One entry per product seen in the shared history. Never pad or estimate."
+     }
+    },
+    "required": [
+     "source",
+     "purchases"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_saved_weeks",
+   "title": "Find saved weeks",
+   "description": "Browses paginated Saved Week summaries with savedWeekId and up to three dinner previews. list_saved_weeks with analyse:true gives complete counts/duplicates; get_saved_week reads one week's contents. Earlier results are identified by their returned savedWeekId, not list position or recency. Titles do not establish Chef IQ provenance. Read-only. Requires a linked Chop it account. Listing or reading a Saved Week leaves This Week unchanged. With analyse:true, it counts the whole Saved Week library and its duplicate weeks instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "offset": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000
+       },
+       {
+        "type": "integer",
+        "minimum": 0
+       }
+      ],
+      "description": "Start at 0, then pass nextOffset from the previous page. Read every page before proposing whole-library changes; restart if records change while browsing."
+     },
+     "includeGroups": {
+      "type": "boolean",
+      "description": "Include a page of duplicate week names and IDs; counts alone are returned by default."
+     },
+     "expectedRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "analysisRevision from the previous page; a changed analysis is refused so pagination can restart."
+     },
+     "analyse": {
+      "type": "boolean",
+      "const": true,
+      "description": "Count the whole library and duplicate weeks instead of listing a page."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "manage_work_shop",
+   "title": "Run a reviewed supermarket shop",
+   "description": "Checks or records one step of a reviewed supermarket shop in Work. A browser agent operates the retailer site. Choose request.action: start uses the owned shoppingListId and revision, save_checks stores answers, check_packs calculates packs, record_trolley saves verified results, read_progress shows the run and check_undo checks quantities before removal. delivery_options shows observed times. check_ocado_basket compares the trolley with the list. recommend_ocado_slot ranks observed slots. Never visits the retailer, adds or removes products, books slots, checks out or pays.",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mark_dinner_cooked",
+   "title": "Mark a dinner cooked",
+   "description": "Records that a dinner was cooked: the same tick the app shows on This Week. Use when the person says they have cooked or eaten a dinner. A dinner in This Week is ticked for this week; any other recipe gets a cook added to the account's history. cooked:false takes back this week's tick only. Changes no Pantry amounts: offer update_pantry for what was used. get_my_week shows which dinners are ticked and get_shop_stats reads the history. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recipeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "The dinner, by its recipeId from get_my_week, search_recipes or get_recipe."
+     },
+     "cooked": {
+      "type": "boolean",
+      "description": "true (the default) records that the dinner was cooked. false takes back this week’s mark for a dinner in This Week; earlier cooks stay in the history."
+     }
+    },
+    "required": [
+     "recipeId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "open_chop_it",
+   "title": "Open Chop it",
+   "description": "Opens a requested Chop it screen or widget in chat. Choose view and, for a recipe, recipeId. Falls back to chat if the screen is unavailable. Private screens need sign-in. Creates no draft and changes no account data. For a list review link use open_shop_handoff. For a requested visual picker in Work, use view shopping with shoppingQuestion. Skip questions already answered. For an explicit list review, open its exact review. First obtain the list’s handoffUrl with create_shopping_list with reviewLink:true or open_shop_handoff, then pass shoppingReviewToken with view shopping, shoppingCountry and shoppingLanguage. The list review offers Shop with Work when available. Only the separate checks card offers Start the shop. A general Shop screen has no regional store chooser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recipeBrowse": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Words to search the Library screen for."
+       },
+       "quick": {
+        "type": "boolean",
+        "description": "30 minutes or less"
+       },
+       "pantry": {
+        "type": "boolean",
+        "description": "true shows recipes that use what is in the Pantry."
+       },
+       "cookedBefore": {
+        "type": "boolean",
+        "description": "true shows only recipes the account has cooked before."
+       },
+       "source": {
+        "type": "string",
+        "enum": [
+         "catalogue",
+         "mine"
+        ],
+        "description": "catalogue for Chef IQ recipes, mine for the person’s own. Catalogue when omitted."
+       }
+      },
+      "additionalProperties": false,
+      "description": "For an explicit request to browse or refine the recipe cards. Carry forward the source, ingredient and filters the person still wants. Previewing never adds a dinner."
+     },
+     "shoppingRetailerOrigin": {
+      "type": "string",
+      "maxLength": 255,
+      "description": "Previously chosen public supermarket origin for this exact list review."
+     },
+     "selectedLineIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^line_[a-f0-9]{24}$"
+      },
+      "minItems": 1,
+      "maxItems": 300,
+      "description": "Exact current subset when the shopper selected specific lines."
+     },
+     "shoppingQuestion": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "const": "supermarket"
+         }
+        },
+        "required": [
+         "kind"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "const": "choice"
+         },
+         "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "The question to show, in the shopper’s words."
+         },
+         "options": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "minItems": 2,
+          "maxItems": 12,
+          "description": "The answers to offer, two to twelve, each different."
+         }
+        },
+        "required": [
+         "kind",
+         "prompt",
+         "options"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "const": "checks"
+         },
+         "shoppingListId": {
+          "type": "string",
+          "pattern": "^(?:list_[a-f0-9]+|week:[A-Za-z0-9_-]+)$",
+          "description": "The list the quick check is for, by its shoppingListId."
+         },
+         "lineIds": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Only these lines of the list, by lineId. Every line when omitted."
+         },
+         "checks": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string",
+             "enum": [
+              "poultry",
+              "pork",
+              "eggs",
+              "seafood_form",
+              "cheese_form",
+              "stock_form"
+             ],
+             "description": "Which question this is."
+            },
+            "label": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 160,
+             "description": "The question as shown."
+            },
+            "options": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "description": "The answer’s ID."
+               },
+               "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "The answer as shown."
+               }
+              },
+              "required": [
+               "id",
+               "label"
+              ],
+              "additionalProperties": false
+             },
+             "minItems": 2,
+             "maxItems": 4,
+             "description": "The answers offered."
+            },
+            "selected": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 20,
+             "description": "The answer already chosen, by its ID."
+            }
+           },
+           "required": [
+            "id",
+            "label",
+            "options",
+            "selected"
+           ],
+           "additionalProperties": false
+          },
+          "maxItems": 6,
+          "description": "Leave out: Chop it fills in the questions for the list."
+         }
+        },
+        "required": [
+         "kind",
+         "shoppingListId"
+        ],
+        "additionalProperties": false
+       }
+      ],
+      "description": "Inline Work dropdown. Use supermarket to discover a local store, choice for a single unresolved shopping question with a few verified options in the conversation language, or checks with the shoppingListId (and the selected lineIds) for the quick check before a shop: Chop it fills in the choices."
+     },
+     "shoppingCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Shopping or delivery country explicitly requested for this review (two-letter country code)."
+     },
+     "shoppingLanguage": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35,
+      "description": "The shopper's conversation language as a BCP 47 tag, independent of the delivery country."
+     },
+     "shoppingReviewToken": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Use the exact final path segment of the current Chop it shopping review link. Opens the existing review in this chat."
+     },
+     "shoppingListId": {
+      "type": "string",
+      "pattern": "^(?:list_[a-f0-9]+|week:[A-Za-z0-9_-]+)$",
+      "description": "Show the items, quantities and stock checks for this exact list in the widget."
+     },
+     "menuDraftId": {
+      "type": "string",
+      "pattern": "^draft_[a-f0-9]+$",
+      "description": "For meal_planning, open the dinners already discussed using their latest menuDraftId."
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "this_week",
+       "saved_weeks",
+       "recipes",
+       "pantry",
+       "shopping",
+       "meal_planning",
+       "guide",
+       "cooked_week",
+       "shop_stats"
+      ],
+      "description": "Use guide when someone asks to open the widget guide or see its clickable questions. For spending, waste and cooked dinner history, use shop_stats.",
+      "default": "this_week"
+     },
+     "servings": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "The dinner’s planned portions or a named bake’s written yield."
+     },
+     "recipeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Opens this one recipe's screen. A recipeId from a plan, a search, the week or the library; view is then recipes."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "open_shop_handoff",
+   "title": "Open shopping review",
+   "description": "Returns a temporary review link for an existing shopping list at its current revision. Supply shoppingListId or menuDraftId for that list. Guests can review their own lists. The shopper can tick off remaining groceries on the page. Purchases happen on the supermarket site. This tool buys nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Revision last reviewed; a changed list requires a fresh review."
+     },
+     "shoppingListId": {
+      "type": "string",
+      "description": "A shoppingListId returned by create_shopping_list."
+     },
+     "menuDraftId": {
+      "type": "string",
+      "description": "A menuDraftId; a shopping list is derived if no shoppingListId is given."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "plan_week",
+   "title": "Plan or change dinners",
+   "description": "Plan dinners or change a plan. Guests can plan. Choose request.action. options lists protein mixes without creating a plan. create returns a menuDraftId. With mixPreset or configurationId each dinner starts on its first choice unless showChoices is set. includeRecipeIds keeps specific recipes. slotRequirements sets limits per dinner. For a linked account with an empty This Week, create also fills This Week. The result note confirms it. revise takes the latest menuDraftId and returns a new one. Other dinners and portions stay the same. Use replacementRecipeId for a shown choice, reroll for new options, chooseForMe to pick, refillShortSlots for more choices or undoLastChange to undo. Revising an automatically saved plan also updates This Week while it is current and unedited. get_menu_draft reads the plan. Use the latest menuDraftId to create_shopping_list, save_week or set_this_week. With savedWeekId instead of request, it opens a copy of that Saved Week as a plan to change; the Saved Week and This Week stay unchanged.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "const": "options"
+         },
+         "brief": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Free-text brief, e.g. 'quick midweek family dinners, no fish'."
+         },
+         "dinnersCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 14,
+          "description": "How many dinners to plan. If omitted, the count named in the brief wins, else 5."
+         },
+         "servings": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Portions for every dinner. Omit to use the account's usual, or 2 for a guest."
+         },
+         "dietary": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Diets every dinner must meet for this plan, e.g. vegetarian, vegan, gluten-conscious. The account's saved food rules apply without being sent."
+         }
+        },
+        "required": [
+         "action",
+         "brief"
+        ],
+        "additionalProperties": false,
+        "description": "options: lists the protein mixes for this brief and creates no plan."
+       },
+       {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "const": "create"
+         },
+         "showChoices": {
+          "type": "boolean",
+          "description": "Set true when the person asks to compare or choose the dinners themselves. Otherwise return one proposed dinner per night."
+         },
+         "mixPreset": {
+          "type": "string",
+          "enum": [
+           "balanced",
+           "plants",
+           "family",
+           "variety"
+          ],
+          "description": "A named protein mix for the whole plan, as action options lists them. balanced is the default."
+         },
+         "recipeSource": {
+          "type": "string",
+          "enum": [
+           "mixed",
+           "saved",
+           "not_recently_planned"
+          ],
+          "description": "Saved means the linked library. Not recently planned excludes recent MCP draft selections; it does not imply never cooked."
+         },
+         "priority": {
+          "type": "string",
+          "enum": [
+           "balanced",
+           "healthy",
+           "speedy",
+           "quick",
+           "comfort"
+          ],
+          "description": "quick and speedy require credible total times up to 30 minutes per dinner. healthy uses per-serving nutrition rules. comfort is curated. balanced adds no preference."
+         },
+         "slotRequirements": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "excludeFoods": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "minLength": 1
+             },
+             "maxItems": 40,
+             "description": "Foods this dinner must not contain, including as a minor ingredient."
+            },
+            "excludeProtein": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "minLength": 1
+             },
+             "maxItems": 12,
+             "description": "Main proteins this dinner must not be, e.g. fish."
+            },
+            "minFibreG": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 100,
+             "description": "Hard minimum credible estimated fibre grams per serving. Never relax to fill choices."
+            },
+            "maxCarbsG": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 250,
+             "description": "Maximum estimated carbohydrate grams per serving. Unknown or incomplete figures cannot qualify."
+            },
+            "label": {
+             "type": "string",
+             "maxLength": 40,
+             "description": "Short name for this dinner in the plan, e.g. Friday treat."
+            },
+            "maxTimeMins": {
+             "type": "integer",
+             "exclusiveMinimum": 0,
+             "description": "Longest total time for this dinner, in minutes."
+            },
+            "minTimeMins": {
+             "type": "integer",
+             "exclusiveMinimum": 0,
+             "description": "Shortest total time, for a slower cook such as a weekend roast."
+            },
+            "protein": {
+             "type": "string",
+             "enum": [
+              "fish",
+              "chicken",
+              "beef",
+              "pork",
+              "lamb",
+              "veg",
+              "vegetarian",
+              "vegan",
+              "pescatarian"
+             ],
+             "description": "The one main protein for this dinner. Use proteins for either-or."
+            },
+            "proteins": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "enum": [
+               "fish",
+               "chicken",
+               "beef",
+               "pork",
+               "lamb",
+               "veg",
+               "vegan"
+              ]
+             },
+             "minItems": 1,
+             "maxItems": 7,
+             "description": "OR choices within this slot, e.g. beef or lamb."
+            },
+            "cuisine": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 40,
+             "description": "Cuisine for this dinner, e.g. Italian."
+            },
+            "style": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 40,
+             "description": "Kind of dish in the person's words, e.g. traybake, curry, pasta."
+            },
+            "special": {
+             "type": "boolean",
+             "description": "True for a more involved dinner, such as a weekend or guest meal."
+            },
+            "cookingMethod": {
+             "type": "string",
+             "enum": [
+              "roast"
+             ],
+             "description": "roast for a roast dinner."
+            }
+           },
+           "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 14,
+          "description": "One entry per dinner in order. Use maxTimeMins for quick, minTimeMins and special for a slower meal, protein fish for fish, or {} for variety."
+         },
+         "pantryMode": {
+          "type": "string",
+          "enum": [
+           "ignore",
+           "use",
+           "focus"
+          ],
+          "description": "Omit for ordinary planning: it follows the account’s Pantry choice, off until chosen. Use use when the shopper asks to plan from what they have, ignore for fresh inspiration, or focus with named ingredients."
+         },
+         "focusIngredients": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          },
+          "maxItems": 20,
+          "description": "Only ingredients explicitly named for using up; do not fill from remembered inventory."
+         },
+         "brief": {
+          "$ref": "#/properties/request/anyOf/0/properties/brief"
+         },
+         "dinnersCount": {
+          "$ref": "#/properties/request/anyOf/0/properties/dinnersCount"
+         },
+         "servings": {
+          "$ref": "#/properties/request/anyOf/0/properties/servings"
+         },
+         "dietary": {
+          "$ref": "#/properties/request/anyOf/0/properties/dietary"
+         },
+         "includeRecipeIds": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Exact catalogue or own saved recipes to include, including bakes, sides and snacks. Named non-dinner recipes keep their written batch yield."
+         },
+         "excludeRecipeIds": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Recipes to leave out of this plan, by exact recipeId."
+         },
+         "configurationId": {
+          "type": "string",
+          "pattern": "^configure_[0-9a-f-]{36}$",
+          "description": "Set by the weekly chooser widget: the chooser this week is built from, so the widget can find it again after a reload."
+         },
+         "maxTimeMins": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "Global hard cap for EVERY dinner. For quick weeknights plus a slower weekend, use slotRequirements instead."
+         }
+        },
+        "required": [
+         "action",
+         "brief"
+        ],
+        "additionalProperties": false,
+        "description": "create: proposes dinners for the brief and returns a menuDraftId."
+       },
+       {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "const": "revise"
+         },
+         "chooseForMe": {
+          "type": "boolean",
+          "description": "Pick a match for this dinner only on explicit request. Can accompany replacementBrief or reroll. The plan’s usual This Week rules apply."
+         },
+         "reroll": {
+          "type": "boolean",
+          "description": "Get five new choices for this dinner only. Keep constraints and avoid repeats where possible. For a time limit use replacementBrief, e.g. under 45 minutes."
+         },
+         "refillShortSlots": {
+          "type": "boolean",
+          "description": "Only for non-empty slotIssues. Top up all unselected dinners with fewer than five choices in one call. Keep existing choices and selections. Omit slotId."
+         },
+         "choices": {
+          "type": "object",
+          "properties": {
+           "slotIds": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            },
+            "minItems": 2,
+            "maxItems": 14,
+            "description": "The dinners being chosen, by slotId, in the same order as recipeIds."
+           },
+           "recipeIds": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "minLength": 1
+            },
+            "minItems": 2,
+            "maxItems": 14,
+            "description": "The choice shown for each of those dinners, by recipeId, in the same order as slotIds."
+           }
+          },
+          "required": [
+           "slotIds",
+           "recipeIds"
+          ],
+          "additionalProperties": false,
+          "description": "Choose 2+ unlocked dinners together, with no other edits. Pair each slot with a distinct recipe it offered, in order. Interchangeable slots can share options. For one use slotId and replacementRecipeId."
+         },
+         "undoLastChange": {
+          "type": "boolean",
+          "description": "Undo the latest draft edit as a new revision. Does not change Saved weeks, This Week or previous shopping lists."
+         },
+         "slotId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable slot ID, preferred over the legacy slot label."
+         },
+         "slotRequirement": {
+          "$ref": "#/properties/request/anyOf/1/properties/slotRequirements/items",
+          "description": "Replace this slot’s structure only. Other dinners stay unchanged."
+         },
+         "pantryMode": {
+          "type": "string",
+          "enum": [
+           "ignore",
+           "use",
+           "focus"
+          ],
+          "description": "Refresh unselected dinners using this task-only pantry choice, preserving all selected slots, servings and dietary restrictions."
+         },
+         "focusIngredients": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          },
+          "maxItems": 20,
+          "description": "Ingredients the person named to use up; replacements that use them rank first."
+         },
+         "menuDraftId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The latest menuDraftId of the plan to change. Each change returns a new one."
+         },
+         "slot": {
+          "type": "string",
+          "description": "Exact slot label to change; never rebuild unrelated dinners."
+         },
+         "replacementBrief": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What to change about this dinner, e.g. vegetarian or something new. Existing exclusions remain enforced."
+         },
+         "replacementRecipeId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Select an exact offered alternative for this slot. Must belong to this draft's options; cannot duplicate another chosen dinner."
+         },
+         "servings": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Change the selected slot, or all slots when slot is omitted."
+         },
+         "locked": {
+          "type": "boolean",
+          "description": "Keep this dinner through future changes. Unlock explicitly before replacing."
+         }
+        },
+        "required": [
+         "action",
+         "menuDraftId"
+        ],
+        "additionalProperties": false,
+        "description": "revise: changes the plan named by its latest menuDraftId and keeps everything not named."
+       }
+      ],
+      "description": "One planning job, chosen by action: options, create or revise. Omit when opening a Saved Week with savedWeekId."
+     },
+     "savedWeekId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "A Saved Week to open as a new plan to change. Send it alone, without request."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "report_food_waste",
+   "title": "Report food thrown away",
+   "description": "Records food from the most recent paid shop as thrown away, as the app's Shop Stats does. Use when the person says something went off, was binned or was not used. Read get_shop_stats first and send each line's number, name and the amount thrown away in the line's own unit. It takes that amount off the Pantry and adds its cost to the week's waste in get_shop_stats. It cannot be undone, so confirm the amounts with the person first. Only the latest logged shop can be reported against. Not for food that was eaten or used: update_pantry changes amounts in stock. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "line": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 249,
+         "description": "The line’s number from get_shop_stats lastShop.items."
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200,
+         "description": "That line’s name as get_shop_stats shows it, so a changed shop is never written to by mistake."
+        },
+        "quantity": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 100000,
+         "description": "How much was thrown away, in the line’s own unit. Never more than the line has left."
+        }
+       },
+       "required": [
+        "line",
+        "name",
+        "quantity"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "description": "What was thrown away from the most recent paid shop, one entry per line."
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_recipe",
+   "title": "Save a recipe to the Chop it library",
+   "description": "Saves a structured recipe to the user's Chop it library: one read from a cookbook photo, link or pasted text, or one created with the user. Takes the recipeDraftToken from start_recipe; the recipe is checked against that brief (UK ingredient names and metric quantities, ingredients in logical sections, a complete method with sensory cues, a plain title). status needs_revision means nothing was saved and fixes lists what to change, with a fresh recipeDraftToken; status saved means it is in the library and appUrl opens it. Requires a linked Chop it account. With recipeId alone, it saves that Chop it recipe unchanged. With imageUrl alone, nothing is saved: read the photo yourself, then call save_recipe with the written recipe. With url (or pasted caption text) alone, it returns the source text and creator with nothing saved: write the recipe with start_recipe, then call save_recipe with it, keeping sourceUrl, creatorName and creatorHandle.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Recipe title in plain title case, no marketing words."
+     },
+     "description": {
+      "type": "string",
+      "description": "One-sentence appetising description of the finished dish."
+     },
+     "servings": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 2,
+      "description": "How many portions the recipe makes."
+     },
+     "prepTimeMins": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Hands-on preparation time. Whole minutes."
+     },
+     "cookTimeMins": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Cooking time. Whole minutes."
+     },
+     "ingredientSections": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "title": {
+         "type": "string",
+         "description": "Section label, e.g. 'The crispy chicken' or 'To serve'."
+        },
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Ingredient name, UK vocabulary (coriander, courgette, mince)."
+           },
+           "quantity": {
+            "type": "string",
+            "description": "Metric quantity as text, e.g. '500 g', '2 tbsp', '1 large'."
+           },
+           "notes": {
+            "type": "string",
+            "description": "Prep notes, e.g. 'finely sliced'."
+           },
+           "optional": {
+            "type": "boolean",
+            "description": "True for a garnish or 'to serve' accompaniment: kept off the shopping list and out of nutrition scoring. Leave unset if unsure."
+           }
+          },
+          "required": [
+           "name"
+          ],
+          "additionalProperties": false
+         },
+         "minItems": 1,
+         "description": "The ingredient lines of this section, each with its amount, such as “200 g basmati rice”."
+        }
+       },
+       "required": [
+        "items"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "description": "The ingredients, grouped under headings such as “For the sauce”. One section with no heading is fine."
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 3
+      },
+      "minItems": 1,
+      "description": "Complete numbered method with sensory cues (golden, bubbling)."
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. cuisine, 'quick', 'family favourite'."
+     },
+     "finishingTouch": {
+      "type": "string",
+      "description": "One vivid sentence describing the plated dish."
+     },
+     "sourceUrl": {
+      "type": "string",
+      "description": "Where the recipe came from, if a link exists."
+     },
+     "sourceNote": {
+      "type": "string",
+      "description": "Provenance, e.g. 'photographed from a family cookbook'."
+     },
+     "creatorName": {
+      "type": "string",
+      "description": "The original creator's name, for the Inspired by credit on an imported recipe."
+     },
+     "creatorHandle": {
+      "type": "string",
+      "description": "The original creator's @handle, for the Inspired by credit on an imported recipe."
+     },
+     "recipeDraftToken": {
+      "type": "string",
+      "description": "A signed copy of the brief start_recipe just issued, so the server can confirm the recipe was written to the brief it actually gave out. It is not a credential and not a secret: it carries no keys, grants no access to anything, and everything inside it (servings, the excluded ingredients, the attempt count) was already returned to you in this same response, in the clear. The signature stops those constraints being edited in transit, not read. It is safe to show the user. Include the one start_recipe returned so the recipe is checked against that brief."
+     },
+     "fidelity": {
+      "type": "string",
+      "enum": [
+       "generated",
+       "transcription"
+      ],
+      "description": "'transcription' for a faithful copy of an existing recipe (a cookbook page, pasted text). Honoured ONLY when sourceUrl or sourceNote carries real evidence — otherwise treated as 'generated'."
+     },
+     "recipeId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A catalogue recipe to save to the library as it is, by its recipeId from search_recipes. Send it alone."
+     },
+     "requestId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+       },
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+       }
+      ],
+      "description": "Generate a unique ID before starting a new import. Reuse it until that import completes, including recovery; a later new import needs a new ID."
+     },
+     "imageUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "http(s) URL of a photo of the recipe — a cookbook page, screenshot, or handwritten card. Must be a fetchable link; if the fetch fails, fall back to save_recipe with url with the recipe text as caption."
+     },
+     "caption": {
+      "type": "string",
+      "description": "Optional extra context, e.g. the dish name or text the photo cuts off."
+     },
+     "url": {
+      "type": "string",
+      "description": "TikTok, Instagram or website link to a recipe."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "save_week",
+   "title": "Save week",
+   "description": "Keeps a plan for another time as a reusable Saved Week: its exact dinners, order, slot labels and per-dinner portions. Leaves This Week unchanged, schedules nothing and makes no shopping list. Takes the latest menuDraftId with every dinner chosen and returns savedWeekId; a plan changed since it was read returns a conflict. Saving the same plan again returns the same Saved Week (status already_saved). Requires a linked Chop it account. With savedWeekId and title instead, it renames that Saved Week. With shareCode instead, it copies a shared week into the account and saves it as a Saved Week; its recipes join the library.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "menuDraftId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The latest menuDraftId of the plan to keep, with every dinner chosen."
+     },
+     "savedWeekId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The Saved Week to rename. Send with title and no menuDraftId."
+     },
+     "title": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 50,
+      "description": "The new name, 2 to 50 characters. Only with savedWeekId."
+     },
+     "shareCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{6,8}$",
+      "description": "The intentional public share code, never a private collection or draft ID."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_recipes",
+   "title": "Search Chop it recipes",
+   "description": "Searches catalogue titles/query text with protein, cuisine, dietary and time filters; returns recipe cards, not method steps. Structured filters are hard constraints; dinner intent excludes sides. limit caps the number of choices in the cards; servings is the requested yield of each recipe. Example: two quick dinners for two with finfish and no shellfish: limit 2, servings 2, maxTimeMins 30, protein [finfish], excludeFoods [shellfish]. The cards show every returned recipe. Ingredients mentioned in query are not an exact ingredient-set filter: verify matches with get_recipe. limit is at most 20; nextOffset/hasMore paginate total matches. Guests search the guest collection including all ten seasonal Chef IQ weeks; linked accounts search the full catalogue. Read-only; changes no draft. With library:true, it lists the person's own recipes, most recently updated first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What to search the Chop it catalogue for. Include all stated food and time constraints, e.g. 'quick finfish dinners, no shellfish'."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Maximum choices to show on this page (default 8). For exactly two choices, pass 2. Every returned recipe appears in the cards; total is the whole match count."
+     },
+     "servings": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Requested portions per recipe, e.g. 2 for dinner for two. Only recipes that can be displayed at that yield are returned."
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000
+       },
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000
+       }
+      ],
+      "description": "Start at 0, then pass nextOffset from the previous page while hasMore is true."
+     },
+     "filters": {
+      "type": "object",
+      "properties": {
+       "minFibreG": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Minimum credible estimated fibre grams per serving; unknown nutrition is not a match."
+       },
+       "maxTimeMins": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "description": "Longest total time in minutes, prep and cooking together."
+       },
+       "dietary": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "e.g. vegetarian, vegan, gluten-conscious"
+       },
+       "cuisine": {
+        "type": "string",
+        "description": "One cuisine, e.g. Italian, Thai, Mexican."
+       },
+       "protein": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "e.g. chicken, beef, finfish, fish, veg"
+       },
+       "excludeFoods": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1
+        },
+        "maxItems": 40,
+        "description": "Hard ingredient exclusions, including secondary ingredients, e.g. shellfish, prawns, shrimp."
+       }
+      },
+      "additionalProperties": false,
+      "description": "Hard limits every returned recipe meets. Put a stated time, diet, cuisine, protein or food to leave out here as well as in query."
+     },
+     "library": {
+      "type": "boolean",
+      "const": true,
+      "description": "List the person's own recipe library instead of searching."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_this_week",
+   "title": "Make these dinners This Week",
+   "description": "Makes chosen dinners This Week, replacing the current one. Takes exactly one of: the latest menuDraftId of a proposed plan, or the savedWeekId of a Saved Week. A plan keeps its dinners and portions, takes the first choice for any dinner not yet chosen, and is also kept in Saved Weeks; a Saved Week itself stays unchanged. Replacing This Week deletes nothing from Saved Weeks: the week it replaces stays there to reuse. Returns the current dinners' portions. Viewing, keeping or shopping dinners leaves This Week unchanged. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "savedWeekId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The exact Saved Week to make current. Omit with menuDraftId."
+     },
+     "menuDraftId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The latest plan to make current, including after swaps. Omit with savedWeekId."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_week_dinner_servings",
+   "title": "Change portions for one dinner",
+   "description": "Set the planned quantity for one dinner in the current week using activeCollectionId, recipeId and the previously read servings. Changes shopping quantities for that dinner. Recipe yield stays available. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "activeCollectionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The activeCollectionId get_my_week returned for This Week."
+     },
+     "recipeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "description": "The dinner to change, by its recipeId in This Week."
+     },
+     "expected": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "That dinner's portions as get_my_week last showed them. If they have changed since, nothing is changed."
+     },
+     "servings": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "The new portions for that dinner, 1 to 20."
+     }
+    },
+    "required": [
+     "activeCollectionId",
+     "recipeId",
+     "expected",
+     "servings"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "share_week",
+   "title": "Share or withdraw a week link",
+   "description": "Creates a public link to one of the user's Saved weeks (savedWeekId) so others can preview it and import a copy. Anyone with the link can see the dinners and recipe contents, so it suits a request to share. Draft IDs are private and are never share codes. Requires a linked Chop it account. Use action revoke only when asked to withdraw one exact public week link you own. Pass its shareCode instead of savedWeekId. This leaves the Saved Week and copies already imported by others untouched.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "savedWeekId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The Saved Week to make a link for, by the savedWeekId list_saved_weeks or save_week returned."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "share",
+       "revoke"
+      ],
+      "description": "Defaults to share for existing callers."
+     },
+     "shareCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{6,8}$",
+      "description": "The intentional public share code, never a private collection or draft ID."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "show_shopping_usuals",
+   "title": "Choose your usuals",
+   "description": "Opens the usuals picker on request. Shows saved supermarket products and pack quantities. Pass the finished runId for additions to that same trolley; after readback, record extraAdditions with manage_work_shop request.action=record_trolley. Otherwise pass the requested retailer if known for shopping-list extras.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The finished shop runId returned by manage_work_shop (request.action=start)."
+     },
+     "retailer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Supermarket named by the shopper, e.g. Ocado. Shows the usuals saved for that supermarket."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "start_recipe",
+   "title": "Get the rules before writing a recipe",
+   "description": "Returns the brief for writing a recipe to Chop it's library standard (structure, UK ingredient names, metric quantities, method detail), pantry context when the user wants to cook from their pantry, and a recipeDraftToken. save_recipe checks a recipe against the brief named by that token, so a recipe written to this brief is accepted first time. The token is a signed copy of the brief the user can see; it holds no secret and grants no access. Makes no AI call and saves nothing. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pantryMode": {
+      "type": "string",
+      "enum": [
+       "ignore",
+       "use",
+       "focus"
+      ],
+      "description": "ignore leaves the Pantry out; use prefers what is in it; focus builds the dish around focusIngredients. When omitted, the words of dishIdea decide."
+     },
+     "focusIngredients": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "maxItems": 20,
+      "description": "Ingredients to use up or build the dish around, in plain words. Naming any makes the dish focus on them."
+     },
+     "dishIdea": {
+      "type": "string",
+      "minLength": 2,
+      "description": "What the user wants to cook, in their words."
+     },
+     "servings": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 2,
+      "description": "How many portions the recipe should make. 2 when omitted."
+     },
+     "maxTimeMins": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Hard ceiling on total time, when the user gave one."
+     },
+     "exclusions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Anything ruled out, in plain words: 'no pork', 'dairy-free', 'no peanuts'. Resolved server-side."
+     },
+     "cuisine": {
+      "type": "string",
+      "description": "Cuisine the user asked for, if any."
+     }
+    },
+    "required": [
+     "dishIdea"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_food_preferences",
+   "title": "Change food preferences",
+   "description": "Overwrites the supplied account food preferences: diet, foods to avoid and dislikes, in plain words. Omitted fields keep their current value; a supplied list replaces that list whole, so a change to one item is sent as the full updated list (get_food_preferences gives the current one). Use region alone to save UK/US presentation across the app and agents, without changing food rules. Use cookingFor alone when they say how many they cook for (‘we’re a family of four’): new plans then use that number for portions. Returns the saved preferences. Food rules apply to the next planning, search or recipe call on every surface: recipes that use these foods are left out. Chop it leaves out the foods a person chooses but is not built for managing allergies, and never describes a recipe, plan or list as safe for one. Idempotent. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US",
+       "OTHER"
+      ],
+      "description": "Saved account display/shopping region. UK uses metric, US uses US names and units with metric references. OTHER keeps original measurements. Change region on its own, separately from food rules."
+     },
+     "diet": {
+      "type": "string",
+      "enum": [
+       "none",
+       "vegetarian",
+       "vegan",
+       "pescatarian"
+      ],
+      "description": "The whole-week diet. Omit to keep the current one."
+     },
+     "foodsToAvoid": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "milk",
+        "eggs",
+        "fish",
+        "crustaceans",
+        "molluscs",
+        "peanuts",
+        "tree nuts",
+        "sesame",
+        "soya",
+        "gluten",
+        "celery",
+        "mustard",
+        "lupin",
+        "sulphites"
+       ]
+      },
+      "maxItems": 14,
+      "description": "The complete list of the fourteen common foods to leave out; recipes using them are left out. Omit to keep the current list; pass [] to clear it."
+     },
+     "dislikes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "maxItems": 50,
+      "description": "The complete list of other foods the household doesn't eat, in plain words ('mushrooms', 'coriander'). Omit to keep the current list; pass [] to clear it."
+     },
+     "cookingFor": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 12
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How many the household cooks for, 1 to 12. plan_week then uses it when servings is omitted and the app starts each new dinner at it. null goes back to each recipe's own portions. Change it on its own, separately from region and food rules. Dinners already in a week keep their portions."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_pantry",
+   "title": "Update the pantry",
+   "description": "Updates bought, held or used stock: adds/top-ups, name removals, exact pantryItemId edits, or confirms rows/locations without changing amounts. freshToday marks restocking today. Unknown quantities/expiry stay omitted; top-ups are additive, so uncertain writes need readback before retry. Ambiguous items return candidates; other items can still change. Compatible stock combines only in the same location; staples are skipped. trolleyQuote alone saves requested observed prices/total without receipt, checkout or delivery and is not paid spend. paidShop alone records confirmed paid net lines once by receiptKey; stockAdded is newly entering stock, zero for spend-only/already counted items. lastPurchase corrects an exact row. Estimated Pantry value is not realised savings. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paidShop": {
+      "type": "object",
+      "properties": {
+       "receiptKey": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Stable opaque reference for this receipt. Reuse on retry."
+       },
+       "retailer": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "description": "Where the shop was bought."
+       },
+       "purchasedOn": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "description": "The date paid or delivered, YYYY-MM-DD."
+       },
+       "confirmedPaid": {
+        "type": "boolean",
+        "const": true
+       },
+       "currency": {
+        "type": "string",
+        "const": "GBP"
+       },
+       "lines": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 160,
+           "description": "The ingredient’s plain name, used to match the Pantry, such as “chicken thighs”."
+          },
+          "brand": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 100,
+           "description": "Brand on the purchased pack, when visible. Keep the ingredient name separate."
+          },
+          "packLabel": {
+           "type": "string",
+           "maxLength": 120,
+           "description": "Original product name and pack size as sold."
+          },
+          "packs": {
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "maximum": 10000,
+           "description": "Number of identical packs included in this paid line."
+          },
+          "quantity": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 1000000,
+           "description": "The total amount bought on this line, in unit."
+          },
+          "unit": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 24,
+           "description": "The unit of quantity, such as g, ml or each."
+          },
+          "amountPence": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 10000000,
+           "description": "What the line cost after discounts, in pence."
+          },
+          "stockAdded": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1000000,
+           "description": "Amount to add to Pantry in the purchased unit. Zero for a spend-only item."
+          },
+          "location": {
+           "type": "string",
+           "enum": [
+            "pantry",
+            "fridge",
+            "freezer",
+            "essentials"
+           ],
+           "description": "Where it is kept. Omit when unknown."
+          },
+          "pantryItemId": {
+           "type": "string",
+           "format": "uuid",
+           "description": "The exact Pantry row this tops up, by its pantryItemId from get_pantry, when known."
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit",
+          "amountPence",
+          "stockAdded"
+         ],
+         "additionalProperties": false
+        },
+        "minItems": 1,
+        "maxItems": 250,
+        "description": "One line per product bought."
+       }
+      },
+      "required": [
+       "receiptKey",
+       "retailer",
+       "purchasedOn",
+       "confirmedPaid",
+       "currency",
+       "lines"
+      ],
+      "additionalProperties": false,
+      "description": "Log a real paid receipt or fulfilled shop for Shop stats, including household extras. Send alone. Use actual item totals after discounts. stockAdded is the confirmed amount to add now, zero for spend only. Reuse the receiptKey on retry. This also updates Pantry for those lines."
+     },
+     "trolleyQuote": {
+      "type": "object",
+      "properties": {
+       "retailer": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "description": "The supermarket the prices came from."
+       },
+       "currency": {
+        "type": "string",
+        "const": "GBP"
+       },
+       "totalPence": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000,
+        "description": "The displayed trolley total, in pence, when shown."
+       },
+       "lines": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "ingredient": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 160,
+           "description": "Food name and buying form matched to this product, when known. Omit for household extras."
+          },
+          "packContents": {
+           "type": "object",
+           "properties": {
+            "quantity": {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 1000000,
+             "description": "The verified amount of food in one pack, in unit."
+            },
+            "unit": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 24,
+             "description": "The unit of that amount, such as g or ml."
+            }
+           },
+           "required": [
+            "quantity",
+            "unit"
+           ],
+           "additionalProperties": false,
+           "description": "Verified amount in ONE pack, such as 500 g or 6 eggs counted as each."
+          },
+          "name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 200,
+           "description": "The product as the supermarket prints it."
+          },
+          "packLabel": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120,
+           "description": "The printed pack size, such as 500g."
+          },
+          "packs": {
+           "type": "integer",
+           "exclusiveMinimum": 0,
+           "maximum": 10000,
+           "description": "How many packs are in the trolley."
+          },
+          "packPricePence": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 10000000,
+           "description": "The price of one pack, in pence."
+          },
+          "lineTotalPence": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 10000000,
+           "description": "The price of all the packs on this line, in pence."
+          }
+         },
+         "required": [
+          "name"
+         ],
+         "additionalProperties": false
+        },
+        "minItems": 1,
+        "maxItems": 250,
+        "description": "One line per priced product. Leave out when only a total was shown."
+       }
+      },
+      "required": [
+       "retailer",
+       "currency"
+      ],
+      "additionalProperties": false,
+      "description": "Save uploaded GBP shop prices for recipe estimates immediately, including before delivery. No receipt confirmation needed. Include all displayed item prices and the displayed total when available. A total alone is enough. This replaces the previous quote. Send by itself."
+     },
+     "confirm": {
+      "type": "object",
+      "properties": {
+       "location": {
+        "type": "string",
+        "enum": [
+         "pantry",
+         "fridge",
+         "freezer"
+        ],
+        "description": "Every item stored there, such as the whole fridge."
+       },
+       "pantryItemIds": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "maxItems": 300,
+        "description": "Exact pantryItemIds from get_pantry."
+       },
+       "freshToday": {
+        "type": "boolean",
+        "description": "True when the items were bought or restocked today: their Added date becomes today as well."
+       }
+      },
+      "additionalProperties": false,
+      "description": "Mark items as still there, checked today, as the app’s Check my Pantry does. Use for \"refresh my fridge\" or \"these are all fresh from today\". Changes no amounts."
+     },
+     "removeItemIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "maxItems": 50,
+      "description": "Exact pantryItemIds from get_pantry to delete. Preferred for duplicate names."
+     },
+     "update": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "pantryItemId": {
+         "type": "string",
+         "format": "uuid",
+         "description": "The row to change, by its pantryItemId from get_pantry."
+        },
+        "lastPurchase": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "amountPence": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 10000000,
+             "description": "What was paid for that amount, in pence."
+            },
+            "currency": {
+             "type": "string",
+             "const": "GBP"
+            },
+            "quantity": {
+             "type": "number",
+             "exclusiveMinimum": 0,
+             "maximum": 1000000,
+             "description": "The total amount bought at that price, in unit."
+            },
+            "unit": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 24,
+             "description": "The unit of that amount."
+            },
+            "purchasedOn": {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+             "description": "The date bought, YYYY-MM-DD."
+            },
+            "retailer": {
+             "type": "string",
+             "maxLength": 100,
+             "description": "Where it was bought."
+            },
+            "brand": {
+             "$ref": "#/properties/paidShop/properties/lines/items/properties/brand"
+            },
+            "packs": {
+             "$ref": "#/properties/paidShop/properties/lines/items/properties/packs"
+            },
+            "packLabel": {
+             "$ref": "#/properties/paidShop/properties/lines/items/properties/packLabel"
+            },
+            "confirmedPaid": {
+             "type": "boolean",
+             "const": true
+            }
+           },
+           "required": [
+            "amountPence",
+            "currency",
+            "quantity",
+            "unit",
+            "purchasedOn",
+            "confirmedPaid"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "Last confirmed purchase only, after the user approves the paid amount and purchased quantity. Null clears it. Never use trolley quotes."
+        },
+        "quantity": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "The amount now in the kitchen. It replaces the saved amount; null clears it."
+        },
+        "unit": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The unit of quantity; null clears it."
+        },
+        "location": {
+         "type": "string",
+         "enum": [
+          "pantry",
+          "fridge",
+          "freezer"
+         ],
+         "description": "Where the item is kept now."
+        },
+        "fullness": {
+         "type": "string",
+         "enum": [
+          "plenty",
+          "some",
+          "low"
+         ],
+         "description": "How much is left when no exact amount is known."
+        }
+       },
+       "required": [
+        "pantryItemId"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 50,
+      "description": "Set fields on an exact row; quantity replaces rather than adds."
+     },
+     "add": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "description": "Ingredient name, UK vocabulary (coriander, courgette, mince)."
+        },
+        "quantity": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "description": "The amount to add, in unit. Omit when unknown."
+        },
+        "unit": {
+         "type": "string",
+         "description": "e.g. g, kg, ml, tins"
+        },
+        "lastPurchase": {
+         "$ref": "#/properties/update/items/properties/lastPurchase/anyOf/0",
+         "description": "Confirmed paid purchase, never a trolley quote. quantity is the total amount bought at this price."
+        },
+        "expiryDate": {
+         "type": "string",
+         "description": "ISO date the item should be used by, if known."
+        },
+        "location": {
+         "type": "string",
+         "enum": [
+          "pantry",
+          "fridge",
+          "freezer"
+         ],
+         "description": "Use the location the user identifies. Omit only when unknown; then the usual storage location is inferred."
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 50,
+      "description": "Items to add (or top up when already present)."
+     },
+     "remove": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "maxItems": 50,
+      "description": "Ingredient names to remove; matched on the same canonical key the app uses."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_recipe",
+   "title": "Review or edit my recipes",
+   "description": "Changes recipes in the person's own library: edits one recipe, reviews then applies changes to up to 20, or sets a recipe's photo. save_recipe adds a new recipe and delete_recipe removes one. One recipe: recipeId with the fields to change, and no action, edits that original at once, for a change the person asked for. ‘This recipe’ is the recipeId in the active recipes widget selection, not a prior result or title search; with no current selection, or one explicitly cleared, the person names the recipe. Reviewed changes: action preview with changes for 1–20 recipes returns a changeSetId and writes nothing; whole-library work reads every search_recipes with library:true page first. mode update tidies only titles, descriptions and tags. mode copy creates separate private recipes, protecting originals and all existing plans. Removing ingredients takes the exact unscaled lines from get_recipe with forEdit:true as removeIngredientLines, with methodEdits for only the affected steps, and needs no rebuilt recipe; other adaptations need complete ingredients and steps together, including serving changes, and keep optional garnishes. action apply takes the previewed changeSetId with confirmed true, which reflects the person's approval of that exact preview, such as ‘save that version’. Applying the same changeSetId again returns its first receipt instead of writing twice, so an uncertain write is recovered with that ID rather than a fresh batch. Conflicts change nothing and require a fresh review. Metadata-only batches support confirmed undo for 24 hours if unchanged; undo never deletes copies. A result's openRecipeId opens that saved copy in chat through open_chop_it with view recipes and that exact ID (and the displayed portions if known), rather than a website link. Photo: photo sets or replaces the food photo on an owned recipe. It takes the image file the host supplies, a picture the person uploaded or one made with the host’s image tool, and stores it as sent. Chop it makes no images itself and charges no credits for a photo. Generation uses the chat host’s own image allowance. A photo call changes only the photo, and updatedFields lists photo once it is saved. Requires a linked Chop it account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "photo": {
+      "type": "object",
+      "properties": {
+       "download_url": {
+        "type": "string",
+        "format": "uri",
+        "description": "The host’s download address for the uploaded picture."
+       },
+       "file_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "description": "The host’s ID for the uploaded picture."
+       },
+       "mime_type": {
+        "type": "string",
+        "description": "The picture’s type, such as image/jpeg."
+       },
+       "file_name": {
+        "type": "string",
+        "description": "The picture’s file name, when the host gives one."
+       }
+      },
+      "required": [
+       "download_url",
+       "file_id"
+      ],
+      "additionalProperties": false,
+      "description": "The food photo for this owned recipe, as the file the host supplies: a picture the person uploaded or one made with the host's image tool. It is stored as sent. A photo call carries recipeId and photo only; batch actions and text edits are separate calls."
+     },
+     "recipeId": {
+      "type": "string",
+      "description": "Id of one of the user's own saved recipes (from search_recipes with library:true)."
+     },
+     "title": {
+      "type": "string",
+      "minLength": 2,
+      "description": "New title, plain title case, no marketing words."
+     },
+     "description": {
+      "type": "string",
+      "description": "New one-sentence description of the finished dish."
+     },
+     "servings": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "New serving count."
+     },
+     "prepTimeMins": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Hands-on preparation time. Whole minutes."
+     },
+     "cookTimeMins": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Cooking time. Whole minutes."
+     },
+     "ingredientSections": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "title": {
+         "type": "string",
+         "description": "Section label, e.g. 'The crispy chicken' or 'To serve'."
+        },
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Ingredient name, UK vocabulary (coriander, courgette, mince)."
+           },
+           "quantity": {
+            "type": "string",
+            "description": "Metric quantity as text, e.g. '500 g', '2 tbsp', '1 large'."
+           },
+           "notes": {
+            "type": "string",
+            "description": "Prep notes, e.g. 'finely sliced'."
+           },
+           "optional": {
+            "type": "boolean",
+            "description": "True for a garnish or 'to serve' accompaniment: kept off the shopping list and out of nutrition scoring. Leave unset if unsure."
+           }
+          },
+          "required": [
+           "name"
+          ],
+          "additionalProperties": false
+         },
+         "minItems": 1,
+         "description": "The ingredient lines of this section, each with its amount."
+        }
+       },
+       "required": [
+        "items"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "description": "Replaces the WHOLE ingredient list — send every ingredient, not only the changed ones."
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 3
+      },
+      "minItems": 1,
+      "description": "Replaces the WHOLE method — send every step, not only the changed ones."
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The recipe’s tags. The list replaces the tags it has."
+     },
+     "finishingTouch": {
+      "type": "string",
+      "description": "One vivid sentence describing the plated dish."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "preview",
+       "apply",
+       "undo"
+      ],
+      "description": "Preview a bounded batch or separate recipe copies, then apply its changeSetId only after the user approves. Undo a metadata batch only while its results are unchanged. Omit for the existing single-recipe edit."
+     },
+     "changes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "recipeId": {
+         "$ref": "#/properties/recipeId"
+        },
+        "title": {
+         "$ref": "#/properties/title"
+        },
+        "description": {
+         "$ref": "#/properties/description"
+        },
+        "servings": {
+         "$ref": "#/properties/servings"
+        },
+        "prepTimeMins": {
+         "type": "integer",
+         "exclusiveMinimum": 0,
+         "description": "New preparation time, when it changes. Whole minutes."
+        },
+        "cookTimeMins": {
+         "type": "integer",
+         "exclusiveMinimum": 0,
+         "description": "New cooking time, when it changes. Whole minutes."
+        },
+        "ingredientSections": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "title": {
+            "type": "string",
+            "description": "Section label, e.g. 'The crispy chicken' or 'To serve'."
+           },
+           "items": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string",
+               "minLength": 1,
+               "description": "Ingredient name, UK vocabulary (coriander, courgette, mince)."
+              },
+              "quantity": {
+               "type": "string",
+               "description": "Metric quantity as text, e.g. '500 g', '2 tbsp', '1 large'."
+              },
+              "notes": {
+               "type": "string",
+               "description": "Prep notes, e.g. 'finely sliced'."
+              },
+              "optional": {
+               "type": "boolean",
+               "description": "True for a garnish or 'to serve' accompaniment: kept off the shopping list and out of nutrition scoring. Leave unset if unsure."
+              }
+             },
+             "required": [
+              "name"
+             ],
+             "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "The ingredient lines of this section, each with its amount."
+           }
+          },
+          "required": [
+           "items"
+          ],
+          "additionalProperties": false
+         },
+         "minItems": 1,
+         "description": "Replaces the WHOLE ingredient list — send every ingredient, not only the changed ones."
+        },
+        "steps": {
+         "$ref": "#/properties/steps"
+        },
+        "tags": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "New tags, when they change. The list replaces the tags the recipe has."
+        },
+        "finishingTouch": {
+         "$ref": "#/properties/finishingTouch"
+        },
+        "mode": {
+         "type": "string",
+         "enum": [
+          "update",
+          "copy"
+         ],
+         "default": "copy",
+         "description": "copy (the default) saves the changed recipe as a new one and keeps the original; update changes the recipe itself and takes only title, description and tags."
+        },
+        "removeIngredientLines": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+         },
+         "minItems": 1,
+         "maxItems": 10,
+         "description": "For a removal in mode copy, quote exact unique lines from get_recipe with forEdit true. Do not send ingredientSections, steps, servings or other recipe fields."
+        },
+        "methodEdits": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "before": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "The original step, word for word."
+           },
+           "after": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The corrected step, or an empty string to drop the step."
+           }
+          },
+          "required": [
+           "before",
+           "after"
+          ],
+          "additionalProperties": false
+         },
+         "maxItems": 12,
+         "description": "Only steps that mention the removed ingredient. Quote each exact original step from editSource as before. Supply the corrected step, or an empty string to omit that step."
+        }
+       },
+       "required": [
+        "recipeId"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20,
+      "description": "Exact recipes and complete requested changes. Update permits only title, description and tags. Culinary changes use copy, preserving every original recipe and plan. Collect the full library before proposing batches."
+     },
+     "changeSetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "The changeSetId a preview returned. Send it with action apply or undo."
+     },
+     "confirmed": {
+      "type": "boolean",
+      "description": "True only after the user approves the displayed preview or undo. A preview itself grants no permission."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_shopping_list",
+   "title": "Update your shopping list",
+   "description": "Ticks off, unticks or partly covers lines on an owned shopping list ('I already have rice', 'I only need 200g more'). Takes shoppingListId, expectedRevision and changes: a list of {lineId, excluded or coveredQuantity}, with IDs and revision from get_shopping_list. Changes only what to buy; recipes and pantry are untouched. Repeating the same values is safe; a revision conflict means the list changed and get_shopping_list has the new revision. A week: reference cannot be changed. Requires a linked Chop it account. To add selected usual buys to this same list, send approved extras and the latest revision. These are additional quantities. Check for overlap with dinner lines first. Repeating the same extra is safe.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "shoppingListId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The exact shopping list to read or update. Never infer the list from an old widget."
+     },
+     "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The list's revision from your latest get_shopping_list read. If the list has changed since, nothing is changed: read it again."
+     },
+     "changes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "lineId": {
+         "type": "string",
+         "minLength": 1,
+         "description": "lineId from this shopping list."
+        },
+        "excluded": {
+         "type": "boolean",
+         "description": "True means do not buy this line; false restores it."
+        },
+        "coveredQuantity": {
+         "type": "number",
+         "minimum": 0,
+         "description": "Amount already covered, in the list line unit. E.g. 100 of 400g leaves 300g to buy. Never guess unknown stock."
+        }
+       },
+       "required": [
+        "lineId"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 300,
+      "description": "One entry per line to change on this exact list revision."
+     },
+     "extras": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 160,
+         "description": "What to buy, with any brand or pack size that tells it apart."
+        },
+        "quantity": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 100000,
+         "description": "Amount to buy, in unit."
+        },
+        "unit": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 40,
+         "description": "Unit for quantity, e.g. g, ml, each, pack."
+        }
+       },
+       "required": [
+        "name",
+        "quantity",
+        "unit"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "Household extras the shopper explicitly selected, with the amount to buy in addition to dinner requirements. Include distinguishing brands and pack sizes in the name. Ask about unknown quantities."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "US"
+      ],
+      "description": "Names and measures for this result. US gives US ingredient names, oz/lb, US fl oz and °F with the metric figure in brackets; UK gives the recipe as written. Defaults to the account's saved region, otherwise UK metric. Saves nothing: update_food_preferences saves a region."
+     }
+    },
+    "required": [
+     "shoppingListId",
+     "expectedRevision"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://widget/v1/chopit-app.html",
+   "name": "chopit-app",
+   "title": "The Chop it app: This Week, Saved weeks, the Recipe Library and recipes with the app's menu, photos and help screens. Includes pantry, shopping and meal planning when enabled.",
+   "description": "The Chop it app: This Week, Saved weeks, the Recipe Library and recipes with the app's menu, photos and help screens. Includes pantry, shopping and meal planning when enabled.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-66090c81eb2a.html",
+   "name": "recipe-grid",
+   "title": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "description": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-173457e473a2.html",
+   "name": "planner-grid",
+   "title": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "description": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-bf32533bd903.html",
+   "name": "planner-before-share",
+   "title": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "description": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-b7695653a5e6.html",
+   "name": "recipe-grid-previous-1",
+   "title": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "description": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-26fbab8caa82.html",
+   "name": "recipe-grid-previous-2",
+   "title": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "description": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-92ee608cb830.html",
+   "name": "recipe-grid-previous-3",
+   "title": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "description": "Chop it dinner photos and titles. Selecting a tile opens that recipe. The visible grid already lists the results.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-f7370599e4f9.html",
+   "name": "two-column-grid",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-17aed9016d7c.html",
+   "name": "week-app",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-ede57d70160c.html",
+   "name": "week-app-before-chat-default",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-8432831f1463.html",
+   "name": "week-app-three-starter-weeks",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-app/v1-b0c5ccd6ee7d.html",
+   "name": "week-app-before-starter-weeks",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-17aed9016d7c.html",
+   "name": "week-photo-card",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-ede57d70160c.html",
+   "name": "week-before-chat-default",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-8432831f1463.html",
+   "name": "week-three-starter-weeks",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-b0c5ccd6ee7d.html",
+   "name": "week-before-starter-weeks",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-0cc2f9414ae5.html",
+   "name": "week-before-public-shop",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-0e59f4fcd670.html",
+   "name": "week-before-work-draft",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-554026d60585.html",
+   "name": "week-before-shop-selection",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-3f2ae13a3ddf.html",
+   "name": "week-before-saved-shop",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-eb9dfc4c4e2f.html",
+   "name": "week-photo-card-before-work-review",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-e957dd92b799.html",
+   "name": "week-photo-card-previous",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/week-photo-card/v1-613b20d10c17.html",
+   "name": "week-photo-card-archived",
+   "title": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "description": "Dinner photos with Swap one and Shop it. The complete plan remains available in chat.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/shopping-usuals/v1-2fedf4a03cb1.html",
+   "name": "shopping-usuals",
+   "title": "Choose extra packs from your saved supermarket products.",
+   "description": "Choose extra packs from your saved supermarket products.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-fb8c42093255.html",
+   "name": "work-trolley-progress",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-f89361efbadc.html",
+   "name": "trolley-before-confirmed-pack",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-0a2f4d8c0ee8.html",
+   "name": "trolley-before-work-draft",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-163e9fa2e147.html",
+   "name": "progress-before-mobile-fees",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-a0a7dadad996.html",
+   "name": "progress-before-undo",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-5537d3ed0591.html",
+   "name": "progress-before-inline-questions",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-ff550c93e733.html",
+   "name": "progress-before-plain-wording",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-ccc3aaafead6.html",
+   "name": "progress-before-found",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-177b08db36af.html",
+   "name": "progress-before-open-choices",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-c7e64a3329ec.html",
+   "name": "progress-before-saved-shop",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://widget/work-trolley-progress/v1-400fb0932a37.html",
+   "name": "work-trolley-progress-previous",
+   "title": "Items confirmed in this supermarket trolley and those still to choose.",
+   "description": "Items confirmed in this supermarket trolley and those still to choose.",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ]
+}

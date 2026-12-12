@@ -1,0 +1,483 @@
+{
+ "server": "Appy Smart Links",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "create_link",
+   "description": "Create a smart link. Only fallbackUrl is required; add targets for app stores, countryRules for per-country Android stores, a deeplinkUrl to open the installed app, a socialPreview for how the link looks when shared, and a slug for a readable URL. Returns the new link with its public url.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "custom slug of 5 to 64 lowercase letters, digits or hyphens; omit for a random one"
+     },
+     "fallbackUrl": {
+      "type": "string",
+      "description": "http(s) page for desktop visitors and anyone without a matching target"
+     },
+     "title": {
+      "type": "string",
+      "description": "name shown in the dashboard, up to 200 characters"
+     },
+     "deeplinkUrl": {
+      "type": "string",
+      "description": "in-app URL that opens the installed app, for example acme://product/42"
+     },
+     "targets": {
+      "type": "object",
+      "description": "store or app page URL per platform; allowed keys: iphone, ipad, android, huawei, samsung (Galaxy Store), xiaomi (GetApps), rustore (RuStore, used for Android visitors in Russia)",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "countryRules": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "country": {
+         "type": "string",
+         "description": "ISO 3166-1 alpha-2 country code of the visitor, for example RU; use GB for the United Kingdom"
+        },
+        "url": {
+         "type": "string",
+         "description": "http(s) store or page URL for Android visitors from that country"
+        }
+       },
+       "required": [
+        "country",
+        "url"
+       ],
+       "additionalProperties": false
+      },
+      "description": "up to 50 rules, one per country, that send Android visitors from that country to their own URL; huawei, samsung and xiaomi targets still win, and a rule for RU wins over the rustore target"
+     },
+     "parameterForwarding": {
+      "type": "boolean",
+      "description": "pass the query string of each click on to the destination (Business and Enterprise)"
+     },
+     "domain": {
+      "type": "string",
+      "description": "active custom domain of the account for this link, for example go.acme.com; omit to use the account default (Business and Enterprise)"
+     },
+     "socialPreview": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string",
+        "description": "headline of the preview card, up to 120 characters"
+       },
+       "description": {
+        "type": "string",
+        "description": "line under the headline, up to 300 characters"
+       },
+       "imageUrl": {
+        "type": "string",
+        "description": "https URL of the preview image, ideally 1200 x 630 pixels"
+       }
+      },
+      "description": "title, description and image that WhatsApp, iMessage, Slack, X, LinkedIn and other apps show when the link is shared; leave it out to show the destination's own preview",
+      "required": [
+       "title"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "fallbackUrl"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_link",
+   "description": "Delete a link. It stops redirecting immediately, so confirm with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "the link slug, the last part of the link URL"
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_account",
+   "description": "Plan of the account behind the API key, the features it includes (api, mcp, sdk), its link limit (null means unlimited) and how many links it has.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_account_stats",
+   "description": "Clicks across all of the account's links over a date range, with the same daily series and breakdowns as get_link_stats.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string",
+      "description": "first day, YYYY-MM-DD in UTC; default 29 days before end"
+     },
+     "end": {
+      "type": "string",
+      "description": "last day, YYYY-MM-DD in UTC; default today"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_link",
+   "description": "Read one link by slug: its public url, fallbackUrl, deeplinkUrl, per-platform targets, country rules and settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "the link slug, the last part of the link URL"
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_link_stats",
+   "description": "Clicks for one link over a date range: total and unique clicks, clicks per day, and breakdowns by country, operating system, device, browser, referrer and outcome (app store, app opened, fallback page).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "the link slug"
+     },
+     "start": {
+      "type": "string",
+      "description": "first day, YYYY-MM-DD in UTC; default 29 days before end"
+     },
+     "end": {
+      "type": "string",
+      "description": "last day, YYYY-MM-DD in UTC; default today"
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_link_timeseries",
+   "description": "Clicks per day for one link over a date range, without the breakdowns. Use it for trends and charts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "the link slug"
+     },
+     "start": {
+      "type": "string",
+      "description": "first day, YYYY-MM-DD in UTC; default 29 days before end"
+     },
+     "end": {
+      "type": "string",
+      "description": "last day, YYYY-MM-DD in UTC; default today"
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_report",
+   "description": "Run a multi-dimensional analytics report combining up to 4 dimensions (hour, day, week, month, link, app, platform, country, device_category, referrer, outcome, traffic_source, utm_source, utm_medium, utm_campaign, utm_content, utm_term, network, campaign, ad_group, ad, event_name) and any metrics (redirects, app_redirects, store_redirects, web_redirects, app_opens, app_redirect_rate; plus Enterprise install and event metrics), with dimension filters and optional previous-period comparison.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string",
+      "description": "first day, YYYY-MM-DD; default 29 days before end"
+     },
+     "end": {
+      "type": "string",
+      "description": "last day, YYYY-MM-DD; default today"
+     },
+     "timezone": {
+      "type": "string",
+      "description": "IANA time zone such as Europe/Istanbul or UTC; defaults to the account time zone"
+     },
+     "dimensions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "up to 4 dimensions: hour, day, week, month, link, app, platform, country, device_category, referrer, outcome, traffic_source, utm_source, utm_medium, utm_campaign, utm_content, utm_term, network, campaign, ad_group, ad, event_name"
+     },
+     "metrics": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "1 or more metrics: redirects, app_redirects, store_redirects, web_redirects, app_opens, app_redirect_rate, and on Enterprise installs, attributed_installs, organic_installs, verified_installs, events, revenue, conversion_rate, events_per_install, revenue_per_install"
+     },
+     "filters": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "dimension": {
+         "type": "string",
+         "description": "dimension to filter on"
+        },
+        "values": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "allowed values for the dimension"
+        }
+       },
+       "required": [
+        "dimension",
+        "values"
+       ],
+       "additionalProperties": false
+      },
+      "description": "optional dimension filters"
+     },
+     "compare": {
+      "type": "boolean",
+      "description": "when true, include previous period values of equal length"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "how many rows to return, 1 to 5000, default 500"
+     },
+     "currency": {
+      "type": "string",
+      "description": "three-letter ISO currency code for revenue metrics, such as USD or EUR"
+     }
+    },
+    "required": [
+     "metrics"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_top_links",
+   "description": "The account's links ranked by clicks over a date range, best first. Use it to answer which links or campaigns performed best.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string",
+      "description": "first day, YYYY-MM-DD in UTC; default 29 days before end"
+     },
+     "end": {
+      "type": "string",
+      "description": "last day, YYYY-MM-DD in UTC; default today"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "how many links to return, 1 to 100, default 10"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_domains",
+   "description": "The account's custom domains (for example go.acme.com) with their status (pending, verifying, active, error), the DNS record to add, which domain is the default for link URLs, and how many domains the plan allows (limits.used and limits.max). Business and Enterprise plans.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_links",
+   "description": "List the account's links, newest first, with their destinations and targets. Use search to find a link by slug or title.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "search": {
+      "type": "string",
+      "description": "only links whose slug or title contains this text"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "page size from 1 to 100, default 20"
+     },
+     "offset": {
+      "type": "integer",
+      "description": "number of links to skip when paging"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_link",
+   "description": "Change an existing link. Only the fields you send change; the slug itself cannot be changed. Returns the updated link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "slug of the link to change"
+     },
+     "fallbackUrl": {
+      "type": "string",
+      "description": "new fallback page"
+     },
+     "title": {
+      "type": "string",
+      "description": "new title; an empty string removes it"
+     },
+     "deeplinkUrl": {
+      "type": "string",
+      "description": "new in-app URL; an empty string removes it"
+     },
+     "targets": {
+      "type": "object",
+      "description": "targets to change per platform (iphone, ipad, android, huawei, samsung, xiaomi, rustore); an empty string removes that platform, platforms not listed stay as they are",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "countryRules": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "country": {
+         "type": "string",
+         "description": "ISO 3166-1 alpha-2 country code of the visitor, for example RU; use GB for the United Kingdom"
+        },
+        "url": {
+         "type": "string",
+         "description": "http(s) store or page URL for Android visitors from that country"
+        }
+       },
+       "required": [
+        "country",
+        "url"
+       ],
+       "additionalProperties": false
+      },
+      "description": "the complete new list of country rules; it replaces the current list, an empty list removes every rule, leave it out to keep the rules as they are"
+     },
+     "parameterForwarding": {
+      "type": "boolean",
+      "description": "turn parameter forwarding on or off"
+     },
+     "domain": {
+      "type": "string",
+      "description": "active custom domain for this link; an empty string returns to the account default"
+     },
+     "socialPreview": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string",
+        "description": "headline of the preview card, up to 120 characters"
+       },
+       "description": {
+        "type": "string",
+        "description": "line under the headline, up to 300 characters"
+       },
+       "imageUrl": {
+        "type": "string",
+        "description": "https URL of the preview image, ideally 1200 x 630 pixels"
+       }
+      },
+      "description": "the complete new social preview; it replaces the current one, an empty title removes the preview, leave it out to keep it; send the current imageUrl back to keep an image uploaded in the dashboard",
+      "required": [
+       "title"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

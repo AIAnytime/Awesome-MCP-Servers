@@ -1,0 +1,667 @@
+{
+ "server": "Internet Archive MCP (Unofficial)",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "wayback_available",
+   "description": "Find the closest available snapshot to a date, or the latest available snapshot. Check actual returned date.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_available_batch",
+   "description": "Check up to five URLs sequentially; returns per-URL results or errors without failing the whole batch.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "urls": {
+      "minItems": 1,
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 4096,
+       "description": "Absolute public http(s) URL, including scheme."
+      }
+     },
+     "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     }
+    },
+    "required": [
+     "urls"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_calendar",
+   "description": "Get calendar capture buckets for a year (YYYY) or a day (YYYYMMDD). Website-internal endpoint; returned buckets are upstream data.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^(\\d{4}|\\d{8})$"
+     }
+    },
+    "required": [
+     "url",
+     "date"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_capabilities",
+   "description": "Describe supported tools, authentication, limits and upstream caveats. Start here if unsure.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_changes",
+   "description": "Find content-change candidates in a year using adjacent CDX content digests. This is an index-level change list, not visual similarity or a textual diff. Continue with nextResumeKey.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "year": {
+      "type": "integer",
+      "minimum": 1996,
+      "maximum": 2100
+     },
+     "limit": {
+      "default": 25,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "resumeKey": {
+      "type": "string",
+      "maxLength": 4096
+     }
+    },
+    "required": [
+     "url",
+     "year"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_compare_captures",
+   "description": "Compare extracted text from two archived dates. Returns added/removed passages, source URLs, actual dates and truncation information.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "before": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "after": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "maxChars": {
+      "default": 12000,
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 20000
+     }
+    },
+    "required": [
+     "url",
+     "before",
+     "after"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_links",
+   "description": "Build browser links to Wayback replay, calendar, URL inventory, visual comparison, and Save Page Now. This does not fetch or save anything.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "compareTo": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_list_urls",
+   "description": "Discover archived URLs beneath a path or domain. Returns representative captures, deduplicated by URL key. Continue with nextResumeKey.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "scope": {
+      "default": "prefix",
+      "type": "string",
+      "enum": [
+       "prefix",
+       "host",
+       "domain"
+      ]
+     },
+     "from": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "to": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "limit": {
+      "default": 25,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "resumeKey": {
+      "type": "string",
+      "maxLength": 4096
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_memento_timemap",
+   "description": "Get a bounded, paginated Memento-style list of capture URIs and UTC datetimes, using the CDX index.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "from": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "to": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "limit": {
+      "default": 25,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "resumeKey": {
+      "type": "string",
+      "maxLength": 4096
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_read_capture",
+   "description": "Retrieve an archived page as readable text, raw HTML, or extracted links. Returns actual capture timestamp and citation URL. Binary files return download links.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "format": {
+      "default": "text",
+      "type": "string",
+      "enum": [
+       "text",
+       "html",
+       "links"
+      ]
+     },
+     "maxChars": {
+      "default": 20000,
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 50000
+     }
+    },
+    "required": [
+     "url",
+     "timestamp"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_save_outlinks_status",
+   "description": "Get statuses for outlink capture jobs spawned by a Save Page Now job.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,160}$"
+     }
+    },
+    "required": [
+     "jobId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_save_page",
+   "description": "Submit a PUBLIC page to Save Page Now. This publishes an archive and may capture linked resources. Only use when the user requests archiving. Returns an asynchronous job; poll status. Authentication may be required. No automatic retries.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "capture_all": {
+      "type": "boolean"
+     },
+     "capture_outlinks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "capture_screenshot": {
+      "type": "boolean"
+     },
+     "delay_wb_availability": {
+      "type": "boolean"
+     },
+     "force_get": {
+      "type": "boolean"
+     },
+     "skip_first_archive": {
+      "type": "boolean"
+     },
+     "if_not_archived_within": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^[\\d\\s,dhms]+$"
+     },
+     "outlinks_availability": {
+      "type": "boolean"
+     },
+     "js_behavior_timeout": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+     },
+     "use_user_agent": {
+      "type": "string",
+      "maxLength": 250,
+      "pattern": "^[^\\r\\n]+$"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_save_service_status",
+   "description": "Check Save Page Now service status, or quota/active sessions for the configured Internet Archive account.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "scope": {
+      "default": "system",
+      "type": "string",
+      "enum": [
+       "system",
+       "user"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_save_status",
+   "description": "Poll a Save Page Now job. Success is an upstream claim; use verify_capture before claiming it is indexed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,160}$"
+     }
+    },
+    "required": [
+     "jobId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_search_captures",
+   "description": "Search CDX capture metadata by exact URL, path prefix, host or domain; filter dates/status/MIME and paginate with nextResumeKey. Not full-text search.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "matchType": {
+      "default": "exact",
+      "type": "string",
+      "enum": [
+       "exact",
+       "prefix",
+       "host",
+       "domain"
+      ]
+     },
+     "from": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "to": {
+      "type": "string",
+      "pattern": "^\\d{4,14}$",
+      "description": "Wayback UTC timestamp or prefix: YYYY, YYYYMMDD, or YYYYMMDDhhmmss."
+     },
+     "limit": {
+      "default": 25,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "filters": {
+      "description": "CDX filters such as statuscode:200, mimetype:text/html, !statuscode:404.",
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 200
+      }
+     },
+     "collapse": {
+      "description": "Adjacent deduplication: digest, urlkey, timestamp:8 (daily).",
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^(urlkey|digest|timestamp)(:\\d{1,2})?$"
+      }
+     },
+     "resumeKey": {
+      "type": "string",
+      "maxLength": 4096
+     },
+     "latest": {
+      "default": false,
+      "type": "boolean"
+     },
+     "resolveRevisits": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_timeline",
+   "description": "Get Wayback yearly capture counts (sparkline). Website-internal endpoint; availability may vary.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "year": {
+      "type": "integer",
+      "minimum": 1996,
+      "maximum": 2100
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wayback_verify_capture",
+   "description": "Verify that a specific 14-digit capture timestamp appears in CDX. Missing entries may be indexing delays, not proof of failure.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 4096,
+      "description": "Absolute public http(s) URL, including scheme."
+     },
+     "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{14}$"
+     }
+    },
+    "required": [
+     "url",
+     "timestamp"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "wayback://guide",
+   "name": "wayback-guide",
+   "mimeType": "text/plain",
+   "description": "Workflow guidance and limitations"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "research_url_history",
+   "description": "Investigate a URL through its archived history"
+  }
+ ]
+}

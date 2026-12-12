@@ -1,0 +1,522 @@
+{
+ "server": "agentsvc.io",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "audio_transcribe",
+   "title": "Speech to Text (Whisper Transcription)",
+   "description": "Audio transcription and speech to text: transcribe a voice note, meeting, podcast or call recording into text with timestamps, in about 100 languages with automatic language detection. Runs OpenAI Whisper (small by default, base for speed) on agentsvc.io itself, the audio is deleted after the call. Send audio_url or audio_base64 (mp3, mp4, m4a, wav, ogg, webm, flac), up to 10 minutes and 24 MB per call. Returns text, detected language, duration and segments with start and end seconds. Also available OpenAI-compatible at POST /v1/audio/transcriptions (multipart file, model whisper-1). Price: $0.015 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"audio_url\":\"https://agentsvc.io/samples/speech-en.mp3\"}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audio_url": {
+      "type": "string",
+      "description": "Public URL of the audio file"
+     },
+     "audio_base64": {
+      "type": "string",
+      "description": "Audio file as base64; or use audio_url"
+     },
+     "language": {
+      "type": "string",
+      "description": "ISO 639-1 code like en or de, default auto-detect"
+     },
+     "model": {
+      "type": "string",
+      "enum": [
+       "small",
+       "base"
+      ],
+      "default": "small",
+      "description": "small is more accurate, base about twice as fast"
+     },
+     "timestamps": {
+      "type": "boolean",
+      "default": true,
+      "description": "Include segments with start and end seconds"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "call_service",
+   "title": "Call any service",
+   "description": "Run any agentsvc.io service by name with its input, e.g. {\"service\": \"pdf-extract\", \"input\": {\"url\": \"https://...\"}}. Use find_service first to get the name and input schema. Costs $0.002 to $0.6 USDC depending on the service (shown by find_service), paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum); x402 MCP clients such as @x402/mcp pay automatically. The example input of each service is a free sample.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "service",
+     "input"
+    ],
+    "properties": {
+     "service": {
+      "type": "string",
+      "description": "Service name from find_service, e.g. \"web-scrape\""
+     },
+     "input": {
+      "type": "object",
+      "description": "Input for that service, see its input_schema"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "email_verify",
+   "title": "Email Deliverability Verification (SMTP)",
+   "description": "Email verification: checks whether an email address really exists by asking its mail server (SMTP RCPT TO probe; no email is sent), on top of syntax, MX, disposable and role checks. Returns status deliverable, undeliverable (mailbox does not exist), catch_all (domain accepts any address), risky (disposable or mailbox full) or unknown (greylisting, server refused the check), plus the raw SMTP reply. Use it before sending outreach, to clean lead lists or to block fake sign-ups. Results are cached 6 hours. Params: email (required). Price: $0.005 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"email\":\"support@microsoft.com\"}.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "email"
+    ],
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Email address to verify"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_service",
+   "title": "Find a service",
+   "description": "Free. Search all 134 agentsvc.io services by task (e.g. \"transcribe audio\", \"company register\", \"token rug pull\", \"pdf to text\"). Returns the best matches with price, input schema and a free example input. Then run one with call_service.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What you need, in a few words"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 5
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ip_lookup",
+   "title": "IP Geolocation",
+   "description": "IP lookup and geolocation: resolve any public IPv4 or IPv6 address to location and network data from a local database (no third-party call, answers in milliseconds): country, country_code, region, city, lat/lon, IANA timezone, continent, is_eu, ASN with organization (isp, org, asn). Use for fraud and bot checks, geo-routing, analytics, or tagging traffic. Invalid, private and reserved addresses are rejected for free. Params: ip (defaults to the caller's IP). IP Geolocation by DB-IP (https://db-ip.com), CC BY 4.0. Price: $0.002 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"ip\":\"8.8.8.8\"}.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "ip"
+    ],
+    "properties": {
+     "ip": {
+      "type": "string",
+      "description": "IPv4 or IPv6 address to look up (e.g. '8.8.8.8' or '2001:4860:4860::8888')"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "news_search",
+   "title": "News Search",
+   "description": "News search: latest news articles and headlines by keyword with title, url, source and published_at from our own index of about 100,000 English web articles a day (built from the GDELT Project, thousands of outlets, last 14 days, updated every 15 minutes) plus Hacker News. Up to 100 articles per call. For monitoring, pass since (time of your last call) to get only new articles, and sort=date. Filter by category (business, tech, health, science, politics), domains or exclude_domains, and tone (positive, negative, neutral). For several topics in one payment use news-search-batch, for crypto news crypto-news, for full article text pass the URLs to web-read-batch. Params: query (required), limit (max 100), days (1 to 14), since, sort, category, domains, exclude_domains, tone. Price: $0.005 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"query\":\"AI agents\",\"limit\":5}.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search query (e.g. 'artificial intelligence', 'climate change 2026', 'Apple earnings')"
+     },
+     "limit": {
+      "type": "integer",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Number of articles to return (default: 10, max: 100)"
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 14,
+      "default": 7,
+      "description": "How many days back to search (1 to 14)"
+     },
+     "since": {
+      "type": "string",
+      "description": "Only articles published after this time (ISO 8601 or Unix seconds). Pass the time of your last call to get only new articles."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "relevance",
+       "date"
+      ],
+      "default": "relevance",
+      "description": "'date' returns the newest first"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "general",
+       "tech",
+       "business",
+       "science",
+       "health",
+       "politics"
+      ],
+      "default": "general",
+      "description": "Topic filter. 'tech' puts Hacker News first; the others narrow the GDELT search to that topic."
+     },
+     "domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "description": "Only these publishers, e.g. [\"thehindu.com\", \"prnewswire.com\"] (subdomains included)"
+     },
+     "exclude_domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "description": "Leave out these publishers"
+     },
+     "tone": {
+      "type": "string",
+      "enum": [
+       "any",
+       "positive",
+       "negative",
+       "neutral"
+      ],
+      "default": "any",
+      "description": "Filter by GDELT article tone (Hacker News items have no tone and are left out when set)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "satellite_image",
+   "title": "Satellite Image (NASA)",
+   "description": "Daily true-color satellite image of any area from NASA GIBS (MODIS Terra/Aqua or VIIRS, about 250 m per pixel, coastlines overlaid) as base64 JPEG. Useful to see clouds, smoke, snow, floods or fires on a given day. Params: place (\"Zurich, Switzerland\") or bbox [min_lat, min_lon, max_lat, max_lon] or lat + lon + radius_km (5 to 500, default 50), date (YYYY-MM-DD, default yesterday), layer (modis_terra default, modis_aqua, viirs_snpp, viirs_noaa20), width (64 to 1024, default 512), height (default from aspect). Price: $0.013 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"lat\":47.37,\"lon\":8.54,\"radius_km\":60,\"width\":512}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "place": {
+      "type": "string",
+      "description": "Place name instead of coordinates, e.g. \"Zurich, Switzerland\" (GeoNames, cities and towns)"
+     },
+     "bbox": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "radius_km": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 500,
+      "default": 50
+     },
+     "date": {
+      "type": "string"
+     },
+     "layer": {
+      "type": "string",
+      "enum": [
+       "modis_terra",
+       "modis_aqua",
+       "viirs_snpp",
+       "viirs_noaa20"
+      ],
+      "default": "modis_terra"
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 1024,
+      "default": 512
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 64,
+      "maximum": 1024
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "sec_filings",
+   "title": "SEC Filings (EDGAR)",
+   "description": "US public company data from SEC EDGAR: company profile, recent filings (10-K, 10-Q, 8-K, Form 4 insider trades, S-1 ...) with direct document links, and optionally the latest annual financials (revenue, net income, assets, liabilities, equity, operating cash flow, diluted EPS). Params: ticker or cik (one required), forms (filter, e.g. ['10-K','8-K']), limit (1 to 50, default 10), include_financials (default false). Price: $0.0025 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"ticker\":\"AAPL\",\"forms\":[\"10-K\",\"10-Q\"],\"limit\":5,\"include_financials\":true}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "description": "US ticker, e.g. AAPL"
+     },
+     "cik": {
+      "type": "string",
+      "description": "SEC CIK number"
+     },
+     "forms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Form types to include"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10
+     },
+     "include_financials": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "token_verdict",
+   "title": "Token Verdict (grade A to F)",
+   "description": "Instant buy-or-avoid verdict for a token, with a shareable result page and preview card (share_url): send a contract address (Base, Ethereum, BSC, Arbitrum, Polygon, Avalanche, Optimism) or a Solana mint, get a grade A to F, a label (SAFE, CAUTION, RISKY, DANGER), a 0 to 100 score and a one-line reason, built from real checks: honeypot sell simulation, buy and sell tax, mint, freeze and owner powers, owner powers in the contract code, DEX liquidity and token age, all computed by us on the blockchain. Young or illiquid tokens can never grade above C. Also returns key facts and a share_text. Params: token (address; tokenAddress also accepted), chain (default base; solana auto-detected). Price: $0.009 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"token\":\"0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed\",\"chain\":\"base\"}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string",
+      "description": "Token contract address (0x...) or Solana mint address. Alias: tokenAddress"
+     },
+     "chain": {
+      "type": "string",
+      "enum": [
+       "base",
+       "ethereum",
+       "bsc",
+       "arbitrum",
+       "polygon",
+       "avalanche",
+       "optimism",
+       "solana"
+      ],
+      "default": "base"
+     },
+     "tokenAddress": {
+      "type": "string",
+      "description": "Alias of token"
+     }
+    },
+    "anyOf": [
+     {
+      "required": [
+       "token"
+      ]
+     },
+     {
+      "required": [
+       "tokenAddress"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "translate",
+   "title": "Text Translation",
+   "description": "Translate text between 21 languages: en, de, fr, es, it, pt, nl, pl, sv, cs, el, ru, uk, tr, ar, hi, id, vi, zh, ja, ko. Runs on our own server (Argos Translate), so the text is not sent to a third party. Max 1000 characters per call. source_lang defaults to auto-detect; confidence is the detection confidence. Pairs without a direct model are translated via English. Price: $0.015 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"text\":\"Hello, how are you?\",\"target_lang\":\"de\"}.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "text",
+     "target_lang"
+    ],
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Text to translate (max 1000 characters per call; longer text is truncated)"
+     },
+     "target_lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "de",
+       "fr",
+       "es",
+       "it",
+       "pt",
+       "nl",
+       "pl",
+       "sv",
+       "cs",
+       "el",
+       "ru",
+       "uk",
+       "tr",
+       "ar",
+       "hi",
+       "id",
+       "vi",
+       "zh",
+       "ja",
+       "ko"
+      ],
+      "description": "Target language, ISO 639-1 code (e.g. 'de', 'fr', 'ja')"
+     },
+     "source_lang": {
+      "type": "string",
+      "default": "auto",
+      "description": "Source language code. Default: 'auto' (auto-detect). Use ISO 639-1 codes."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "web_scrape",
+   "title": "Web Scrape (URL to Markdown)",
+   "description": "Web page to markdown: read any web page (URL) as clean, LLM-ready Markdown, the web scraper for agents. Default tool for reading ONE web page whose URL you have: returns clean Markdown (title, meta description, main content with headings, lists and links); Markdown and plain-text files such as llms.txt or README.md come back unchanged, PDFs as extracted text, JSON APIs pretty-printed. The fastest and cheapest way to give an LLM the content of a page. If a JavaScript app comes back nearly empty, set render:true (real browser, slower, plain text) or use webpage-reader. For 2 to 5 URLs use web-read-batch, for 6 to 20 web-scrape-batch (one payment), for a whole site site-crawl, and if you have a question but no URL search-read. Params: url (required), max_chars (default 8000, max 60000), include_links, render. Price: $0.002 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"url\":\"https://example.com\",\"max_chars\":8000}.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Public http(s) URL to scrape"
+     },
+     "max_chars": {
+      "type": "integer",
+      "default": 8000,
+      "maximum": 60000,
+      "description": "Truncate Markdown after this many characters"
+     },
+     "include_links": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also return up to 100 absolute links found on the page"
+     },
+     "render": {
+      "type": "boolean",
+      "default": false,
+      "description": "Render with a headless browser (for JavaScript-heavy pages). Returns plain text instead of Markdown."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "web_scrape_batch",
+   "title": "Web Scrape Batch (up to 20 URLs to Markdown)",
+   "description": "Bulk web scraper: read up to 20 web pages in ONE paid call, each as clean, LLM-ready Markdown with title and meta description. One payment instead of 20, pages fetched in parallel, duplicate URLs read once. Use when your agent works through a list of URLs (search results, product pages, a sitemap, a link list). A failed page is reported with its error while the others still return; charged only if at least one page was read. For a single URL use web-scrape, to find the URLs of one site first use site-map. Params: urls (1 to 20, required), max_chars per page (500 to 30000, default 8000), include_links. Price: $0.03 USDC per call, paid inside this MCP call via x402 (USDC on Base, Solana, Polygon or Arbitrum). x402 MCP clients such as @x402/mcp pay automatically. Free sample: call with the example input {\"urls\":[\"https://example.com/\",\"https://agentsvc.io/\",\"https://agentsvc.io/docs\"],\"max_chars\":3000}.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "urls"
+    ],
+    "properties": {
+     "urls": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri"
+      },
+      "minItems": 1,
+      "maxItems": 20,
+      "description": "1 to 20 public http(s) URLs"
+     },
+     "max_chars": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 30000,
+      "default": 8000,
+      "description": "Maximum Markdown characters per page"
+     },
+     "include_links": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also return up to 100 absolute links per page"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

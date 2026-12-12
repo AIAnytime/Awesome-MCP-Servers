@@ -1,0 +1,112 @@
+{
+ "server": "Shortlist SaaS",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "get_listing",
+   "title": "Get listing",
+   "description": "One live listing of the directory, by the id that search_listings or shortlist returned. pageUrl is the page of the product on Shortlist SaaS, to give the person as a link. vendorPrice is the price that the vendor states, not a price of Shortlist SaaS: fromUsdPerMonth is the lowest monthly price of a paid plan in US dollars, and status not_listed means that the vendor gave no price. vendorOffer contains a vendor-provided discount with text, code, and endsOn (the final valid UTC date), or null when no active offer exists. The offer is not provided or verified by Shortlist SaaS and does not affect search ranking or order.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_categories",
+   "title": "List categories",
+   "description": "The active categories of the directory, with the slug that the other tools accept.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_listings",
+   "title": "Search listings",
+   "description": "The live listings in the categories, plus the listings whose text contains the words of the need. Each listing has the TypeSafe score, with its matchLabel and its reasons, when a score is already cached for this need, and it scores no listing. Without categories, the tool finds the category of the need first (one AI call). When the need fits more than one category, it returns `choices`: call again with one or two of them. Pass the returned `categories` to shortlist, so that it does not find the category again. Each listing has vendorPrice: the price that the vendor states, not a price of Shortlist SaaS. vendorOffer contains a vendor-provided discount with text, code, and endsOn (the final valid UTC date), or null when no active offer exists. The offer is not provided or verified by Shortlist SaaS and does not affect search ranking or order.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "need": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 300,
+      "description": "What the person needs from a SaaS product, in plain words. For example: track the visits to my website."
+     },
+     "categories": {
+      "description": "One or two category slugs from list_categories. Leave it out to let the tool find the category of the need.",
+      "maxItems": 2,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40,
+       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      }
+     }
+    },
+    "required": [
+     "need"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "shortlist",
+   "title": "Shortlist",
+   "description": "The SaaS products that fit the need, best first, scored by TypeSafe (fitPct 0 to 100). Each call scores at most 8 new listings. results holds only the products with fitPct 25 or more, the same line as the Less relevant list on the website. belowThreshold counts the scored products under that line, which are not shown. remaining counts the listings that the next call can score: when it is more than 0, call again with the same need and categories to score the next ones. failed counts the listings that TypeSafe could not score. A listing is skipped for 3 minutes after its first failure and for 30 minutes after a second one, so a series of calls always ends. Without categories, the tool finds the category of the need first. When the need fits more than one category, the status is choose and choices holds the categories: call again with one or two of them. The same answer already holds results: the scored products whose text contains the words of the need, in no category, as on the website. matchLabel is the label that the website shows: Strong match from 75, Good match from 50, Partial match from 25, or Not enough information when TypeSafe is not sure of the score. reasons are the short lines of Why it fits, each with kind pass, gap or unverified and a text. They come from the scoring answers and never from the text of the vendor. A score from before the reasons existed has an empty list. Each result has vendorPrice: the price that the vendor states, not a price of Shortlist SaaS. vendorOffer contains a vendor-provided discount with text, code, and endsOn (the final valid UTC date), or null when no active offer exists. The offer is not provided or verified by Shortlist SaaS and does not affect search ranking or order.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "need": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 300,
+      "description": "What the person needs from a SaaS product, in plain words. For example: track the visits to my website."
+     },
+     "categories": {
+      "description": "One or two category slugs from list_categories. Leave it out to let the tool find the category of the need.",
+      "maxItems": 2,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40,
+       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      }
+     }
+    },
+    "required": [
+     "need"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

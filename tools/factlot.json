@@ -1,0 +1,5185 @@
+{
+ "server": "FactLot",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "audit_expense_portfolio",
+   "title": "Audit many expense statements at once",
+   "description": "Audit many landlord operating-expense (CAM) statements at once, for a tenant with many locations or for a lease audit firm or tenant-rep broker acting for one. Takes up to 50 audits, each the input audit_expense_state…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audits": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Up to 50 audits, one per location (or per location and year), each the input audit_expense_statem…"
+     },
+     "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Today's date, YYYY-MM-DD, for every location. The tool reads no clock: every deadline's days rema…"
+     },
+     "yoy_threshold": {
+      "default": 0.1,
+      "description": "A line that rose by more than this fraction over the prior year is listed as a question to ask (d…",
+      "type": "number",
+      "maximum": 10,
+      "minimum": 0
+     },
+     "include_results": {
+      "default": false,
+      "description": "True: each location also carries its whole audit_expense_statement result (every finding with its…",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "audits",
+     "as_of"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "audit_expense_statement",
+   "title": "Audit a landlord's expense statement against the lease",
+   "description": "Audit a landlord's operating-expense (CAM) statement for a tenant, from verified facts only. Give the lease's facts (doc_abstract_lease or doc_verify_facts: pro-rata share, cap, base year or stop, admin fee, gross-up,…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease_facts": {
+      "minItems": 1,
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {}
+      },
+      "description": "The lease's verified facts (doc_abstract_lease's facts, or doc_verify_facts' verified[].fact), ea…"
+     },
+     "statement_facts": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {}
+      },
+      "description": "The landlord's statement as verified facts, each with its quote and page. Read by predicate: stat…"
+     },
+     "prior_statement_facts": {
+      "description": "Optional: the prior year's statement.line and statement.period facts, for the year-over-year ques…",
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {}
+      }
+     },
+     "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Today's date, YYYY-MM-DD. The tool reads no clock: deadlines are counted from this date."
+     },
+     "yoy_threshold": {
+      "default": 0.1,
+      "description": "A line that rose by more than this fraction over the prior year is listed as a question to ask (d…",
+      "type": "number",
+      "maximum": 10,
+      "minimum": 0
+     }
+    },
+    "required": [
+     "lease_facts",
+     "statement_facts",
+     "as_of"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_amortization_schedule",
+   "title": "Loan amortization schedule",
+   "description": "Period-by-period schedule of a fixed-rate loan, monthly or quarterly: an optional interest-only period, then level payments on an amortization term that can run past maturity (balloon), with 30/360, actual/360, or act…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "principal": {
+      "type": "number",
+      "description": "Loan amount funded, USD. Must be greater than 0.",
+      "minimum": 0
+     },
+     "rate_annual": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Fixed nominal annual interest rate as a decimal, e.g. 0.065 for 6.5%. Must be less than 1.",
+      "maximum": 1
+     },
+     "payment_frequency": {
+      "default": "monthly",
+      "description": "Payment period: monthly (12 a year) or quarterly (4 a year). Term, amortization, and interest-onl…",
+      "type": "string",
+      "enum": [
+       "monthly",
+       "quarterly"
+      ]
+     },
+     "term_months": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "description": "Months from funding to maturity, when any remaining balance (the balloon) is repaid."
+     },
+     "amortization_months": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600,
+      "description": "Amortization period in months that sets the level payment after any interest-only period, e.g. 36…"
+     },
+     "interest_only_months": {
+      "default": 0,
+      "description": "Months of interest-only payments at the start of the loan; amortization over amortization_months…",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     },
+     "day_count": {
+      "default": "30/360",
+      "description": "Interest day count: \"30/360\" (each period is 30 days a month: interest = balance × rate ÷ periods…",
+      "type": "string",
+      "enum": [
+       "30/360",
+       "actual/360",
+       "actual/365"
+      ]
+     },
+     "start_date": {
+      "description": "Funding date, YYYY-MM-DD. Payment k falls k periods later on the same day of the month (clamped t…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     }
+    },
+    "required": [
+     "principal",
+     "rate_annual",
+     "term_months",
+     "amortization_months"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_cam_reconciliation",
+   "title": "CAM / operating expense reconciliation",
+   "description": "Reconcile a tenant's annual CAM charge: exclusions, occupancy gross-up of variable expenses, pro rata share, controllable-expense caps (compounding_from_base, simple_from_base, year_over_year), an admin fee (before or…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2200,
+      "description": "Calendar or lease year being reconciled."
+     },
+     "pro_rata_share": {
+      "type": "number",
+      "maximum": 1,
+      "description": "Tenant's pro rata share, 0 < share ≤ 1 (e.g. 12,000 / 150,000 = 0.08). Must be greater than 0.",
+      "minimum": 0
+     },
+     "expenses": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Building operating expense lines for the year."
+     },
+     "gross_up": {
+      "description": "Gross up variable expenses to the target occupancy when actual occupancy is lower. Omit if the le…",
+      "type": "object",
+      "properties": {
+       "actual_occupancy": {
+        "type": "number",
+        "maximum": 1,
+        "description": "Average occupancy for the year, e.g. 0.82. Must be greater than 0.",
+        "minimum": 0
+       },
+       "target_occupancy": {
+        "default": 0.95,
+        "description": "Gross-up occupancy stated in the lease (commonly 0.95 or 1.0). Must be greater than 0.",
+        "type": "number",
+        "maximum": 1,
+        "minimum": 0
+       }
+      },
+      "required": [
+       "actual_occupancy"
+      ]
+     },
+     "structure": {
+      "default": {
+       "type": "net"
+      },
+      "description": "Expense structure from the lease. Default: net.",
+      "oneOf": [
+       {
+        "type": "object",
+        "description": "Tenant pays its full share of recoverable expenses (NNN / net)."
+       },
+       {
+        "type": "object",
+        "description": "Tenant pays its share of the excess over base-year expenses."
+       },
+       {
+        "type": "object",
+        "description": "Tenant pays its share of the excess over a fixed expense stop."
+       }
+      ]
+     },
+     "cap": {
+      "description": "Cap on the tenant's share of controllable expenses. Omit if the lease has no cap.",
+      "type": "object",
+      "properties": {
+       "method": {
+        "type": "string",
+        "enum": [
+         "compounding_from_base",
+         "simple_from_base",
+         "year_over_year"
+        ],
+        "description": "compounding_from_base: reference × (1+rate)^years (often called cumulative, compounding). simple_…"
+       },
+       "rate": {
+        "type": "number",
+        "description": "Annual cap as a decimal, e.g. 0.05. Must be greater than -1. Must be less than 10.",
+        "minimum": -1,
+        "maximum": 10
+       },
+       "reference_amount": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Tenant's share of controllable expenses in the reference year: the base year for *_from_base, or…"
+       },
+       "years_elapsed": {
+        "description": "Years since the base year (required for `*_from_base`).",
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "method",
+       "rate",
+       "reference_amount"
+      ]
+     },
+     "admin_fee": {
+      "description": "Administrative fee the lease adds to the tenant's share. Omit if the lease has none.",
+      "type": "object",
+      "properties": {
+       "rate": {
+        "type": "number",
+        "description": "Administrative or management fee as a decimal of the fee base, e.g. 0.15 for 15%. The base is the…",
+        "minimum": -1,
+        "maximum": 10
+       },
+       "applied": {
+        "default": "after_cap",
+        "description": "Fee on controllable lines computed on the tenant's share before the cap (before_cap) or on the ca…",
+        "type": "string",
+        "enum": [
+         "before_cap",
+         "after_cap"
+        ]
+       },
+       "capped": {
+        "default": false,
+        "description": "True when the fee on controllable lines counts toward the controllable cap (controllable share pl…",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "rate"
+      ]
+     },
+     "occupancy": {
+      "description": "Partial-year occupancy: the tenant's share, cap limit, and base-year or stop deduction are prorat…",
+      "type": "object",
+      "properties": {
+       "move_in_date": {
+        "description": "Date the tenant's share starts within the reconciliation period, YYYY-MM-DD (inclusive). Defaults…",
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+       },
+       "move_out_date": {
+        "description": "Last day of the tenant's share within the period, YYYY-MM-DD (inclusive). Defaults to period_end_…",
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+       },
+       "period_start_date": {
+        "description": "First day of the reconciliation period, YYYY-MM-DD. Defaults to January 1 of year; set it for a l…",
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+       },
+       "period_end_date": {
+        "description": "Last day of the reconciliation period, YYYY-MM-DD (at most 366 days after the start). Defaults to…",
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+       }
+      }
+     },
+     "estimates_paid": {
+      "default": 0,
+      "description": "Estimated CAM payments the tenant made during the year, USD (total for the year, not monthly).",
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "year",
+     "pro_rata_share",
+     "expenses"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_cam_reconciliation_batch",
+   "title": "CAM reconciliation for every tenant (batch)",
+   "description": "Reconcile CAM for a whole building in one call: the expense pool and gross-up once, then up to 500 tenants each with share, base year or expense stop, cap, admin fee, occupancy, estimates paid, and lease-specific excl…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2200,
+      "description": "Calendar or lease year being reconciled."
+     },
+     "expenses": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The building's operating expense pool for the year, entered once for every tenant: category, amou…"
+     },
+     "gross_up": {
+      "description": "Gross up variable expenses to the target occupancy when actual occupancy is lower. Omit if the le…",
+      "type": "object",
+      "properties": {
+       "actual_occupancy": {
+        "type": "number",
+        "maximum": 1,
+        "description": "Average occupancy for the year, e.g. 0.82. Must be greater than 0.",
+        "minimum": 0
+       },
+       "target_occupancy": {
+        "default": 0.95,
+        "description": "Gross-up occupancy stated in the lease (commonly 0.95 or 1.0). Must be greater than 0.",
+        "type": "number",
+        "maximum": 1,
+        "minimum": 0
+       }
+      },
+      "required": [
+       "actual_occupancy"
+      ]
+     },
+     "tenants": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Every tenant to reconcile (up to 500): each one's share, structure (base year or stop), cap, admi…"
+     }
+    },
+    "required": [
+     "year",
+     "expenses",
+     "tenants"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_capex_recovery",
+   "title": "Capital expenditure recovery",
+   "description": "Recoverable capital expenditure under a lease clause: amortize a capital cost over its useful life or the lease-specified period, straight-line (declining interest) or level payment, with interest on the unamortized b…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cost": {
+      "type": "number",
+      "description": "Capital cost of the improvement to recover, USD (building level). Must be greater than 0.",
+      "minimum": 0
+     },
+     "amortization_years": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Years over which the cost is recovered: the useful life, or the amortization period the lease spe…"
+     },
+     "period_basis": {
+      "default": "useful_life",
+      "description": "Where amortization_years comes from: useful_life (e.g. under GAAP or tax guidance) or lease_speci…",
+      "type": "string",
+      "enum": [
+       "useful_life",
+       "lease_specified"
+      ]
+     },
+     "method": {
+      "default": "straight_line",
+      "description": "straight_line: equal principal (cost ÷ years) plus interest on the declining unamortized balance,…",
+      "type": "string",
+      "enum": [
+       "straight_line",
+       "level_payment"
+      ]
+     },
+     "interest_rate_annual": {
+      "default": 0,
+      "description": "Annual interest on the unamortized balance as a decimal, e.g. 0.08; 0 (default) for none. Charged…",
+      "type": "number",
+      "minimum": -1,
+      "maximum": 10
+     },
+     "first_year": {
+      "description": "Calendar or lease year of the first recovery year, e.g. 2026; labels the schedule rows. Omit to n…",
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2200
+     },
+     "cost_savings_cap": {
+      "description": "Cost-savings limit: recovery in each year may not exceed the operating-cost savings the improveme…",
+      "type": "object",
+      "properties": {
+       "annual_savings": {
+        "description": "Demonstrated operating-cost savings per year, USD, the same every year. Give this or savings_by_y…",
+        "type": "number",
+        "minimum": 0
+       },
+       "savings_by_year": {
+        "type": "array",
+        "description": "Demonstrated savings for each recovery year, USD, one per year of amortization_years. G…",
+        "items": {
+         "type": "number"
+        }
+       },
+       "carry_forward": {
+        "default": false,
+        "description": "True if amortization disallowed by the cap in one year may be recovered in a later year of the pe…",
+        "type": "boolean"
+       }
+      }
+     },
+     "tenants": {
+      "description": "Tenants to allocate the annual recoverable amount to by pro rata share. Shares may sum to less th…",
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "clauses": {
+      "description": "Lease clause behind each assumption, free text, echoed in the result's assumptions so a reviewer…",
+      "type": "object",
+      "properties": {
+       "cost": {
+        "description": "Free-text lease reference for this assumption, e.g. \"Lease §6.2(b)\" or \"First Amendment ¶4\". Echo…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       "amortization_period": {
+        "description": "Free-text lease reference for this assumption, e.g. \"Lease §6.2(b)\" or \"First Amendment ¶4\". Echo…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       "interest": {
+        "description": "Free-text lease reference for this assumption, e.g. \"Lease §6.2(b)\" or \"First Amendment ¶4\". Echo…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       "method": {
+        "description": "Free-text lease reference for this assumption, e.g. \"Lease §6.2(b)\" or \"First Amendment ¶4\". Echo…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       "cost_savings_cap": {
+        "description": "Free-text lease reference for this assumption, e.g. \"Lease §6.2(b)\" or \"First Amendment ¶4\". Echo…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       "pro_rata_share": {
+        "description": "Free-text lease reference for this assumption, e.g. \"Lease §6.2(b)\" or \"First Amendment ¶4\". Echo…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       }
+      }
+     }
+    },
+    "required": [
+     "cost",
+     "amortization_years"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_compare_proposals",
+   "title": "Compare lease proposals",
+   "description": "Rank 2–20 lease proposals with different terms, sizes, free rent, TI, concessions, and operating-expense structures (gross, NNN, base year, expense stop, with opex growth) on one discounted $/SF/yr basis, per rentable…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "perspective": {
+      "default": "tenant",
+      "description": "Whose economics to rank on: tenant (effective occupancy cost, lower is better) or landlord (disco…",
+      "type": "string",
+      "enum": [
+       "tenant",
+       "landlord"
+      ]
+     },
+     "discount_rate_annual": {
+      "default": 0.08,
+      "description": "Annual discount rate as a decimal, e.g. 0.08, applied to every proposal (monthly rate = annual ÷…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "area_basis": {
+      "default": "rentable",
+      "description": "Area the $/SF/yr metric is divided by: rentable (schedule.area_sf, the default) or usable (each p…",
+      "type": "string",
+      "enum": [
+       "rentable",
+       "usable"
+      ]
+     },
+     "proposals": {
+      "minItems": 2,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "2–20 proposals to compare."
+     }
+    },
+    "required": [
+     "proposals"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_critical_dates",
+   "title": "Lease critical dates",
+   "description": "Dated list of a lease's notice deadlines and option windows, from its expiration date and options: each renewal option's notice deadline or notice window and renewal term (successive options count back from the term b…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "expiration_date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Expiration date of the current term (YYYY-MM-DD), as the lease or the latest amendment states it."
+     },
+     "commencement_date": {
+      "description": "Commencement date (YYYY-MM-DD). Optional; listed as an event and checked to be before expiration_…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "as_of": {
+      "description": "Date to measure from (YYYY-MM-DD), usually today. Deadlines before it are flagged as passed; next…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "renewal_option": {
+      "description": "Renewal options, as lease.renewal_option states them: each is exercised by notice counted back fr…",
+      "type": "object",
+      "properties": {
+       "count": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10,
+        "description": "Number of successive renewal options."
+       },
+       "term_months": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 600,
+        "description": "Length of each renewal term in calendar months."
+       },
+       "notice_months": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120,
+        "description": "Notice \"no later than N months before\" the date it counts back from, in calendar months."
+       },
+       "notice_days": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3650,
+        "description": "Notice \"no later than N days before\" the date it counts back from, in calendar days."
+       },
+       "notice_window": {
+        "type": "object",
+        "description": "A notice window (\"not earlier than 18 nor later than 12 months before expiration\"), ins…"
+       }
+      },
+      "required": [
+       "count",
+       "term_months"
+      ]
+     },
+     "termination_options": {
+      "default": [],
+      "description": "Early termination options, as lease.termination_option states them; notice counts back from each…",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "expansion_option_deadline": {
+      "description": "Last day to exercise an expansion option (lease.expansion_option_deadline), YYYY-MM-DD.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "other_deadlines": {
+      "default": [],
+      "description": "Other deadlines: expansion rights, ROFO or ROFR response periods, contraction rights.",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "business_day_roll": {
+      "default": "none",
+      "description": "What to do with a deadline that falls on a weekend or holiday: \"none\" (default) keeps the date an…",
+      "type": "string",
+      "enum": [
+       "none",
+       "preceding",
+       "following"
+      ]
+     },
+     "holidays": {
+      "default": "us_federal",
+      "description": "Holidays that are not business days: \"us_federal\" (the eleven US federal holidays of 5 U.S.C. §61…",
+      "type": "string",
+      "enum": [
+       "us_federal",
+       "none"
+      ]
+     }
+    },
+    "required": [
+     "expiration_date"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_dcf_pro_forma",
+   "title": "Property DCF from a rent roll",
+   "description": "Property-level discounted cash flow from an in-place rent roll: each lease's rent, escalations, remaining term, and expense recovery (NNN, gross, base year), then at expiration one blended lease weighted by the renewa…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hold_years": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Holding period in years. The property is sold at the end of the last year; one more year is proje…"
+     },
+     "leases": {
+      "minItems": 1,
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Rent roll: one entry per lease or vacant suite (at most 200). The building area is the sum of the…"
+     },
+     "market_leasing": {
+      "type": "object",
+      "properties": {
+       "renewal_probability": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Probability the tenant renews at expiration, 0 to 1 (e.g. 0.65). Blends the renewal and new-tenan…"
+       },
+       "lease_term_months": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 240,
+        "description": "Term of each lease signed at rollover (renewal or new tenant), months."
+       },
+       "downtime_months": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60,
+        "description": "Months vacant before a new tenant starts paying (no downtime is assumed on renewal). Blended down…"
+       },
+       "renewal_rent_pct_of_market": {
+        "default": 1,
+        "type": "number",
+        "maximum": 2,
+        "description": "Renewal rent as a share of market rent, e.g. 0.95 for a 5% renewal discount; new tenants pay mark…",
+        "minimum": 0
+       },
+       "rent_escalation_rate": {
+        "default": 0,
+        "type": "number",
+        "minimum": 0,
+        "description": "Annual bump in a rollover lease's base rent, compounding every 12 months from its start, e.g. 0.0…",
+        "maximum": 1
+       },
+       "free_rent_months_new": {
+        "default": 0,
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60,
+        "description": "Months of free base rent for a new tenant at the start of its lease."
+       },
+       "free_rent_months_renewal": {
+        "default": 0,
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60,
+        "description": "Months of free base rent on a renewal. Blended free rent = p × this + (1 − p) × free_rent_months_…"
+       },
+       "ti_psf_new": {
+        "default": 0,
+        "type": "number",
+        "minimum": 0,
+        "description": "Tenant improvement allowance for a new tenant, USD/SF in today's dollars (grown at market_rent_gr…"
+       },
+       "ti_psf_renewal": {
+        "default": 0,
+        "type": "number",
+        "minimum": 0,
+        "description": "Tenant improvement allowance on a renewal, USD/SF in today's dollars."
+       },
+       "lc_rate_new": {
+        "default": 0,
+        "type": "number",
+        "minimum": 0,
+        "description": "Leasing commission for a new tenant as a share of the base rent payable over the lease term after…",
+        "maximum": 1
+       },
+       "lc_rate_renewal": {
+        "default": 0,
+        "type": "number",
+        "minimum": 0,
+        "description": "Leasing commission on a renewal, same basis, e.g. 0.03. Must be less than 1.",
+        "maximum": 1
+       },
+       "recovery": {
+        "default": "nnn",
+        "type": "string",
+        "enum": [
+         "nnn",
+         "gross",
+         "base_year"
+        ],
+        "description": "Expense recovery on rollover leases: \"nnn\" (tenant pays its share of operating expenses), \"gross\"…"
+       }
+      },
+      "required": [
+       "renewal_probability",
+       "lease_term_months",
+       "downtime_months"
+      ],
+      "description": "Market leasing assumptions applied at every lease expiration (and to space vacant at the start).…"
+     },
+     "market_rent_growth_rate": {
+      "default": 0,
+      "description": "Annual market rent growth, e.g. 0.03. Market rent and TI in analysis year y = today's × (1 + g)^(…",
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+     },
+     "operating_expenses_psf_annual": {
+      "default": 0,
+      "description": "Year-1 recoverable operating expenses, USD/SF/yr over the whole building area.",
+      "type": "number",
+      "minimum": 0
+     },
+     "non_recoverable_expenses_annual": {
+      "default": 0,
+      "description": "Year-1 operating expenses no tenant reimburses, USD/yr.",
+      "type": "number",
+      "minimum": 0
+     },
+     "expense_growth_rate": {
+      "default": 0,
+      "description": "Annual growth of operating expenses and capital reserves, e.g. 0.03: year y = year 1 × (1 + g)^(y…",
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+     },
+     "management_fee_rate": {
+      "default": 0,
+      "description": "Management fee as a share of effective gross revenue, e.g. 0.03; not recovered. Must be less than 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "general_vacancy_rate": {
+      "default": 0,
+      "description": "General vacancy allowance as a share of gross revenue (base rent after free rent, plus recoveries…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "credit_loss_rate": {
+      "default": 0,
+      "description": "Credit loss as a share of gross revenue, on top of general vacancy. Must be less than 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "capital_reserve_psf_annual": {
+      "default": 0,
+      "description": "Year-1 capital reserve, USD/SF/yr over the building area, below NOI. Grows with expense_growth_rate.",
+      "type": "number",
+      "minimum": 0
+     },
+     "exit_cap_rate": {
+      "type": "number",
+      "description": "Exit (terminal) cap rate applied to the exit NOI, e.g. 0.07. Must be greater than 0. Must be less…",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "exit_noi_basis": {
+      "default": "forward",
+      "description": "\"forward\": the NOI of the year after the hold (the usual convention); \"trailing\": the NOI of the…",
+      "type": "string",
+      "enum": [
+       "forward",
+       "trailing"
+      ]
+     },
+     "selling_cost_rate": {
+      "default": 0,
+      "description": "Selling costs as a share of the gross sale price, e.g. 0.02. Must be less than 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "discount_rate": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Annual unlevered discount rate, e.g. 0.08. The present value at this rate is the value. Must be l…",
+      "maximum": 1
+     },
+     "timing": {
+      "default": "end_of_year",
+      "description": "\"end_of_year\": each year's cash flow is discounted (1 + r)^y (Excel NPV). \"mid_year\": operating c…",
+      "type": "string",
+      "enum": [
+       "end_of_year",
+       "mid_year"
+      ]
+     },
+     "purchase_price": {
+      "description": "Price paid at the start, USD. Adds the NPV (value − price), the unlevered IRR and the going-in ca…",
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "hold_years",
+     "leases",
+     "market_leasing",
+     "exit_cap_rate",
+     "discount_rate"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_debt_sizing",
+   "title": "Loan sizing (LTV / DSCR / debt yield)",
+   "description": "Size the maximum loan under any combination of max LTV, min DSCR, and min debt yield for a given NOI, rate, and amortization. Reports the binding constraint, debt service, and resulting metrics; optionally a stress ta…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "noi": {
+      "type": "number",
+      "description": "Underwritten net operating income, USD/yr. Must be greater than 0.",
+      "minimum": 0
+     },
+     "value": {
+      "description": "Appraised or underwritten value, USD. Required when max_ltv is set. Must be greater than 0.",
+      "type": "number",
+      "minimum": 0
+     },
+     "rate_annual": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Annual interest rate, e.g. 0.065. Must be less than 1.",
+      "maximum": 1
+     },
+     "amortization_years": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "description": "Amortization in years; 0 means interest-only."
+     },
+     "max_ltv": {
+      "description": "Maximum loan-to-value, e.g. 0.65. Must be greater than 0.",
+      "type": "number",
+      "maximum": 1,
+      "minimum": 0
+     },
+     "min_dscr": {
+      "description": "Minimum debt service coverage ratio, e.g. 1.25. Must be greater than 0.",
+      "type": "number",
+      "minimum": 0
+     },
+     "min_debt_yield": {
+      "description": "Minimum debt yield (NOI ÷ loan), e.g. 0.09. Must be greater than 0. Must be less than 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "round_down_to": {
+      "default": 1,
+      "description": "Round the final loan amount down to this increment (lenders often use 1,000 or 10,000). Must be g…",
+      "type": "number",
+      "minimum": 0
+     },
+     "existing_loan_balance": {
+      "description": "Balance of the loan being refinanced, USD. Adds a refinance result (shortfall or excess proceeds…",
+      "type": "number",
+      "minimum": 0
+     },
+     "stress": {
+      "description": "Stress table: every combination of the NOI, rate, and value shocks (up to 1,000 scenarios), each…",
+      "type": "object",
+      "properties": {
+       "noi_shocks": {
+        "type": "array",
+        "description": "Relative NOI changes as decimals, e.g. [-0.05, -0.1, -0.2] for NOI down 5%, 10%, 20%. O…",
+        "items": {
+         "type": "number"
+        }
+       },
+       "rate_shocks": {
+        "type": "array",
+        "description": "Absolute changes to rate_annual as decimals, e.g. [0.005, 0.01] for +50 and +100 bp. Th…",
+        "items": {
+         "type": "number"
+        }
+       },
+       "value_shocks": {
+        "type": "array",
+        "description": "Relative value changes as decimals, e.g. [-0.1, -0.2]; requires value. Omit for no valu…",
+        "items": {
+         "type": "number"
+        }
+       },
+       "value_moves_with_noi": {
+        "default": false,
+        "description": "Also scale value by each NOI shock (value × (1 + noi_shock), a constant cap rate), as a lender re…",
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "required": [
+     "noi",
+     "rate_annual",
+     "amortization_years"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_direct_cap",
+   "title": "Direct capitalization value and implied cap rate",
+   "description": "Value by direct capitalization: (NOI − capital reserve) ÷ cap rate, then below-the-line deductions for lease-up costs, free-rent burn-off, and other adjustments to an as-is value (optionally rounded); and the cap rate…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "noi": {
+      "type": "number",
+      "description": "Net operating income to capitalize, USD/yr, before capital reserves (they are deducted separately…",
+      "minimum": 0
+     },
+     "noi_basis": {
+      "description": "What the NOI is: trailing 12 months (T-12), forward 12 months (year 1 of a pro forma), or stabili…",
+      "type": "string",
+      "enum": [
+       "trailing_12",
+       "forward_12",
+       "stabilized"
+      ]
+     },
+     "cap_rate": {
+      "description": "Capitalization rate as a decimal, e.g. 0.065 for 6.5%. Gives the value. Provide cap_rate, price,…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "price": {
+      "description": "Purchase or asking price, USD. Gives the implied cap rate. Provide cap_rate, price, or both. Must…",
+      "type": "number",
+      "minimum": 0
+     },
+     "capex_reserve_annual": {
+      "default": 0,
+      "description": "Annual capital (replacement) reserve deducted from NOI before capitalizing, USD/yr. 0 if the NOI…",
+      "type": "number",
+      "minimum": 0
+     },
+     "lease_up_costs": {
+      "default": 0,
+      "description": "One-time costs to reach the stabilized NOI (TI, leasing commissions, lost rent during lease-up),…",
+      "type": "number",
+      "minimum": 0
+     },
+     "free_rent_burn_off": {
+      "default": 0,
+      "description": "Free rent still to be given under signed leases (rent the stabilized NOI assumes but the owner wi…",
+      "type": "number",
+      "minimum": 0
+     },
+     "other_adjustments": {
+      "default": [],
+      "description": "Further below-the-line value adjustments, applied after capitalizing.",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "area_sf": {
+      "description": "Rentable area in SF, for value per SF. Optional. Must be greater than 0.",
+      "type": "number",
+      "minimum": 0
+     },
+     "round_value_to": {
+      "description": "Also report the as-is value rounded to this increment (half away from zero), e.g. 100000 as appra…",
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "noi"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_equity_waterfall",
+   "title": "LP/GP equity distribution waterfall",
+   "description": "Split periodic project equity cash flows between LP and GP: preferred return (compounding or simple) and return of capital pro rata to capital in either order, an optional GP catch-up, IRR-hurdle tiers with promote sp…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cash_flows": {
+      "minItems": 2,
+      "maxItems": 600,
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Project-level equity cash flows at t = 0, 1, 2, … periods: negative = capital contributed by the…"
+     },
+     "periods_per_year": {
+      "default": 1,
+      "description": "Cash-flow periods per year: 1 annual, 4 quarterly, 12 monthly. Sets the pref accrual per period a…",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     },
+     "lp_share": {
+      "type": "number",
+      "maximum": 1,
+      "description": "Share of every contribution funded by the LP, e.g. 0.9; the GP co-invests the rest (1 for no GP c…",
+      "minimum": 0
+     },
+     "pref": {
+      "description": "Preferred return on unreturned capital, paid to all investors pro rata to capital. Omit for none.",
+      "type": "object",
+      "properties": {
+       "rate_annual": {
+        "type": "number",
+        "description": "Preferred return, annual, e.g. 0.08. Must be greater than 0. Must be less than 1.",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "compounding": {
+        "default": "compound",
+        "description": "\"compound\": unpaid pref earns pref, at the effective periodic rate (1 + rate)^(1 ÷ periods_per_ye…",
+        "type": "string",
+        "enum": [
+         "compound",
+         "simple"
+        ]
+       }
+      },
+      "required": [
+       "rate_annual"
+      ]
+     },
+     "distribution_order": {
+      "default": "pref_then_capital",
+      "description": "Which comes first from each distribution: accrued pref, then return of capital (the usual order),…",
+      "type": "string",
+      "enum": [
+       "pref_then_capital",
+       "capital_then_pref"
+      ]
+     },
+     "catch_up": {
+      "description": "GP catch-up after the pref and return of capital. Omit for none.",
+      "type": "object",
+      "properties": {
+       "gp_share": {
+        "type": "number",
+        "maximum": 1,
+        "description": "Share of each catch-up dollar paid to the GP as promote, e.g. 1 for a full catch-up or 0.5 for a…",
+        "minimum": 0
+       },
+       "target_promote": {
+        "type": "number",
+        "description": "Catch-up continues until the GP's promote is this share of all profit distributed so far (everyth…",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "gp_share",
+       "target_promote"
+      ]
+     },
+     "tiers": {
+      "default": [],
+      "description": "IRR-hurdle tiers after the catch-up, in increasing until_irr order: each distributes with its pro…",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "residual_promote": {
+      "default": 0,
+      "description": "GP promote share of everything after the last tier, e.g. 0.3 for a 70/30 split. Must be less than 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    },
+    "required": [
+     "cash_flows",
+     "lp_share"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_exchange_1031",
+   "title": "1031 exchange deadlines, identification, and boot",
+   "description": "Not tax advice: arithmetic only. The 45-day identification and 180-day exchange deadlines of IRC §1031(a)(3) (the exchange period ends earlier at a given tax-return due date), the three-property, 200%, and 95% identif…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "relinquished_transfer_date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Date the relinquished property was transferred (closed), YYYY-MM-DD. With several relinquished pr…"
+     },
+     "tax_return_due_date": {
+      "description": "Due date, including extensions, of the taxpayer's federal return for the year of the transfer, YY…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "as_of": {
+      "description": "Date to count the days remaining from, YYYY-MM-DD. Optional.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "relinquished": {
+      "type": "object",
+      "properties": {
+       "sale_price": {
+        "type": "number",
+        "description": "Contract sale price (fair market value) of the relinquished property, USD. Also the base of the 2…",
+        "minimum": 0
+       },
+       "selling_expenses": {
+        "default": 0,
+        "description": "Exchange and closing expenses paid at the sale (commissions, title, QI fees), USD.",
+        "type": "number",
+        "minimum": 0
+       },
+       "debt_relieved": {
+        "default": 0,
+        "description": "Mortgages and other liabilities paid off or assumed by the buyer at the sale, USD.",
+        "type": "number",
+        "minimum": 0
+       },
+       "adjusted_basis": {
+        "description": "Taxpayer's adjusted basis in the relinquished property, USD. Optional; adds the realized gain and…",
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "sale_price"
+      ],
+      "description": "The property given up."
+     },
+     "cash_received_at_sale": {
+      "default": 0,
+      "description": "Cash the taxpayer took from the sale proceeds instead of leaving them with the qualified intermed…",
+      "type": "number",
+      "minimum": 0
+     },
+     "replacement": {
+      "description": "The property acquired (in total). Omit to check only the deadlines and identification.",
+      "type": "object",
+      "properties": {
+       "purchase_price": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Total price of the replacement property or properties acquired, USD."
+       },
+       "acquisition_costs": {
+        "default": 0,
+        "description": "Closing costs paid at the purchase, USD.",
+        "type": "number",
+        "minimum": 0
+       },
+       "new_debt": {
+        "default": 0,
+        "description": "New or assumed mortgage debt on the replacement property, USD.",
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "purchase_price"
+      ]
+     },
+     "identified_properties": {
+      "default": [],
+      "description": "Replacement properties identified in writing. Empty to skip the identification checks.",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "required": [
+     "relinquished_transfer_date",
+     "relinquished"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_hotel_metrics",
+   "title": "Hotel operating metrics (USALI)",
+   "description": "Occupancy, ADR, RevPAR, TRevPAR, and a USALI-style profit ladder for a period: departmental profit, GOP and margin, GOPPAR, management fees, EBITDA, FF&E reserve, and NOI (EBITDA less replacement reserve). Determinist…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "nights": {
+      "type": "integer",
+      "description": "Nights in the period, e.g. 365 for a year or 30 for a month.",
+      "minimum": 1
+     },
+     "rooms": {
+      "type": "integer",
+      "description": "Rooms in inventory (keys).",
+      "minimum": 1
+     },
+     "rooms_out_of_order": {
+      "default": 0,
+      "description": "Room-nights (rooms × nights, not rooms) taken off the market in the period, e.g. 20 rooms closed…",
+      "type": "integer",
+      "minimum": 0
+     },
+     "rooms_sold": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Room-nights occupied by paying guests in the period (USALI: rooms sold, excluding complimentary r…"
+     },
+     "room_revenue": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Rooms revenue for the period, USD (USALI Rooms department revenue, net of taxes and allowances)."
+     },
+     "fb_revenue": {
+      "default": 0,
+      "description": "Food and beverage revenue, USD (USALI Food and Beverage department revenue).",
+      "type": "number",
+      "minimum": 0
+     },
+     "other_revenue": {
+      "default": 0,
+      "description": "Other operated departments plus miscellaneous income, USD (USALI Other Operated Departments and M…",
+      "type": "number",
+      "minimum": 0
+     },
+     "departmental_expenses": {
+      "default": 0,
+      "description": "Total departmental expenses, USD: rooms, F&B, and other operated departments (USALI Total Departm…",
+      "type": "number",
+      "minimum": 0
+     },
+     "undistributed_expenses": {
+      "default": 0,
+      "description": "Total undistributed operating expenses, USD: administrative and general, information and telecomm…",
+      "type": "number",
+      "minimum": 0
+     },
+     "management_fee_rate": {
+      "default": 0,
+      "description": "Base management fee as a share of total operating revenue, e.g. 0.03 (USALI Management Fees). Mus…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "management_fee_fixed": {
+      "default": 0,
+      "description": "Fixed or incentive management fee for the period, USD, added to the percentage fee (USALI Managem…",
+      "type": "number",
+      "minimum": 0
+     },
+     "non_operating_expenses": {
+      "default": 0,
+      "description": "Property taxes, insurance, ground rent, and other non-operating expenses, USD (USALI Non-Operatin…",
+      "type": "number",
+      "minimum": 0
+     },
+     "ffe_reserve_rate": {
+      "default": 0,
+      "description": "FF&E replacement reserve as a share of total operating revenue, e.g. 0.04 (USALI Replacement Rese…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    },
+    "required": [
+     "nights",
+     "rooms",
+     "rooms_sold",
+     "room_revenue"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_irr",
+   "title": "Internal rate of return",
+   "description": "Periodic and annualized IRR of periodic cash flows, as decimals (0.085 = 8.5%), solved deterministically by scanning a 1-point grid of per-period rates and bisecting each sign change; reports every root it finds when…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cash_flows": {
+      "minItems": 2,
+      "maxItems": 1200,
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Periodic cash flows at t = 0, 1, 2, …; negative for outflows (e.g. purchase price at t = 0). At m…"
+     },
+     "periods_per_year": {
+      "default": 1,
+      "description": "Cash-flow periods per year, used only to annualize the result: 1 for annual flows, 4 for quarterl…",
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "cash_flows"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_lease_remeasurement_asc842",
+   "title": "Lease remeasurement (ASC 842, lessee)",
+   "description": "Remeasure a lessee's lease liability and right-of-use asset under ASC 842 after a modification, lease-term reassessment, contingency resolution, or residual value guarantee change: new liability (PV of remaining payme…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "classification": {
+      "type": "string",
+      "enum": [
+       "operating",
+       "finance"
+      ],
+      "description": "Lessee classification (ASC 842-10-25-2): operating (single straight-line lease cost) or finance (…"
+     },
+     "payments": {
+      "minItems": 1,
+      "maxItems": 1200,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Remaining lease payments after the event, in ascending period order. Periods not listed carry no…"
+     },
+     "remaining_periods": {
+      "description": "Remaining lease term in periods after the event. Defaults to the last period index in payments; s…",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1200
+     },
+     "payment_timing": {
+      "default": "end",
+      "description": "Whether each payment falls at the beginning (in advance) or end (in arrears) of its period.",
+      "type": "string",
+      "enum": [
+       "begin",
+       "end"
+      ]
+     },
+     "discount_rate_annual": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Annual discount rate applied to the remaining payments, e.g. 0.06. Nominal: the periodic rate is…",
+      "maximum": 1
+     },
+     "periods_per_year": {
+      "default": 12,
+      "description": "Payment periods per year (12 for monthly, 4 for quarterly).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "discount_rate_updated": {
+      "type": "boolean",
+      "description": "True when discount_rate_annual was determined at the remeasurement date (ASC 842-10-35-5: require…"
+     },
+     "liability_before": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Carrying amount of the lease liability immediately before the remeasurement, USD."
+     },
+     "rou_asset_before": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Carrying amount of the right-of-use asset immediately before the remeasurement, USD (after any im…"
+     },
+     "event": {
+      "type": "string",
+      "enum": [
+       "modification_extend_term",
+       "modification_shorten_term",
+       "modification_change_in_payments",
+       "reassessment_of_term_or_option",
+       "contingency_resolved",
+       "residual_value_guarantee_change",
+       "index_or_rate_change"
+      ],
+      "description": "What triggered the remeasurement: modification_extend_term / modification_shorten_term / modifica…"
+     }
+    },
+    "required": [
+     "classification",
+     "payments",
+     "discount_rate_annual",
+     "discount_rate_updated",
+     "liability_before",
+     "rou_asset_before",
+     "event"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_lease_vs_own",
+   "title": "Lease vs. own",
+   "description": "Compare leasing with buying over a fixed horizon: NPV of each case's annual cash costs (rent, free rent, tenant expenses, and move-in costs versus equity, debt service, owner expenses, reserves, and a sale at the hori…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "horizon_years": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Analysis horizon in years. Both cases are compared over this period; the own case sells at the en…"
+     },
+     "discount_rate_annual": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Annual discount rate as a decimal, e.g. 0.08, applied to both cases' year-end cash flows (year 0…",
+      "maximum": 1
+     },
+     "lease": {
+      "type": "object",
+      "properties": {
+       "rent": {
+        "type": "object",
+        "description": "Annual rent, as an explicit schedule or base rent with escalation."
+       },
+       "free_rent_months": {
+        "default": 0,
+        "description": "Rent-free months at the start of the lease, abated from year 1 (and year 2 if more than 12). Must…",
+        "type": "integer",
+        "minimum": 0
+       },
+       "operating_expenses_annual": {
+        "default": 0,
+        "description": "Year-1 operating expenses borne by the tenant on top of rent (NNN charges, utilities), USD per year.",
+        "type": "number",
+        "minimum": 0
+       },
+       "expense_growth_rate_annual": {
+        "default": 0,
+        "description": "Annual growth applied to expenses after year 1, e.g. 0.03 (year k = year-1 amount × (1 + g)^(k −…",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "upfront_costs": {
+        "default": 0,
+        "description": "Tenant's one-time costs at move-in not covered by allowances: TI overage, moving, security deposi…",
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "rent"
+      ],
+      "description": "The lease alternative."
+     },
+     "own": {
+      "type": "object",
+      "properties": {
+       "purchase_price": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Purchase price, USD."
+       },
+       "closing_costs": {
+        "default": 0,
+        "description": "Acquisition closing costs, USD (added to the purchase price for cash and for depreciable basis).",
+        "type": "number",
+        "minimum": 0
+       },
+       "loan": {
+        "type": "object",
+        "description": "Acquisition financing. Omit for an all-cash purchase."
+       },
+       "operating_expenses_annual": {
+        "default": 0,
+        "description": "Year-1 operating expenses borne by the owner (utilities, repairs, management), USD per year.",
+        "type": "number",
+        "minimum": 0
+       },
+       "capex_reserve_annual": {
+        "default": 0,
+        "description": "Year-1 capital reserve, USD per year. Treated as a cash cost; not tax-deductible.",
+        "type": "number",
+        "minimum": 0
+       },
+       "property_taxes_annual": {
+        "default": 0,
+        "description": "Year-1 property taxes, USD per year.",
+        "type": "number",
+        "minimum": 0
+       },
+       "insurance_annual": {
+        "default": 0,
+        "description": "Year-1 property insurance, USD per year.",
+        "type": "number",
+        "minimum": 0
+       },
+       "expense_growth_rate_annual": {
+        "default": 0,
+        "description": "Annual growth applied to expenses after year 1, e.g. 0.03 (year k = year-1 amount × (1 + g)^(k −…",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "residual": {
+        "type": "object",
+        "description": "How the sale price at the horizon is set."
+       },
+       "selling_costs_rate": {
+        "default": 0,
+        "description": "Brokerage and closing costs on sale as a share of the sale price, e.g. 0.03. Must be less than 1.",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "tax": {
+        "type": "object",
+        "description": "Optional after-tax comparison. When omitted (the default), both cases are compared pre-…"
+       }
+      },
+      "required": [
+       "purchase_price",
+       "residual"
+      ],
+      "description": "The purchase alternative."
+     }
+    },
+    "required": [
+     "horizon_years",
+     "discount_rate_annual",
+     "lease",
+     "own"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_multifamily_rent_roll",
+   "title": "Multifamily rent roll",
+   "description": "Analyze an apartment rent roll (up to 5,000 units with status occupied, notice, vacant, model, or down; market and lease rent per month; lease dates; concessions as weeks free, months free, or dollars): gross potentia…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "as_of": {
+      "description": "Rent roll date, YYYY-MM-DD. Required with units: leases that ended before it are month-to-month,…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "units": {
+      "description": "Rent roll mode: every unit in the property, one row each (up to 5,000). Give units or lease, not…",
+      "minItems": 1,
+      "maxItems": 5000,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "lease": {
+      "description": "Single-lease mode: the effective monthly rent of one lease after a weeks-free, months-free, or do…",
+      "type": "object",
+      "properties": {
+       "lease_rent": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Contract (lease) rent per month, USD, before concessions."
+       },
+       "market_rent": {
+        "description": "Market (asking) rent per month, USD, for the loss to lease. Optional.",
+        "type": "number",
+        "minimum": 0
+       },
+       "sf": {
+        "description": "Unit square feet, for effective rent per SF. Optional. Must be greater than 0.",
+        "type": "number",
+        "minimum": 0
+       },
+       "lease_start": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        "description": "Lease start date, YYYY-MM-DD."
+       },
+       "lease_end": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        "description": "Lease end date (last day), YYYY-MM-DD. A lease that ended before as_of is month-to-month."
+       },
+       "lease_term_months": {
+        "description": "Lease term in months, e.g. 12. Give this, or lease_start and lease_end. Must be greater than 0.",
+        "type": "number",
+        "maximum": 120,
+        "minimum": 0
+       },
+       "concession": {
+        "type": "object",
+        "description": "Concession: weeks_free, months_free, or a dollar amount, amortised straight-line over t…"
+       }
+      },
+      "required": [
+       "lease_rent"
+      ]
+     },
+     "include_units": {
+      "default": false,
+      "description": "Rent roll mode: include a per-unit table with loss to lease, amortised concession, and effective…",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_net_effective_rent",
+   "title": "Net effective rent (NER)",
+   "description": "Compute effective rent, straight-line net effective rent, and discounted net effective rent ($/SF/yr) after free rent, TI allowance, leasing commissions, and other landlord concessions. Rent is monthly in advance from…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "schedule": {
+      "type": "object",
+      "properties": {
+       "commencement_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+        "description": "Rent commencement date, YYYY-MM-DD. Month n starts on this day-of-month (clamped to month end)."
+       },
+       "term_months": {
+        "type": "integer",
+        "maximum": 1200,
+        "description": "Lease term in months, e.g. 120 for ten years.",
+        "minimum": 1
+       },
+       "area_sf": {
+        "type": "number",
+        "description": "Rentable square feet, or the quantity leased in unit (kW, MW, units, acres, keys, rooms, spaces)…",
+        "minimum": 0
+       },
+       "starting_rent_psf_annual": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Year-one base rent in dollars per SF per year (annual, not monthly), e.g. 42.5; per unit per year…"
+       },
+       "escalation": {
+        "type": "object",
+        "description": "How base rent escalates. Omit for flat rent."
+       },
+       "abated_months": {
+        "type": "array",
+        "description": "Fully abated (free) months, 1-based from commencement (e.g. [1,2,3] for three months fr…",
+        "items": {
+         "type": "integer"
+        }
+       },
+       "round_rate_to_cents": {
+        "default": false,
+        "description": "Round each step's $/SF/yr to cents, as many lease rent tables do.",
+        "type": "boolean"
+       },
+       "include_monthly": {
+        "default": false,
+        "description": "Include a month-by-month table (can be long).",
+        "type": "boolean"
+       },
+       "unit": {
+        "description": "What area_sf and the per-SF fields measure: sf (default, square feet), kw or mw (data-center crit…",
+        "type": "string",
+        "enum": [
+         "sf",
+         "kw",
+         "mw",
+         "unit",
+         "acre",
+         "key",
+         "room",
+         "space"
+        ]
+       }
+      },
+      "required": [
+       "commencement_date",
+       "term_months",
+       "area_sf",
+       "starting_rent_psf_annual"
+      ],
+      "description": "The lease's base-rent terms (same input as calc_rent_schedule)."
+     },
+     "ti_allowance_psf": {
+      "default": 0,
+      "description": "Landlord-funded tenant improvement allowance, USD per SF (per schedule.unit when set), paid once…",
+      "type": "number",
+      "minimum": 0
+     },
+     "leasing_commissions": {
+      "default": 0,
+      "description": "Total leasing commissions paid by landlord, USD.",
+      "type": "number",
+      "minimum": 0
+     },
+     "other_concessions": {
+      "default": 0,
+      "description": "Any other landlord concessions paid at commencement (moving allowance, buyout), USD.",
+      "type": "number",
+      "minimum": 0
+     },
+     "discount_rate_annual": {
+      "default": 0,
+      "description": "Annual discount rate as a decimal, e.g. 0.08 (monthly rate = annual ÷ 12); 0 gives the undiscount…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    },
+    "required": [
+     "schedule"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_npv",
+   "title": "Net present value",
+   "description": "NPV of periodic cash flows (t = 0, 1, 2, ...; the t = 0 flow is not discounted) at a per-period discount rate given as a decimal. Deterministic: the same inputs always give the same result, with formula ID calc.npv@1,…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cash_flows": {
+      "minItems": 2,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Periodic cash flows at t = 0, 1, 2, …; negative for outflows (e.g. purchase price at t = 0). At m…"
+     },
+     "rate": {
+      "type": "number",
+      "description": "Discount rate per period as a decimal, e.g. 0.08 for 8%. Match the cash-flow period: for monthly…",
+      "minimum": -1
+     }
+    },
+    "required": [
+     "cash_flows",
+     "rate"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_percentage_rent",
+   "title": "Retail percentage rent",
+   "description": "Percentage (overage) rent for a lease year: net sales after exclusions over a natural or fixed breakpoint, prorated for partial years, less amounts already paid. Deterministic: the same inputs always give the same res…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "gross_sales": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Gross sales reported for the lease year (or partial year), USD."
+     },
+     "sales_exclusions": {
+      "default": 0,
+      "description": "Sales excluded by the lease (returns, sales tax, gift cards, employee sales, …), USD.",
+      "type": "number",
+      "minimum": 0
+     },
+     "rate": {
+      "type": "number",
+      "description": "Percentage rent rate, e.g. 0.06 for 6%. Must be greater than 0. Must be less than 1.",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "base_rent_annual": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Annual base rent, USD per year (a full lease year, even for a partial period); used for the natur…"
+     },
+     "breakpoint": {
+      "default": {
+       "type": "natural"
+      },
+      "description": "Breakpoint above which percentage rent applies. Default: natural.",
+      "oneOf": [
+       {
+        "type": "object",
+        "description": "Natural breakpoint = annual base rent ÷ rate."
+       },
+       {
+        "type": "object",
+        "description": "Artificial (fixed) breakpoint stated in the lease."
+       }
+      ]
+     },
+     "period_fraction": {
+      "default": 1,
+      "description": "Fraction of a full lease year covered (e.g. 0.5 for a six-month partial year). Prorates the break…",
+      "type": "number",
+      "maximum": 1,
+      "minimum": 0
+     },
+     "percentage_rent_paid": {
+      "default": 0,
+      "description": "Percentage rent already paid during the period, USD.",
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "gross_sales",
+     "rate",
+     "base_rent_annual"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_prepayment_and_defeasance",
+   "title": "Loan prepayment premium and defeasance",
+   "description": "Prepayment premium, total payoff, and cost as a share of balance for a fixed-rate amortizing or interest-only loan under yield maintenance (PV of remaining payments or rate differential, with a minimum and an explicit…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "balance": {
+      "type": "number",
+      "description": "Outstanding principal balance at the payoff date, USD. Must be greater than 0.",
+      "minimum": 0
+     },
+     "note_rate_annual": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Fixed annual note rate, e.g. 0.055. Must be less than 1.",
+      "maximum": 1
+     },
+     "remaining_term_months": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600,
+      "description": "Months from the payoff date to the loan's maturity date (the balloon is due with the final payment)."
+     },
+     "amortization_months": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 720,
+      "description": "Remaining amortization basis in months at the payoff date (e.g. 300 for a 30-year schedule with 5…"
+     },
+     "accrued_interest": {
+      "default": 0,
+      "description": "Accrued but unpaid interest to the payoff date, USD; added to the total payoff.",
+      "type": "number",
+      "minimum": 0
+     },
+     "prepayment": {
+      "oneOf": [
+       {
+        "type": "object",
+        "description": "Yield maintenance."
+       },
+       {
+        "type": "object",
+        "description": "Step-down (declining percentage) premium."
+       },
+       {
+        "type": "object",
+        "description": "Flat percentage premium."
+       },
+       {
+        "type": "object",
+        "description": "Defeasance: buy securities that replicate the remaining payments."
+       }
+      ],
+      "description": "Prepayment provision from the note."
+     }
+    },
+    "required": [
+     "balance",
+     "note_rate_annual",
+     "remaining_term_months",
+     "amortization_months",
+     "prepayment"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_reconcile_cam",
+   "title": "Tie out CAM reconciliations against another system's results",
+   "description": "Reconcile FactLot's CAM reconciliation for one expense pool with another system's per-tenant results (Yardi or any other; parity is not claimed and is untested against a real export): give the calc_cam_reconciliation_…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cam": {
+      "type": "object",
+      "properties": {
+       "year": {
+        "type": "integer",
+        "minimum": 1900,
+        "maximum": 2200,
+        "description": "Calendar or lease year being reconciled."
+       },
+       "expenses": {
+        "type": "array",
+        "description": "The building's operating expense pool for the year, entered once for every tenant: cate…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "gross_up": {
+        "type": "object",
+        "description": "Gross up variable expenses to the target occupancy when actual occupancy is lower. Omit…"
+       },
+       "tenants": {
+        "type": "array",
+        "description": "Every tenant to reconcile (up to 500): each one's share, structure (base year or stop),…",
+        "items": {
+         "type": "object"
+        }
+       }
+      },
+      "required": [
+       "year",
+       "expenses",
+       "tenants"
+      ],
+      "description": "The FactLot CAM input for one expense pool, exactly as calc_cam_reconciliation_batch takes it (th…"
+     },
+     "other": {
+      "type": "object",
+      "properties": {
+       "system": {
+        "default": "other system",
+        "description": "Name of the system or file the results come from, echoed in the result, e.g. \"Yardi CAM recon exp…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "pool": {
+        "description": "The pool these results are for, e.g. \"CAM\", echoed in the result.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "tenants": {
+        "type": "array",
+        "description": "The other system's per-tenant results for this pool. Give whatever it reports; billed_a…",
+        "items": {
+         "type": "object"
+        }
+       }
+      },
+      "required": [
+       "tenants"
+      ],
+      "description": "What the other system reported for the same pool and year."
+     },
+     "tolerance": {
+      "default": {
+       "absolute": 1,
+       "relative": 0,
+       "share": 1e-06
+      },
+      "description": "When two amounts agree: |FactLot − other| ≤ max(absolute, relative × |other|); shares within shar…",
+      "type": "object",
+      "properties": {
+       "absolute": {
+        "default": 1,
+        "description": "Largest difference, USD, still counted as agreeing (default 1.00).",
+        "type": "number",
+        "minimum": 0
+       },
+       "relative": {
+        "default": 0,
+        "description": "Largest difference as a share of the other system's amount still counted as agreeing, e.g. 0.0001…",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "share": {
+        "default": 1e-06,
+        "description": "Largest pro rata share difference still counted as agreeing (default 0.000001). Must be less than 1.",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     }
+    },
+    "required": [
+     "cam",
+     "other"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_reconcile_dcf",
+   "title": "Tie out a DCF against another system's annual lines",
+   "description": "Reconcile FactLot's DCF with another system's export (ARGUS or any other model; parity is not claimed and is untested against real ARGUS output): give the calc_dcf_pro_forma input plus the other system's annual lines…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dcf": {
+      "type": "object",
+      "properties": {
+       "hold_years": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 30,
+        "description": "Holding period in years. The property is sold at the end of the last year; one more year is proje…"
+       },
+       "leases": {
+        "type": "array",
+        "description": "Rent roll: one entry per lease or vacant suite (at most 200). The building area is the…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "market_leasing": {
+        "type": "object",
+        "description": "Market leasing assumptions applied at every lease expiration (and to space vacant at th…"
+       },
+       "market_rent_growth_rate": {
+        "default": 0,
+        "description": "Annual market rent growth, e.g. 0.03. Market rent and TI in analysis year y = today's × (1 + g)^(…",
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+       },
+       "operating_expenses_psf_annual": {
+        "default": 0,
+        "description": "Year-1 recoverable operating expenses, USD/SF/yr over the whole building area.",
+        "type": "number",
+        "minimum": 0
+       },
+       "non_recoverable_expenses_annual": {
+        "default": 0,
+        "description": "Year-1 operating expenses no tenant reimburses, USD/yr.",
+        "type": "number",
+        "minimum": 0
+       },
+       "expense_growth_rate": {
+        "default": 0,
+        "description": "Annual growth of operating expenses and capital reserves, e.g. 0.03: year y = year 1 × (1 + g)^(y…",
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+       },
+       "management_fee_rate": {
+        "default": 0,
+        "description": "Management fee as a share of effective gross revenue, e.g. 0.03; not recovered. Must be less than 1.",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "general_vacancy_rate": {
+        "default": 0,
+        "description": "General vacancy allowance as a share of gross revenue (base rent after free rent, plus recoveries…",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "credit_loss_rate": {
+        "default": 0,
+        "description": "Credit loss as a share of gross revenue, on top of general vacancy. Must be less than 1.",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "capital_reserve_psf_annual": {
+        "default": 0,
+        "description": "Year-1 capital reserve, USD/SF/yr over the building area, below NOI. Grows with expense_growth_rate.",
+        "type": "number",
+        "minimum": 0
+       },
+       "exit_cap_rate": {
+        "type": "number",
+        "description": "Exit (terminal) cap rate applied to the exit NOI, e.g. 0.07. Must be greater than 0. Must be less…",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "exit_noi_basis": {
+        "default": "forward",
+        "description": "\"forward\": the NOI of the year after the hold (the usual convention); \"trailing\": the NOI of the…",
+        "type": "string",
+        "enum": [
+         "forward",
+         "trailing"
+        ]
+       },
+       "selling_cost_rate": {
+        "default": 0,
+        "description": "Selling costs as a share of the gross sale price, e.g. 0.02. Must be less than 1.",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "discount_rate": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Annual unlevered discount rate, e.g. 0.08. The present value at this rate is the value. Must be l…",
+        "maximum": 1
+       },
+       "timing": {
+        "default": "end_of_year",
+        "description": "\"end_of_year\": each year's cash flow is discounted (1 + r)^y (Excel NPV). \"mid_year\": operating c…",
+        "type": "string",
+        "enum": [
+         "end_of_year",
+         "mid_year"
+        ]
+       },
+       "purchase_price": {
+        "description": "Price paid at the start, USD. Adds the NPV (value − price), the unlevered IRR and the going-in ca…",
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "hold_years",
+       "leases",
+       "market_leasing",
+       "exit_cap_rate",
+       "discount_rate"
+      ],
+      "description": "The FactLot DCF input, exactly as calc_dcf_pro_forma takes it (the same rent roll and assumptions…"
+     },
+     "other": {
+      "type": "object",
+      "properties": {
+       "system": {
+        "default": "other system",
+        "description": "Name of the system or file the lines come from, echoed in the result, e.g. \"ARGUS export, Nov 202…",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "lines": {
+        "type": "array",
+        "description": "The other system's annual cash-flow lines (factlot.reconcile_files reads them from a CS…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "value": {
+        "description": "The other system's present value at the discount rate, USD.",
+        "type": "number"
+       },
+       "unlevered_irr": {
+        "description": "The other system's unlevered IRR as a decimal (0.0825 for 8.25%). Compared only when dcf.purchase…",
+        "type": "number",
+        "maximum": 1,
+        "minimum": -1
+       },
+       "gross_sale_price": {
+        "description": "The other system's gross sale (reversion) price before selling costs, USD.",
+        "type": "number"
+       },
+       "net_sale_proceeds": {
+        "description": "The other system's sale proceeds after selling costs, USD.",
+        "type": "number"
+       }
+      },
+      "required": [
+       "lines"
+      ],
+      "description": "What the other system reported for the same property."
+     },
+     "mapping": {
+      "default": [],
+      "description": "Your label mappings; they override the defaults (common CRE line names such as Potential Base Ren…",
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "sign_convention": {
+      "default": "auto",
+      "description": "FactLot reports deductions (free rent, vacancy, credit loss, expenses, fees, TI, commissions, res…",
+      "type": "string",
+      "enum": [
+       "auto",
+       "as_reported",
+       "deductions_positive"
+      ]
+     },
+     "tolerance": {
+      "default": {
+       "absolute": 1,
+       "relative": 0,
+       "irr": 0.0001
+      },
+      "description": "When two amounts agree: |FactLot − other| ≤ max(absolute, relative × |other|); the IRR within irr…",
+      "type": "object",
+      "properties": {
+       "absolute": {
+        "default": 1,
+        "description": "Largest difference, USD, still counted as agreeing (default 1.00).",
+        "type": "number",
+        "minimum": 0
+       },
+       "relative": {
+        "default": 0,
+        "description": "Largest difference as a share of the other system's amount still counted as agreeing, e.g. 0.0001…",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "irr": {
+        "default": 0.0001,
+        "description": "Largest IRR difference still counted as agreeing, as a decimal (default 0.0001, one basis point).…",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     }
+    },
+    "required": [
+     "dcf",
+     "other"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_renew_vs_relocate",
+   "title": "Renew vs. relocate",
+   "description": "Compare renewing in place with moving over one horizon: NPV and discounted effective rent of each case (rent schedule with free rent, TI net of allowance, fees, moving, downtime, double rent, termination, and disrupti…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "horizon_months": {
+      "type": "integer",
+      "maximum": 600,
+      "description": "Analysis horizon in months; both cases run for this term (e.g. 120 for a ten-year renewal versus…",
+      "minimum": 1
+     },
+     "discount_rate_annual": {
+      "default": 0.08,
+      "description": "Annual discount rate as a decimal, e.g. 0.08, applied to both cases (monthly rate = annual ÷ 12).…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "current_rent_monthly": {
+      "default": 0,
+      "description": "Total monthly rent under the existing lease, USD per month for the whole premises (not $/SF). Pri…",
+      "type": "number",
+      "minimum": 0
+     },
+     "renew": {
+      "type": "object",
+      "properties": {
+       "schedule": {
+        "type": "object",
+        "description": "Renewal rent terms: commencement date, area, starting $/SF/yr, escalation, and abated (…"
+       },
+       "ti_cost": {
+        "default": 0,
+        "description": "Refurbishment or TI the tenant would spend on the current premises at renewal, USD, before any al…",
+        "type": "number",
+        "minimum": 0
+       },
+       "ti_allowance": {
+        "default": 0,
+        "description": "Landlord renewal allowance, USD. Offsets ti_cost; any excess is not paid out.",
+        "type": "number",
+        "minimum": 0
+       },
+       "renewal_fee": {
+        "default": 0,
+        "description": "Fees to renew (legal, brokerage paid by tenant), USD.",
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "schedule"
+      ],
+      "description": "Stay and renew the existing lease."
+     },
+     "relocate": {
+      "type": "object",
+      "properties": {
+       "schedule": {
+        "type": "object",
+        "description": "New-premises rent terms: commencement date, area, starting $/SF/yr, escalation, and aba…"
+       },
+       "buildout_cost": {
+        "default": 0,
+        "description": "Total cost to build out the new premises, USD, before any allowance.",
+        "type": "number",
+        "minimum": 0
+       },
+       "ti_allowance": {
+        "default": 0,
+        "description": "Landlord TI allowance at the new premises, USD. Offsets buildout_cost; any excess is not paid out.",
+        "type": "number",
+        "minimum": 0
+       },
+       "moving_cost": {
+        "default": 0,
+        "description": "Moving, IT, cabling, signage, and stationery costs, USD.",
+        "type": "number",
+        "minimum": 0
+       },
+       "downtime_months": {
+        "default": 0,
+        "description": "Months the business runs at reduced capacity around the move.",
+        "type": "integer",
+        "minimum": 0
+       },
+       "downtime_cost_monthly": {
+        "default": 0,
+        "description": "Cost of a month of downtime (lost margin, temporary space), USD per month. Multiplied by downtime…",
+        "type": "number",
+        "minimum": 0
+       },
+       "overlap_months": {
+        "default": 0,
+        "description": "Months of double rent: the old premises are still paid (at current_rent_monthly) after the new le…",
+        "type": "integer",
+        "minimum": 0
+       },
+       "termination_cost": {
+        "default": 0,
+        "description": "Early termination fee, holdover premium, or restoration obligation at the old premises, USD.",
+        "type": "number",
+        "minimum": 0
+       },
+       "disruption_cost": {
+        "default": 0,
+        "description": "Explicit one-time cost of business disruption beyond rent and downtime (lost customers, staff tur…",
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "schedule"
+      ],
+      "description": "Move to new premises."
+     }
+    },
+    "required": [
+     "horizon_months",
+     "renew",
+     "relocate"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_rent_schedule",
+   "title": "Lease rent schedule",
+   "description": "Build a base-rent schedule from commencement date, term, area, starting $/SF/yr, escalations (percent or fixed $/SF), and abated months. Lease months run from the commencement day-of-month with no calendar proration (…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "commencement_date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Rent commencement date, YYYY-MM-DD. Month n starts on this day-of-month (clamped to month end)."
+     },
+     "term_months": {
+      "type": "integer",
+      "maximum": 1200,
+      "description": "Lease term in months, e.g. 120 for ten years.",
+      "minimum": 1
+     },
+     "area_sf": {
+      "type": "number",
+      "description": "Rentable square feet, or the quantity leased in unit (kW, MW, units, acres, keys, rooms, spaces)…",
+      "minimum": 0
+     },
+     "starting_rent_psf_annual": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Year-one base rent in dollars per SF per year (annual, not monthly), e.g. 42.5; per unit per year…"
+     },
+     "escalation": {
+      "default": {
+       "type": "none"
+      },
+      "description": "How base rent escalates. Omit for flat rent.",
+      "oneOf": [
+       {
+        "type": "object",
+        "description": "Flat rent for the whole term."
+       },
+       {
+        "type": "object",
+        "description": "Percentage bumps: rate_k = starting_rate × (1 + rate)^k."
+       },
+       {
+        "type": "object",
+        "description": "Fixed $/SF bumps: rate_k = starting_rate + amount × k."
+       }
+      ]
+     },
+     "abated_months": {
+      "default": [],
+      "description": "Fully abated (free) months, 1-based from commencement (e.g. [1,2,3] for three months free up fron…",
+      "maxItems": 1200,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      }
+     },
+     "round_rate_to_cents": {
+      "default": false,
+      "description": "Round each step's $/SF/yr to cents, as many lease rent tables do.",
+      "type": "boolean"
+     },
+     "include_monthly": {
+      "default": false,
+      "description": "Include a month-by-month table (can be long).",
+      "type": "boolean"
+     },
+     "unit": {
+      "description": "What area_sf and the per-SF fields measure: sf (default, square feet), kw or mw (data-center crit…",
+      "type": "string",
+      "enum": [
+       "sf",
+       "kw",
+       "mw",
+       "unit",
+       "acre",
+       "key",
+       "room",
+       "space"
+      ]
+     }
+    },
+    "required": [
+     "commencement_date",
+     "term_months",
+     "area_sf",
+     "starting_rent_psf_annual"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_tx_unequal_appraisal",
+   "title": "Texas unequal appraisal: median of adjusted comparables",
+   "description": "Texas & Houston (Harris County HCAD) property tax unequal-appraisal calculation (Tex. Tax Code §41.43(b)(3) and §42.26(a)(3)): computes the subject's value against the median appraised value of 3–200 adjusted comparab…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tax_year": {
+      "type": "integer",
+      "minimum": 1982,
+      "maximum": 2100,
+      "description": "Tax year of the values compared, e.g. 2027. Decides which text of §42.26(d) applies."
+     },
+     "subject": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "description": "Identifier of the subject property, e.g. its FactLot parcel ID.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "A name to print for this property in reports (up to 80 characters), e.g. its street address or th…"
+       },
+       "address": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "The property's address as the caller wants it printed (up to 120 characters). Echoed in the resul…"
+       },
+       "county_fips": {
+        "type": "string",
+        "pattern": "^[0-9]{3}$",
+        "description": "Texas county FIPS code, 3 digits, e.g. \"201\" for Harris. Optional; used only to warn when a compa…"
+       },
+       "value": {
+        "type": "number",
+        "description": "The subject's value from the appraisal roll (or the value at issue), USD. Must be greater than 0.",
+        "minimum": 0
+       },
+       "value_basis": {
+        "type": "string",
+        "enum": [
+         "appraised",
+         "market"
+        ],
+        "description": "Which roll value this is: \"appraised\" (after any limitation) or \"market\". Use the same basis for…"
+       },
+       "improvement_area_sf": {
+        "description": "Improvement (building) area, SF. Required when normalize_by is improvement_area_sf. Must be great…",
+        "type": "number",
+        "minimum": 0
+       },
+       "land_area_sf": {
+        "description": "Land area, SF. Required when normalize_by is land_area_sf. Must be greater than 0.",
+        "type": "number",
+        "minimum": 0
+       },
+       "circuit_breaker_23_231": {
+        "default": false,
+        "description": "Whether the subject is subject to the §23.231 limitation on appraised value (the circuit breaker…",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "value",
+       "value_basis"
+      ],
+      "description": "The property whose value is compared."
+     },
+     "normalize_by": {
+      "default": "none",
+      "description": "\"none\" compares whole values. \"improvement_area_sf\" or \"land_area_sf\" converts each comparable to…",
+      "type": "string",
+      "enum": [
+       "none",
+       "improvement_area_sf",
+       "land_area_sf"
+      ]
+     },
+     "adjustment_combine": {
+      "default": "sum",
+      "description": "\"sum\" adds a comparable's percentage adjustments and applies the total once (the usual adjustment…",
+      "type": "string",
+      "enum": [
+       "sum",
+       "compound"
+      ]
+     },
+     "comparables": {
+      "minItems": 3,
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The comparable properties, 3 to 200, chosen by the caller. Values must be on the same basis as th…"
+     }
+    },
+    "required": [
+     "tax_year",
+     "subject",
+     "comparables"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calc_walt",
+   "title": "Weighted average lease term (WALT)",
+   "description": "Weighted average remaining lease term in years as of a date (actual days ÷ 365.25), weighted by each lease's area_sf (weight_by \"area\") or annual_rent (weight_by \"rent\"). Deterministic: the same inputs always give the…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Date to measure remaining term from, YYYY-MM-DD."
+     },
+     "weight_by": {
+      "default": "area",
+      "description": "How each lease is weighted: \"area\" uses its area_sf, \"rent\" its annual_rent (that field is then r…",
+      "type": "string",
+      "enum": [
+       "area",
+       "rent"
+      ]
+     },
+     "leases": {
+      "minItems": 1,
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Leases in the portfolio or building."
+     }
+    },
+    "required": [
+     "as_of",
+     "leases"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "doc_abstract_lease",
+   "title": "Lease abstract with amendments",
+   "description": "Current-state lease abstract from a lease and its amendments, with amendment precedence, as of as_of. Give each document's pages with the candidates you extracted (checked exactly as doc_verify_facts checks them), or…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documents": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The lease and its amendments. Each needs pages with candidates or facts, or facts alone."
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Date the facts are stated as of (YYYY-MM-DD), usually today."
+     },
+     "subject": {
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^fl:[a-z]+:[^\\s:]+(?::[^\\s]+)?$",
+      "description": "FactLot URN the facts are about, e.g. your lease's fl:lease:… ID. Default: the document ID."
+     }
+    },
+    "required": [
+     "documents",
+     "as_of"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "doc_check_use_conflict",
+   "title": "Check a proposed use against exclusives",
+   "description": "Check a proposed use (a description, plus an optional use category or 2022 NAICS code) against a center's verified lease.exclusive_use and lease.prohibited_uses facts (from doc_verify_facts or doc_abstract_lease; each…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "facts": {
+      "minItems": 1,
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {},
+       "description": "A FactLot fact, as doc_verify_facts or doc_abstract_lease returned it."
+      },
+      "description": "Verified lease.exclusive_use and lease.prohibited_uses facts for the center, from doc_verify_fact…"
+     },
+     "proposed_use": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "description": "The proposed use as described, e.g. \"coffee shop selling espresso drinks and pastries\"."
+       },
+       "category": {
+        "description": "Optional use category id from FactLot's vocabulary (spec/schemas/vocabularies/use-categories.json…",
+        "type": "string",
+        "maxLength": 100
+       },
+       "naics": {
+        "description": "Optional 2022 NAICS code, 2 to 6 digits; a shorter code matches every category under it (7225 mat…",
+        "type": "string",
+        "pattern": "^[0-9]{2,6}$"
+       }
+      },
+      "required": [
+       "text"
+      ],
+      "description": "The use to check."
+     }
+    },
+    "required": [
+     "facts",
+     "proposed_use"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "doc_compare",
+   "title": "Compare asserted values with a lease",
+   "description": "Compare values another document asserts (an estoppel, rent roll or offering memo, mapped by you to predicates) with verified lease facts from doc_abstract_lease or doc_verify_facts. Each asserted value comes back matc…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease_facts": {
+      "minItems": 1,
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {},
+       "description": "A FactLot fact, as doc_verify_facts returned it."
+      },
+      "description": "Verified lease facts: the facts from doc_abstract_lease (or doc_verify_facts). Facts another fact…"
+     },
+     "asserted": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Values another document states (an estoppel, a rent roll, an OM), mapped to predicates."
+     }
+    },
+    "required": [
+     "lease_facts",
+     "asserted"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "doc_predicates",
+   "title": "Lease predicate catalog",
+   "description": "Look up the lease predicates doc_verify_facts and doc_abstract_lease know (lease.expiration_date, lease.base_rent_schedule, lease.go_dark, ...) before extracting: for each, its value shape as JSON Schema, one valid ex…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "predicate": {
+      "description": "One predicate to describe, e.g. lease.go_dark. Omit both predicate and prefix for every lease pre…",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "prefix": {
+      "description": "Only predicates starting with this, e.g. \"lease.renewal\" or \"lease.\". Give predicate or prefix, n…",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "doc_spread_statement",
+   "title": "Spread an operating statement",
+   "description": "Spread a T-12, operating statement, budget or rent roll summary YOU read, onto FactLot's published chart of accounts (multifamily, commercial, or hotel after the USALI summary), deterministically; FactLot runs no mode…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "document": {
+      "type": "object",
+      "properties": {
+       "pages": {
+        "type": "array",
+        "description": "The document's text, one string per page in order: pages[0] is page 1. Send the text as…",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sha256": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$",
+        "description": "Optional SHA-256 (lowercase hex) of the original file. When given, document_id is fl:document:sha…"
+       },
+       "title": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Document title for citations, e.g. \"First Amendment to Lease\"."
+       },
+       "ocr_pages": {
+        "type": "array",
+        "description": "Optional: pages (1-based) whose text came from OCR rather than the file's text layer (d…",
+        "items": {
+         "type": "integer"
+        }
+       }
+      },
+      "required": [
+       "pages"
+      ],
+      "description": "The statement's pages."
+     },
+     "property_type": {
+      "type": "string",
+      "enum": [
+       "multifamily",
+       "commercial",
+       "hotel"
+      ],
+      "description": "Which chart of accounts to use: multifamily, commercial (office, retail, industrial), or hotel (U…"
+     },
+     "statement_type": {
+      "description": "What the document is; echoed back.",
+      "type": "string",
+      "enum": [
+       "t12",
+       "operating_statement",
+       "budget",
+       "rent_roll_summary",
+       "other"
+      ]
+     },
+     "period": {
+      "description": "Default period label for lines that give none.",
+      "type": "string",
+      "maxLength": 100
+     },
+     "lines": {
+      "minItems": 1,
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The statement's lines as you read them: every income, expense and capital line, the statement's o…"
+     },
+     "tolerance": {
+      "description": "Largest difference, in the statement's units, at which a subtotal or total still foots. Default:…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000
+     }
+    },
+    "required": [
+     "document",
+     "property_type",
+     "lines"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "doc_verify_claim",
+   "title": "Verify a claim against a document",
+   "description": "Check one claim against a document page: {predicate, value} (anything doc_verify_facts accepts) or a short claim sentence ({text} or a bare string), plus the verbatim quote and page it rests on. Returns supported (the…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "document": {
+      "type": "object",
+      "properties": {
+       "pages": {
+        "type": "array",
+        "description": "The document's text, one string per page in order: pages[0] is page 1. Send the text as…",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sha256": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$",
+        "description": "Optional SHA-256 (lowercase hex) of the original file. When given, document_id is fl:document:sha…"
+       },
+       "title": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Document title for citations, e.g. \"First Amendment to Lease\"."
+       },
+       "ocr_pages": {
+        "type": "array",
+        "description": "Optional: pages (1-based) whose text came from OCR rather than the file's text layer (d…",
+        "items": {
+         "type": "integer"
+        }
+       }
+      },
+      "required": [
+       "pages"
+      ],
+      "description": "The document the quote is from."
+     },
+     "claim": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "description": "A short claim sentence, read as {text: the sentence}; its numbers and dates are checked."
+       },
+       {
+        "type": "object",
+        "description": "Either {predicate, value} or {text}."
+       }
+      ]
+     },
+     "quote": {
+      "type": "string",
+      "maxLength": 5000,
+      "description": "Verbatim text from the page that the claim rests on."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "1-based page the quote is on."
+     }
+    },
+    "required": [
+     "document",
+     "claim",
+     "quote",
+     "page"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "doc_verify_facts",
+   "title": "Verify extracted document facts",
+   "description": "Check values YOU extracted from a document against its text, deterministically; FactLot runs no model. Send the pages as text and one candidate per value: {predicate, value, quote, page}. Each candidate is checked in…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "document": {
+      "type": "object",
+      "properties": {
+       "pages": {
+        "type": "array",
+        "description": "The document's text, one string per page in order: pages[0] is page 1. Send the text as…",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sha256": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$",
+        "description": "Optional SHA-256 (lowercase hex) of the original file. When given, document_id is fl:document:sha…"
+       },
+       "title": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Document title for citations, e.g. \"First Amendment to Lease\"."
+       },
+       "ocr_pages": {
+        "type": "array",
+        "description": "Optional: pages (1-based) whose text came from OCR rather than the file's text layer (d…",
+        "items": {
+         "type": "integer"
+        }
+       }
+      },
+      "required": [
+       "pages"
+      ],
+      "description": "The document the candidates were read from."
+     },
+     "candidates": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Values you extracted, each with its quote and page."
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Date the facts are stated as of (YYYY-MM-DD), usually today."
+     },
+     "subject": {
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^fl:[a-z]+:[^\\s:]+(?::[^\\s]+)?$",
+      "description": "FactLot URN the facts are about, e.g. your lease's fl:lease:… ID. Default: the document ID."
+     }
+    },
+    "required": [
+     "document",
+     "candidates",
+     "as_of"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "estoppel_prepare",
+   "title": "Prepare the statements of a tenant estoppel certificate",
+   "description": "Prepare the standard statements of a tenant estoppel certificate from verified lease facts, for a lender or buyer who wants the tenant to confirm the lease. Give the lease's facts (doc_abstract_lease or doc_verify_fac…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lease_facts": {
+      "minItems": 1,
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {}
+      },
+      "description": "The lease's verified facts, for the lease and every amendment (doc_abstract_lease's facts, or doc…"
+     },
+     "parties": {
+      "type": "object",
+      "properties": {
+       "tenant": {
+        "type": "object",
+        "description": "The tenant that will sign the certificate."
+       },
+       "landlord": {
+        "type": "object",
+        "description": "The landlord the certificate is given about."
+       },
+       "requested_by": {
+        "type": "object",
+        "description": "The lender or buyer the certificate is for, if known. The tenant's answers are for it t…"
+       }
+      },
+      "required": [
+       "tenant",
+       "landlord"
+      ],
+      "description": "The parties."
+     },
+     "premises": {
+      "type": "object",
+      "properties": {
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "description": "The premises in words: address and suite."
+       }
+      },
+      "required": [
+       "label"
+      ],
+      "description": "The leased premises."
+     },
+     "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "The date of the certificate, YYYY-MM-DD. The tool reads no clock: the current rent step and the n…"
+     },
+     "documents": {
+      "description": "Optional: which cited document is the lease and which are amendments. Without it, a document whos…",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "landlord_records": {
+      "description": "Optional figures from the landlord's own records. They have no lease source and are marked as the…",
+      "type": "object",
+      "properties": {
+       "rent_paid_through": {
+        "description": "The date through which the landlord's own ledger shows rent paid. It is not a lease term: it is s…",
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "security_deposit_held": {
+        "description": "The deposit the landlord's ledger shows held, USD. Compared with the lease's figure; a difference…",
+        "type": "number",
+        "minimum": 0
+       }
+      }
+     }
+    },
+    "required": [
+     "lease_facts",
+     "parties",
+     "premises",
+     "as_of"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "fact_package_create",
+   "title": "Create a fact package",
+   "description": "Bundle FactLot facts (each must pass fact_validate) into a fact package a counterparty can verify: canonical JSON (RFC 8785) of every fact, an RFC 6962 Merkle tree over the facts, the source documents the facts cite w…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "facts": {
+      "minItems": 1,
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {},
+       "description": "A FactLot fact (it must pass fact_validate)."
+      },
+      "description": "The facts to package, in order: verified facts from the doc_* tools or any facts that pass fact_v…"
+     },
+     "title": {
+      "description": "A title for the package.",
+      "type": "string",
+      "maxLength": 500
+     },
+     "created_at": {
+      "description": "When the package was made (ISO 8601 with offset). FactLot adds no clock time, so the same input a…",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "created_by": {
+      "description": "The organization making the package.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "documents": {
+      "description": "Source documents to describe beyond what the facts cite (a title, the file's sha256). Every docum…",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "required": [
+     "facts"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "fact_package_send",
+   "title": "Send a fact package to a counterparty for confirmation",
+   "description": "Send a fact package to another firm for confirmation through the FactLot record, and get back a link for them. For an expense (CAM) reconciliation: the tenant's facts (lease terms and the landlord's statement figures,…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "package": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "The package from fact_package_create (signed or not)."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "expense_reconciliation",
+       "fact_confirmation",
+       "estoppel",
+       "rent_roll"
+      ],
+      "description": "What is being confirmed. estoppel: the statements from estoppel_prepare, answered by the tenant a…"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "A title the counterparty sees."
+     },
+     "subject": {
+      "type": "object",
+      "properties": {
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "description": "What it is about, in words (for example an address)."
+       },
+       "record_id": {
+        "type": "string",
+        "pattern": "^par_[0-9A-Za-z]{13}$"
+       },
+       "urn": {
+        "type": "string",
+        "maxLength": 120,
+        "pattern": "^fl:[a-z_]+:[A-Za-z0-9_.:-]+$"
+       }
+      },
+      "required": [
+       "label"
+      ],
+      "description": "The property or lease the facts are about."
+     },
+     "from": {
+      "type": "object",
+      "properties": {
+       "organisation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "person": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "email": {
+        "description": "Kept by FactLot to reach the person; never shown to the other party.",
+        "type": "string",
+        "maxLength": 200
+       }
+      },
+      "required": [
+       "organisation",
+       "person"
+      ],
+      "description": "The sender: organisation, person, email."
+     },
+     "to": {
+      "type": "object",
+      "properties": {
+       "organisation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "person": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "email": {
+        "description": "Kept by FactLot; never shown to anyone else.",
+        "type": "string",
+        "maxLength": 200
+       }
+      },
+      "required": [
+       "organisation"
+      ],
+      "description": "The counterparty."
+     },
+     "items": {
+      "minItems": 1,
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The line items. The counterparty answers each state_ours item."
+     },
+     "calculation": {
+      "description": "A calc tool's output (for example calc_cam_reconciliation) shown to the counterparty with every s…",
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "relying_parties": {
+      "description": "Estoppel and rent_roll only: a label for each lender or buyer that is to get its own view link an…",
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      }
+     },
+     "estoppel_links": {
+      "description": "Rent roll only: the sender's status link (status_link_for_sender) of each estoppel that backs a m…",
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 500
+      }
+     },
+     "attestation": {
+      "description": "The attestation that the hosted FactLot service returned with package_items from audit_expense_st…",
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "approved_by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The full name of the person at the sender who reviewed every item and approved sending this packa…"
+     },
+     "approval_confirmed": {
+      "type": "boolean",
+      "description": "Confirms that the person named in approved_by reviewed every item, both figures, the quote and pa…"
+     }
+    },
+    "required": [
+     "package",
+     "kind",
+     "title",
+     "subject",
+     "from",
+     "to",
+     "items",
+     "approved_by",
+     "approval_confirmed"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "fact_package_status",
+   "title": "Read a sent fact package's status and answers",
+   "description": "Read the status of a package sent with fact_package_send: for each item, whether the counterparty agreed or disputed it (with their reason and who answered), which items the sender accepted, the reliances recorded, an…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status_link": {
+      "description": "The sender's private status link from fact_package_send.",
+      "type": "string",
+      "maxLength": 500
+     },
+     "package_id": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "token": {
+      "description": "The sender's private token (with package_id), if there is no link.",
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "fact_package_verify",
+   "title": "Verify a fact package",
+   "description": "Verify a fact package from fact_package_create: recompute every fact's hash, the Merkle root and the digest from the content (any changed fact, title, date or document list shows as a mismatch); check each fact agains…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "package": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "A fact package from fact_package_create, signed or not."
+     },
+     "public_key": {
+      "description": "The signer's Ed25519 public key you trust: 32 bytes as base64url (a JWK's x). With it the signatu…",
+      "type": "string",
+      "maxLength": 200
+     },
+     "documents": {
+      "description": "Optional: the source documents' pages (with sha256 when the facts cite the file's hash). Each fac…",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "required": [
+     "package"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "fact_validate",
+   "title": "Validate a FactLot fact",
+   "description": "Check one FactLot fact against the published fact schema (spec/schemas/fact.json): subject URN, dotted predicate, as_of date, provenance, optional rights; unknown fields are rejected at every level. Rules: every fact…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fact": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "A FactLot fact: subject, predicate, value, as_of, provenance (with sources), optional rights."
+     }
+    },
+    "required": [
+     "fact"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "fetch",
+   "title": "Fetch a FactLot knowledge document",
+   "description": "Fetch the full text of a FactLot knowledge document by the id returned from search. With a registry loaded, a registry fact's source document_id (fl:document:sha256-…) returns that source snapshot: publisher, dataset,…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Document id from search, e.g. tool:calc_cam_reconciliation, or a registry source snapshot's FactL…"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "id_building",
+   "title": "FactLot building ID",
+   "description": "Deterministic FactLot ID for a building from its street address: county FIPS, ZIP code, and street line. Every condominium unit, suite, and floor at the address gets the same building ID, offline. id_space takes it fo…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state_fips": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "2-digit state FIPS code, e.g. \"11\" for the District of Columbia."
+     },
+     "county_fips": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "3-digit county FIPS code, e.g. \"001\"."
+     },
+     "zip": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "5-digit ZIP code of the address, e.g. \"20002\" (ZIP+4 accepted)."
+     },
+     "street": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Street line: house number and street, e.g. \"208 Massachusetts Ave NE\". A suite, unit or floor is…"
+     }
+    },
+    "required": [
+     "state_fips",
+     "county_fips",
+     "zip",
+     "street"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "id_document",
+   "title": "FactLot document ID",
+   "description": "Content-addressed FactLot ID (SHA-256) for a document such as a lease, amendment, or estoppel.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "content_base64": {
+      "description": "Base64 of the exact file bytes (preferred: every party gets the same ID).",
+      "type": "string"
+     },
+     "text": {
+      "description": "Document text, UTF-8 encoded before hashing. Use only when bytes are unavailable.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "id_entity",
+   "title": "FactLot legal-entity ID",
+   "description": "Deterministic FactLot ID for a legal entity (LLC, LP, corporation, trust) from its registry jurisdiction and file number, or from its LEI (an LEI whose ISO 17442 check digits do not match is rejected).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jurisdiction": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Registry jurisdiction, e.g. \"us-de\" for Delaware, or \"lei\" for a Legal Entity Identifier."
+     },
+     "registry_number": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "File number issued by that registry, or the 20-character LEI (its ISO 17442 check digits are veri…"
+     }
+    },
+    "required": [
+     "jurisdiction",
+     "registry_number"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "id_parcel",
+   "title": "FactLot parcel ID",
+   "description": "Deterministic FactLot ID for a parcel from state FIPS, county FIPS, and the assessor's parcel number (APN). The same parcel always yields the same ID, offline. It serves as the join key across systems. APNs that diffe…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state_fips": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "2-digit state FIPS code, e.g. \"06\" for California."
+     },
+     "county_fips": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "3-digit county FIPS code, e.g. \"037\" for Los Angeles County."
+     },
+     "apn": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Assessor's parcel number exactly as the county prints it. Letter case and the separator character…"
+     }
+    },
+    "required": [
+     "state_fips",
+     "county_fips",
+     "apn"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "id_parse",
+   "title": "Parse a FactLot ID",
+   "description": "Validate a FactLot URN and return its kind, components, and short ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "urn": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "A FactLot URN to validate, e.g. fl:parcel:us-06037:5432001012."
+     }
+    },
+    "required": [
+     "urn"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "id_space",
+   "title": "FactLot space (suite) ID",
+   "description": "FactLot ID for a suite or unit within a building, given the building's FactLot URN (from id_building). Suite designators are normalized: \"Suite 100\", \"Ste 100\" and \"#100\" agree, while \"1-20\" and \"120\" stay distinct.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "building_urn": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "FactLot building URN from id_building, e.g. fl:building:us-11001:20002:208-massachusetts-ave-ne (…"
+     },
+     "suite": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Suite or unit as written (\"Suite 400\", \"STE 400\", \"#400\", \"3rd Floor\" all normalize)."
+     }
+    },
+    "required": [
+     "building_urn",
+     "suite"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "lease_comp_search",
+   "title": "Search GSA lease comps (federal tenant)",
+   "description": "Search the 6,994 lease comps from the U.S. General Services Administration's Lease Inventory (October 2026 file, FactLot release lease-comps-gsa-2026-11-04), bundled with FactLot: works offline and on the hosted API,…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "description": "Two-letter state or territory code, e.g. \"TX\".",
+      "type": "string",
+      "pattern": "^[A-Za-z]{2}$"
+     },
+     "county_fips": {
+      "description": "5-digit county FIPS code (state + county), e.g. \"48201\" for Harris County, Texas. Connecticut use…",
+      "type": "string",
+      "pattern": "^[0-9]{5}$"
+     },
+     "city": {
+      "description": "City as GSA writes it, matched whole and ignoring case, e.g. \"Houston\".",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "zip": {
+      "description": "5-digit ZIP code (ZIP+4 accepted), e.g. \"77002\".",
+      "type": "string",
+      "pattern": "^[0-9]{5}(-[0-9]{4})?$"
+     },
+     "near": {
+      "description": "Comps within a radius of a point, by great-circle distance to the coordinates GSA's file gives fo…",
+      "type": "object",
+      "properties": {
+       "latitude": {
+        "type": "number",
+        "minimum": -90,
+        "maximum": 90,
+        "description": "Latitude, degrees."
+       },
+       "longitude": {
+        "type": "number",
+        "minimum": -180,
+        "maximum": 180,
+        "description": "Longitude, degrees."
+       },
+       "radius_miles": {
+        "type": "number",
+        "maximum": 500,
+        "description": "Radius in miles (at most 500). Must be greater than 0.",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "latitude",
+       "longitude",
+       "radius_miles"
+      ]
+     },
+     "min_rentable_sf": {
+      "description": "Smallest lease rentable area, SF.",
+      "type": "number",
+      "minimum": 0
+     },
+     "max_rentable_sf": {
+      "description": "Largest lease rentable area, SF.",
+      "type": "number",
+      "minimum": 0
+     },
+     "commencement_from": {
+      "description": "Earliest lease commencement (effective) date, YYYY-MM-DD.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "commencement_to": {
+      "description": "Latest lease commencement (effective) date, YYYY-MM-DD.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "min_rent_psf_yr": {
+      "description": "Lowest current rent, USD per rentable SF per year (GSA's current annual rent divided by the RSF).",
+      "type": "number",
+      "minimum": 0
+     },
+     "max_rent_psf_yr": {
+      "description": "Highest current rent, USD per rentable SF per year.",
+      "type": "number",
+      "minimum": 0
+     },
+     "property_type": {
+      "description": "office, industrial (GSA warehouse) or other (GSA special space): the largest use in the lease.",
+      "type": "string",
+      "enum": [
+       "office",
+       "industrial",
+       "other"
+      ]
+     },
+     "expense_basis": {
+      "description": "full_service (GSA fully serviced) or not_full_service.",
+      "type": "string",
+      "enum": [
+       "full_service",
+       "not_full_service"
+      ]
+     },
+     "sort": {
+      "description": "Order of results: distance_asc (the default with near; needs near), commencement_desc (the defaul…",
+      "type": "string",
+      "enum": [
+       "commencement_desc",
+       "commencement_asc",
+       "expiration_asc",
+       "expiration_desc",
+       "rent_psf_desc",
+       "rent_psf_asc",
+       "rentable_sf_desc",
+       "rentable_sf_asc",
+       "distance_asc"
+      ]
+     },
+     "limit": {
+      "default": 25,
+      "description": "Maximum comps returned (1–200, default 25); the summary covers every match.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "lease_comp_validate",
+   "title": "Validate a lease comp and derive its NER",
+   "description": "Check a lease comparable one firm shares with others, as a FactLot fact with predicate lease.comp, and derive its net effective rent. The fact goes through fact_validate (schema, citations, rights), then the comp's ow…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fact": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "A FactLot fact with predicate lease.comp: subject (an fl:lease: URN), value (the comp), as_of, pr…"
+     },
+     "profile": {
+      "default": "share",
+      "description": "share (default): a comp offered to other firms: needs the deal's starting rent, escalations, free…",
+      "type": "string",
+      "enum": [
+       "share",
+       "observed"
+      ]
+     },
+     "discount_rate_annual": {
+      "default": 0.08,
+      "description": "Annual discount rate for the discounted NER (an assumption, not part of the comp). 0 gives the st…",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    },
+    "required": [
+     "fact"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_coverage",
+   "title": "What the registry holds",
+   "description": "The counties (with parcel and building counts), entity registries, and crosswalk systems this FactLot Registry file holds, each with its sources and as-of dates. A miss outside these regions means not loaded, not abse…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {
+      "description": "true: each county also carries fields, the share of its parcels with each fact group it holds and…",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_get",
+   "title": "Get a registry record",
+   "description": "Everything the FactLot Registry knows about a parcel, legal entity, or building: status, current cited facts (owner of record, situs address, property category, areas, values), ownership links, external IDs, and for a…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "urn": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "FactLot URN of a parcel, entity, or building, e.g. fl:parcel:us-48201:0011440000001 (Harris Count…"
+     },
+     "include_history": {
+      "default": false,
+      "description": "Also return every fact from every snapshot, superseded ones included (history lists current facts…",
+      "type": "boolean"
+     },
+     "as_of": {
+      "description": "Date (YYYY-MM-DD): return the facts and ownership links current on that date, from the snapshots…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     }
+    },
+    "required": [
+     "urn"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_lookup_batch",
+   "title": "Look up many parcels (batch)",
+   "description": "Up to 50 parcels in any loaded state in one call (a loan tape, a broker's list, a client's accounts), each item naming one parcel by exactly one of: urn (a FactLot parcel URN); apn with state_fips and county_fips (3 d…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The parcels (1–50), each by exactly one of urn, apn (with its county) or address."
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_owned_by",
+   "title": "Parcels owned by an entity",
+   "description": "Commercial parcels currently linked to a legal entity as owner of record (inferred links carry a confidence), each with the building it belongs to, plus a per-building summary so condominium units count once per build…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "entity_urn": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "FactLot entity URN, e.g. fl:entity:us-tx:0801111111."
+     }
+    },
+    "required": [
+     "entity_urn"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_recorded_facts",
+   "title": "Recorded sales and documents of a parcel",
+   "description": "Every recorded sale and document of a parcel (transaction.sale, transaction.deed, debt.mortgage_recorded, debt.mortgage_satisfaction_recorded), newest first in registry_get's order, each a whole fact with its citation…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "urn": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "FactLot parcel URN, e.g. fl:parcel:us-36061:1012920015."
+     },
+     "predicate": {
+      "description": "Only this predicate's facts.",
+      "type": "string",
+      "enum": [
+       "transaction.sale",
+       "transaction.deed",
+       "debt.mortgage_recorded",
+       "debt.mortgage_satisfaction_recorded"
+      ]
+     },
+     "cursor": {
+      "description": "next_cursor from the previous page; omit for the first page.",
+      "type": "string",
+      "maxLength": 64
+     },
+     "limit": {
+      "default": 50,
+      "description": "Facts per page (1 to 100).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "urn"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_resolve_external",
+   "title": "Resolve an external ID",
+   "description": "Find the FactLot URN for an ID from another system, e.g. system \"sdat_account\" (a Maryland SDAT account number), \"hcad_account\" (a Harris CAD account number), \"nyc_bbl\" (a New York City borough-block-lot), \"la_ain\" (a…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "system": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Crosswalk system name, e.g. \"sdat_account\" (Maryland), \"hcad_account\" (Harris County, Texas) or \"…"
+     },
+     "external_id": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "The ID in that system."
+     }
+    },
+    "required": [
+     "system",
+     "external_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_resolve_parcel",
+   "title": "Resolve a parcel in the registry",
+   "description": "Find a parcel's FactLot URN from state FIPS, county FIPS, and APN, if the registry holds it. A miss returns urn null with coverage: whether that county is loaded in this registry. Requires a FactLot Registry (public-r…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state_fips": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "2-digit state FIPS, e.g. \"48\" for Texas, \"36\" for New York."
+     },
+     "county_fips": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "3-digit county FIPS, e.g. \"201\" for Harris County, Texas, or \"061\" for New York County (Manhattan)."
+     },
+     "apn": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Parcel or account number as the county prints it: an appraisal district account number in Texas,…"
+     }
+    },
+    "required": [
+     "state_fips",
+     "county_fips",
+     "apn"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_search_address",
+   "title": "Search parcels by address",
+   "description": "Find commercial parcels by situs address. Matches whole words of the street line (the part before the first comma), normalized: 'Street' = 'St', 'Northwest' = 'N.W.' = 'NW'; a suite, unit, '#' or floor is ignored. A n…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "Street address ('1200 Main St, Houston, TX 77002'), or a house number and street words, or a stre…",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "address": {
+      "description": "The same as query (give one of the two).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "state": {
+      "description": "State, two letters or full name ('TX', 'Texas'): keeps the answer to that state, as a state after…",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+     },
+     "city": {
+      "description": "City ('Houston'): matches in it come first; it never filters. Replaces a city named in the query.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "postal_code": {
+      "description": "5-digit ZIP code (or ZIP+4): matches with it come first; it never filters, since some rolls write…",
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 10
+     },
+     "county_fips": {
+      "description": "County FIPS code, 5 digits ('48201') or 3 with state ('201'): keeps the answer to that county, re…",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 5
+     },
+     "limit": {
+      "default": 20,
+      "description": "Maximum results (1–100).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_search_entities",
+   "title": "Search legal entities by name",
+   "description": "Find registered business entities (LLCs, LPs, corporations) by name. Natural persons are not searchable. Requires a FactLot Registry (public-record facts about commercial property, each cited to the source file and re…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Entity name or part of one."
+     },
+     "limit": {
+      "default": 20,
+      "description": "Maximum results (1–100).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_tx_equity_candidates",
+   "title": "Texas unequal-appraisal candidates",
+   "description": "Houston (Harris County HCAD) & Texas commercial property unequal-appraisal comparable candidates (Tax Code §41.43(b)(3)), from one tax year of the subject's appraisal district roll (the newest year whose roll gives th…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "urn": {
+      "description": "FactLot parcel URN of the subject, e.g. fl:parcel:us-48201:0011440000001. Give this, or county_fi…",
+      "type": "string",
+      "maxLength": 500
+     },
+     "state_fips": {
+      "description": "With county_fips and apn: \"48\" (Texas), the only state served.",
+      "type": "string",
+      "maxLength": 16
+     },
+     "county_fips": {
+      "description": "3-digit Texas county FIPS, e.g. \"201\" for Harris County.",
+      "type": "string",
+      "maxLength": 16
+     },
+     "apn": {
+      "description": "Appraisal district account number as the district prints it.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "area_band": {
+      "default": 0.35,
+      "description": "Improvement area band as a share of the subject's (0.35: within ±35%). Must be greater than 0.",
+      "type": "number",
+      "maximum": 1,
+      "minimum": 0
+     },
+     "year_band": {
+      "default": 15,
+      "description": "Year-built band in years, applied when both the subject's and the candidate's are known.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "min_matches": {
+      "default": 10,
+      "description": "Widen from the neighborhood and ZIP code tiers to the whole county when they hold fewer than this.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "limit": {
+      "default": 50,
+      "description": "Maximum candidates returned (1–200; a larger value is refused). Fewer are returned when fewer mee…",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "tax_year": {
+      "description": "Roll year to compare in: the subject and every candidate are read from that year's roll files onl…",
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2100
+     },
+     "same_building_class": {
+      "default": false,
+      "description": "Only parcels whose building class (from the compared roll year) is exactly the subject's. Not app…",
+      "type": "boolean"
+     },
+     "same_local_use_code": {
+      "default": false,
+      "description": "Only parcels whose local use code (the district's own use or class code) is exactly the subject's…",
+      "type": "boolean"
+     },
+     "local_use_codes": {
+      "description": "Only parcels whose local use code is one of these, compared exactly as the roll prints them (1–50…",
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "registry_tx_equity_candidates_batch",
+   "title": "Texas unequal-appraisal candidates (batch)",
+   "description": "registry_tx_equity_candidates for many subjects in one call (1–50, e.g. a consultant's client parcels): each subject's id (your label, echoed back) and its urn, or county_fips and apn, plus the rule parameters once fo…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "subjects": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The subject parcels (1–50): each one's id and its urn, or county_fips and apn (with state_fips 48…"
+     },
+     "area_band": {
+      "default": 0.35,
+      "description": "Improvement area band as a share of the subject's (0.35: within ±35%). Must be greater than 0.",
+      "type": "number",
+      "maximum": 1,
+      "minimum": 0
+     },
+     "year_band": {
+      "default": 15,
+      "description": "Year-built band in years, applied when both the subject's and the candidate's are known.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "min_matches": {
+      "default": 10,
+      "description": "Widen from the neighborhood and ZIP code tiers to the whole county when they hold fewer than this.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "limit": {
+      "default": 50,
+      "description": "Maximum candidates returned (1–200; a larger value is refused). Fewer are returned when fewer mee…",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "tax_year": {
+      "description": "Roll year to compare in: the subject and every candidate are read from that year's roll files onl…",
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2100
+     },
+     "same_building_class": {
+      "default": false,
+      "description": "Only parcels whose building class (from the compared roll year) is exactly the subject's. Not app…",
+      "type": "boolean"
+     },
+     "same_local_use_code": {
+      "default": false,
+      "description": "Only parcels whose local use code (the district's own use or class code) is exactly the subject's…",
+      "type": "boolean"
+     },
+     "local_use_codes": {
+      "description": "Only parcels whose local use code is one of these, compared exactly as the roll prints them (1–50…",
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     }
+    },
+    "required": [
+     "subjects"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rent_roll_certify",
+   "title": "Certify a rent roll against the leases, line by line",
+   "description": "Certify a commercial rent roll for a lender or buyer: check each line of the roll, given as verified facts (each value with its verbatim quote and page from the rent roll document), against the leases' verified facts…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "property": {
+      "type": "object",
+      "properties": {
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "description": "The property in words: name and address."
+       }
+      },
+      "required": [
+       "label"
+      ]
+     },
+     "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "The date of the rent roll, YYYY-MM-DD. The tool reads no clock: the current rent step, the leases…"
+     },
+     "parties": {
+      "type": "object",
+      "properties": {
+       "certifier": {
+        "type": "object",
+        "description": "The party that certifies the rent roll."
+       },
+       "relying_party": {
+        "type": "object",
+        "description": "The lender or buyer the certification is for, if known."
+       }
+      },
+      "required": [
+       "certifier"
+      ],
+      "description": "The parties."
+     },
+     "roll_document": {
+      "description": "Optional: the rent roll document.",
+      "type": "object",
+      "properties": {
+       "title": {
+        "description": "The rent roll's title as printed, for the report.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+       }
+      }
+     },
+     "building_area_sf": {
+      "description": "Optional: the building's total rentable area. Vacant area is then the building area less the occu…",
+      "type": "number",
+      "minimum": 0
+     },
+     "roll_lines": {
+      "minItems": 1,
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The rent roll's lines."
+     },
+     "leases": {
+      "description": "The leases, one entry per tenant with the facts of the lease and its amendments.",
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "tolerance": {
+      "type": "object",
+      "properties": {
+       "annual_usd": {
+        "description": "A difference of annual base rent up to this many dollars is a match within rounding (monthly rent…",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "psf": {
+        "description": "A difference of rent per SF up to this many dollars is a match within rounding. Default 0.01.",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 5
+       }
+      }
+     }
+    },
+    "required": [
+     "property",
+     "as_of",
+     "parties",
+     "roll_lines"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "report_create",
+   "title": "Create a client-ready report (XLSX, PDF, ICS)",
+   "description": "Hosted FactLot tool (api.factlot.com only). Builds a client-ready document by code, with no model: tx_unequal_appraisal (calc_tx_unequal_appraisal: evidence packet PDF or adjustment-grid workbook with live formulas; s…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "tx_unequal_appraisal",
+       "lease_abstract",
+       "cam_reconciliation",
+       "debt_sizing",
+       "asc842_schedule",
+       "compare_proposals",
+       "dcf_summary",
+       "critical_dates",
+       "tx_protest_deadline",
+       "property_sheet",
+       "expense_audit",
+       "expense_audit_portfolio",
+       "estoppel_certificate",
+       "rent_roll_certificate"
+      ],
+      "description": "Which report."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "xlsx",
+       "pdf",
+       "ics"
+      ],
+      "description": "xlsx, pdf, or ics (critical_dates and tx_protest_deadline). tx_protest_deadline comes as ics or p…"
+     },
+     "input": {
+      "description": "lease_abstract only: the doc_abstract_lease result, used when arguments are not sent (each page t…",
+      "type": "object"
+     },
+     "arguments": {
+      "description": "The tool's arguments. Required for every kind but lease_abstract: FactLot runs the tool on them a…",
+      "type": "object"
+     },
+     "context": {
+      "description": "Optional title, prepared-for line, and citations (text only).",
+      "type": "object",
+      "properties": {
+       "title": {
+        "description": "Report title shown on the cover, e.g. the property or lease name. Defaults to one from the result.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "prepared_for": {
+        "description": "Who the report is prepared for, printed under the title.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "subject_citation": {
+        "type": "object",
+        "description": "tx_unequal_appraisal: where the subject's value comes from (document_id, locator, as_of…"
+       },
+       "comparable_citations": {
+        "description": "tx_unequal_appraisal: citations by comparable id (or #1, #2 … for comparables without an id), for…",
+        "type": "object",
+        "additionalProperties": {
+         "type": "object"
+        }
+       },
+       "sources": {
+        "type": "array",
+        "description": "tx_unequal_appraisal: the `sources` of registry_tx_equity_candidates (or registry_get)…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "candidates": {
+        "type": "array",
+        "description": "tx_unequal_appraisal: the rows of registry_tx_equity_candidates' `subject` and `candida…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "estoppel_answers": {
+        "type": "array",
+        "description": "estoppel_certificate: the tenant's answers as fact_package_status returns them (items[]…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "estoppel_reliers": {
+        "type": "array",
+        "description": "estoppel_certificate: who has recorded reliance (fact_package_status reliers: who, role…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "package_attestation": {
+        "type": "object",
+        "description": "expense_audit, estoppel_certificate and rent_roll_certificate: whether the sent package…"
+       },
+       "estoppel_signature": {
+        "type": "object",
+        "description": "estoppel_certificate: the tenant's electronic signature as fact_package_status returns…"
+       },
+       "rent_roll_reliers": {
+        "type": "array",
+        "description": "rent_roll_certificate: who has recorded reliance (fact_package_status reliers: who, rol…",
+        "items": {
+         "type": "object"
+        }
+       },
+       "selection_rule": {
+        "type": "object",
+        "description": "tx_unequal_appraisal: the `selection_rule` of registry_tx_equity_candidates as returned…"
+       }
+      }
+     },
+     "include_past": {
+      "description": "ics only: also put dates before today in the calendar (critical_dates: today in UTC; tx_protest_d…",
+      "type": "boolean"
+     },
+     "inline": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also return the file as base64 (an embedded resource) when it is under 1 MiB."
+     }
+    },
+    "required": [
+     "kind",
+     "format"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rules_tx_property_tax_protest_deadline",
+   "title": "Texas property tax protest deadline",
+   "description": "Deadline to file a Texas property tax protest with the appraisal review board: the later of May 15 or 30 days after the notice of appraised value was delivered, rolled past weekends and Texas legal holidays, plus a co…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tax_year": {
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 2100,
+      "description": "Tax year being protested, e.g. 2026."
+     },
+     "notice_delivered_date": {
+      "description": "Date the appraisal district's notice of appraised value was delivered (Tax Code §25.19), YYYY-MM-…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     },
+     "as_of": {
+      "description": "Date the status is measured from, YYYY-MM-DD. Default: the current date in US Central time (Ameri…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     }
+    },
+    "required": [
+     "tax_year"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rules_tx_property_tax_protest_deadline_batch",
+   "title": "Texas property tax protest deadlines (batch)",
+   "description": "Texas property tax protest deadlines for many notices in one call (1–200 items, e.g. a consultant's client list): each item's id, tax year and, if known, notice delivery date. Each result is exactly what rules_tx_prop…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "minItems": 1,
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "The notices to compute deadlines for (1–200): each one's id, tax year and, if known, notice deliv…"
+     },
+     "as_of": {
+      "description": "Date the status is measured from, YYYY-MM-DD. Default: the current date in US Central time (Ameri…",
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "schema_get",
+   "title": "FactLot JSON Schemas",
+   "description": "Return the FactLot data model (Fact, Provenance, SourceRef, Rights, Relationship) as JSON Schema.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search",
+   "title": "Search FactLot knowledge",
+   "description": "Search FactLot's knowledge base (tools, inputs, CRE predicates, ID and fact specifications). Returns matching document ids, titles, and URLs; call fetch for full text. A query on a subject the knowledge base does not…",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "What you are looking for, e.g. 'CAM cap non-cumulative' or 'loan sizing DSCR'."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "factlot://coverage",
+   "name": "coverage",
+   "title": "Hosted registry coverage",
+   "description": "What the hosted FactLot registry serves, by place: counties, parcel and building counts, as-of dates, entity registries, what is withheld, and how value history works. No lookup is used.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "factlot://sources",
+   "name": "sources",
+   "title": "Source catalog",
+   "description": "Every reviewed public-record source: publisher, state, review status and whether the hosted registry serves it. Each source's recorded terms are at factlot://sources/{source_id}.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "factlot://markets",
+   "name": "markets",
+   "title": "Worked examples by market",
+   "description": "The hosted places with a worked example of the registry calls, the sources' terms and what each place does not hold.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "factlot://schemas/fact",
+   "name": "fact-schema",
+   "title": "FactLot fact model (JSON Schema)",
+   "description": "Fact, Provenance, SourceRef, Rights and Relationship as JSON Schema, the same as the schema_get tool.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "factlot://schemas/tools",
+   "name": "tool-schemas",
+   "title": "Tool list",
+   "description": "Every FactLot tool with its REST path and formula; factlot://schemas/tools/{tool} gives its input JSON Schema.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "factlot://spec/id",
+   "name": "id-spec",
+   "title": "FactLot ID specification (v0.3)",
+   "description": "URN and short-ID forms for parcels, entities, buildings, spaces, documents, leases and loans, and how each natural key is normalised (docs/id-spec.md). The id_* tools compute them.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "factlot://plans",
+   "name": "plans",
+   "title": "Plans and lookup counting",
+   "description": "The hosted plans' allowances and prices, what a Pro or Team key adds when paid gating is on, and how registry lookups are counted.",
+   "mimeType": "application/json"
+  },
+  {
+   "title": "Coverage: Maryland",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/md",
+   "name": "coverage-md"
+  },
+  {
+   "title": "Coverage: District of Columbia",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/dc",
+   "name": "coverage-dc"
+  },
+  {
+   "title": "Coverage: Utah",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/ut",
+   "name": "coverage-ut"
+  },
+  {
+   "title": "Coverage: Texas",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/tx",
+   "name": "coverage-tx"
+  },
+  {
+   "title": "Coverage: New York City",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/nyc",
+   "name": "coverage-nyc"
+  },
+  {
+   "title": "Coverage: Los Angeles County",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/la",
+   "name": "coverage-la"
+  },
+  {
+   "title": "Coverage: San Francisco",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/sf",
+   "name": "coverage-sf"
+  },
+  {
+   "title": "Coverage: The City of Boston",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/boston",
+   "name": "coverage-boston"
+  },
+  {
+   "title": "Coverage: Denver",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/denver",
+   "name": "coverage-denver"
+  },
+  {
+   "title": "Coverage: Connecticut",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/ct",
+   "name": "coverage-ct"
+  },
+  {
+   "title": "Coverage: Sacramento County, California",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/county-06067",
+   "name": "coverage-county-06067"
+  },
+  {
+   "title": "Coverage: DeKalb County, Georgia",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/county-13089",
+   "name": "coverage-county-13089"
+  },
+  {
+   "title": "Coverage: Marion County, Indiana",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/county-18097",
+   "name": "coverage-county-18097"
+  },
+  {
+   "title": "Coverage: Oakland County, Michigan",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/county-26125",
+   "name": "coverage-county-26125"
+  },
+  {
+   "title": "Coverage: Wake County, North Carolina",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/county-37183",
+   "name": "coverage-county-37183"
+  },
+  {
+   "title": "Coverage: Allegheny County, Pennsylvania",
+   "description": "One hosted place: each county with its parcels, buildings, as-of date, roll years (Texas) and sources.",
+   "mimeType": "application/json",
+   "uri": "factlot://coverage/county-42003",
+   "name": "coverage-county-42003"
+  },
+  {
+   "title": "Worked example: New York City",
+   "description": "One hosted place: the example calls and what they returned, the ID system, the sources' recorded terms, limits and notices.",
+   "mimeType": "application/json",
+   "uri": "factlot://markets/new-york-city",
+   "name": "market-new-york-city"
+  },
+  {
+   "title": "Worked example: Los Angeles County",
+   "description": "One hosted place: the example calls and what they returned, the ID system, the sources' recorded terms, limits and notices.",
+   "mimeType": "application/json",
+   "uri": "factlot://markets/los-angeles",
+   "name": "market-los-angeles"
+  },
+  {
+   "title": "Worked example: San Francisco",
+   "description": "One hosted place: the example calls and what they returned, the ID system, the sources' recorded terms, limits and notices.",
+   "mimeType": "application/json",
+   "uri": "factlot://markets/san-francisco",
+   "name": "market-san-francisco"
+  },
+  {
+   "title": "Worked example: The City of Boston",
+   "description": "One hosted place: the example calls and what they returned, the ID system, the sources' recorded terms, limits and notices.",
+   "mimeType": "application/json",
+   "uri": "factlot://markets/boston",
+   "name": "market-boston"
+  },
+  {
+   "title": "Worked example: Denver",
+   "description": "One hosted place: the example calls and what they returned, the ID system, the sources' recorded terms, limits and notices.",
+   "mimeType": "application/json",
+   "uri": "factlot://markets/denver",
+   "name": "market-denver"
+  },
+  {
+   "title": "Worked example: Connecticut",
+   "description": "One hosted place: the example calls and what they returned, the ID system, the sources' recorded terms, limits and notices.",
+   "mimeType": "application/json",
+   "uri": "factlot://markets/connecticut",
+   "name": "market-connecticut"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "property_owner",
+   "title": "Who owns this property",
+   "description": "The owner of record of a commercial property from public records, cited: coverage check, parcel lookup, owner and entity facts."
+  },
+  {
+   "name": "owner_portfolio",
+   "title": "An owner's portfolio",
+   "description": "The commercial parcels linked to a registered entity as owner of record, cited, within hosted coverage."
+  },
+  {
+   "name": "parcel_value_history",
+   "title": "Value history of a parcel",
+   "description": "Market and appraised value by tax year for one parcel, each value cited; optionally as of a date."
+  },
+  {
+   "name": "tx_unequal_appraisal_candidates",
+   "title": "Texas unequal-appraisal candidates",
+   "description": "Candidate parcels under FactLot's default rule for a Texas subject parcel, for the person to review; then the arithmetic on the reviewed list. Candidates only: not advice and not an appraisal."
+  },
+  {
+   "name": "lease_abstract_check",
+   "title": "Lease abstract check",
+   "description": "Verify a lease's terms against its pages: extract with quotes, verify with doc_verify_facts or doc_abstract_lease, report what is verified and what needs review."
+  },
+  {
+   "name": "expense_statement_audit",
+   "title": "Audit a landlord's expense statement",
+   "description": "A tenant's audit of a CAM statement: abstract the lease, verify the statement, run audit_expense_statement, show every finding with its quote and calculation, get the named person's approval, then send the dispute."
+  },
+  {
+   "name": "expense_portfolio_audit",
+   "title": "Audit many expense statements at once",
+   "description": "A tenant's audit of many landlords' CAM statements: verify each location's lease and statement, run audit_expense_portfolio, show the totals, ranking, deadlines and repeated issues, then each location's findings, the portfolio report, and one dispute package per landlord."
+  },
+  {
+   "name": "estoppel_certificate",
+   "title": "Prepare a tenant estoppel certificate",
+   "description": "A tenant estoppel from a lease: abstract the lease and amendments, run estoppel_prepare, show every statement with its quote, get the named person's approval, send to the tenant with a link for the lender or buyer, read the answers and reliance, then the certificate."
+  },
+  {
+   "name": "rent_roll_certification",
+   "title": "Certify a rent roll against the leases",
+   "description": "A commercial rent roll certified for a lender or buyer: verify each roll line and each lease, run rent_roll_certify, show every grade and difference with its quote, get the named person's approval, send to the lender or buyer who records reliance on the lines graded as matching, then the certificate."
+  },
+  {
+   "name": "deal_math",
+   "title": "Deal maths with the calculators",
+   "description": "Net effective rent, proposal comparison, debt sizing, NPV/IRR, DCF, direct cap, waterfalls and more through the calc_* tools, with formula IDs and warnings."
+  }
+ ]
+}

@@ -1,0 +1,732 @@
+{
+ "server": "EDmedPrices.com",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "calculate_annual_ed_pill_savings",
+   "title": "45-second annual ED pill savings calculator (12-month cash math)",
+   "description": "Calculates exact 12-month, 90-day, monthly, and effective per-pill cash totals across verified US online ED clinics given dose_key (sildenafil-50, sildenafil-100, tadalafil-10, tadalafil-20, daily-tadalafil-5, chewable-combo), pills_per_month, and optional US state. Returns annual savings vs major subscriptions and brand retail plus links to the EDmedPrices.com price pages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dose_key": {
+      "type": "string",
+      "enum": [
+       "sildenafil-50",
+       "sildenafil-100",
+       "tadalafil-10",
+       "tadalafil-20",
+       "daily-tadalafil-5",
+       "chewable-combo"
+      ],
+      "description": "Exact dose/formulation bucket. Defaults to \"sildenafil-50\"."
+     },
+     "pills_per_month": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 30,
+      "description": "Number of pills per month (2 to 30; daily-tadalafil-5 always uses 30)."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"Texas\", \"NY\") to filter eligible clinics."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_ed_dose_cost",
+   "title": "Calculate ED per-pill & 30-day vs 90-day refill cash cost",
+   "description": "Calculates exact per-pill, refill-box, monthly effective, and 12-month cash totals across verified US ED telehealth clinics by medication (sildenafil, tadalafil, daily-tadalafil, vardenafil, avanafil), tablet strength in mg, monthly doses (1 to 30), refill cycle (30-day vs 90-day bulk), and optional US state, plus verified active checkout promo codes and a link to the EDmedPrices.com cost calculator.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil",
+       "vardenafil",
+       "avanafil"
+      ],
+      "description": "ED medication choice (default \"sildenafil\")."
+     },
+     "strength_mg": {
+      "type": "string",
+      "description": "Optional tablet strength in mg (e.g. \"25\", \"50\", \"100\", \"5\", \"10\", \"20\") or \"any\" (default)."
+     },
+     "doses_per_month": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Doses per month (1 to 30, default 8; locked to 30 for daily-tadalafil)."
+     },
+     "refill_cycle": {
+      "type": "string",
+      "enum": [
+       "30-day",
+       "90-day"
+      ],
+      "description": "Refill cadence: \"90-day\" (default) or \"30-day\"."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"Texas\", \"DC\")."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_ed_monthly_cost",
+   "title": "Calculate monthly and annual ED medication cash cost",
+   "description": "Calculates estimated monthly and 12-month US cash totals for ED medications by medication, doses per month (1 to 30, or daily 30-day supply for daily tadalafil), online clinic vs cash pharmacy, FDA-approved filter, and optional US state. Every estimate uses verified per-dose or 30-day prices from each seller's own page and links directly to the seller's EDmedPrices.com page and interactive calculator.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil",
+       "viagra",
+       "cialis",
+       "vardenafil",
+       "avanafil"
+      ],
+      "description": "Medication to budget for (default \"sildenafil\")."
+     },
+     "doses_per_month": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Number of doses per month (1 to 30, default 8; always 30 for daily-tadalafil)."
+     },
+     "channel": {
+      "type": "string",
+      "enum": [
+       "all",
+       "clinic",
+       "pharmacy"
+      ],
+      "description": "Filter to \"clinic\" (Rx included), \"pharmacy\" (own Rx), or \"all\" (default)."
+     },
+     "fda_approved_only": {
+      "type": "boolean",
+      "description": "Set true to include only FDA-approved generic or brand tablets."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code, e.g. \"TX\" or \"Florida\"."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Maximum estimates to return (default 10, max 25)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_ed_per_dose_refill",
+   "title": "45-second ED per-dose & 90-day refill calculator by exact mg strength",
+   "description": "Calculates exact per-dose, 90-day quarterly refill, and 12-month cash totals across state-eligible US ED telehealth clinics given medication (sildenafil, tadalafil, daily-tadalafil, vardenafil, combination), exact mg strength (e.g. 20mg, 50mg, 100mg, 2.5mg, 5mg, 10mg, 20mg, dual-melt), doses_per_month, and US state (with accurate NY/NJ/RI sync-consult rules). Returns 100mg tablet-splitting math when applicable plus links to the EDmedPrices.com price pages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil",
+       "vardenafil",
+       "combination"
+      ],
+      "description": "ED medication bucket. Defaults to \"sildenafil\"."
+     },
+     "strength": {
+      "type": "string",
+      "description": "Exact mg strength such as \"20mg\", \"50mg\", \"100mg\", \"2.5mg\", \"5mg\", \"10mg\", \"20mg\", or \"dual-melt\"."
+     },
+     "doses_per_month": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 30,
+      "description": "Doses per month (2 to 30; daily-tadalafil always uses 30)."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"NY\", \"NJ\", \"RI\", \"TX\")."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_ed_switch_refill_savings",
+   "title": "45-second switch ED subscription to cash-per-refill savings calculator",
+   "description": "Calculates exact 90-day and 12-month cash savings when switching away from a recurring monthly ED subscription to verified US cash-pay online clinics. Accepts current_monthly_bill_usd, pills_per_month, medication (sildenafil, tadalafil, daily-tadalafil), billing_mode (all-cash or no-membership-only), and optional US state (including accurate NY/NJ/RI synchronous consult rules). Returns ranked cash clinics plus links to each seller's EDmedPrices.com page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "current_monthly_bill_usd": {
+      "type": "number",
+      "minimum": 15,
+      "maximum": 400,
+      "description": "Current monthly ED auto-ship or subscription bill in USD (e.g. 65, 80, 100, 130). Defaults to 80."
+     },
+     "pills_per_month": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 30,
+      "description": "Pills or doses received per month (2 to 30; daily-tadalafil always uses 30). Defaults to 8."
+     },
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil"
+      ],
+      "description": "ED medication bucket. Defaults to \"sildenafil\"."
+     },
+     "billing_mode": {
+      "type": "string",
+      "enum": [
+       "all-cash",
+       "no-membership-only"
+      ],
+      "description": "Filter to all verified cash clinics (\"all-cash\") or clinics stating zero membership / no auto-ship (\"no-membership-only\"). Defaults to \"all-cash\"."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"NY\", \"NJ\", \"RI\", \"TX\") for state licensing and telehealth intake rules."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_ed_telehealth_switch",
+   "title": "45-second ED telehealth switch savings & state async-Rx checker",
+   "description": "Calculates exact 12-month savings when switching from BlueChew, Hims, Ro, Rex MD, or local pharmacy to a lower-cost verified US ED telehealth clinic, plus state async-vs-video Rx eligibility (including accurate NY/NJ/RI rules). Returns ranked switchers and links to each seller's EDmedPrices.com page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "current_brand": {
+      "type": "string",
+      "enum": [
+       "bluechew",
+       "hims",
+       "ro",
+       "rexmd",
+       "local-pharmacy",
+       "other-telehealth"
+      ],
+      "description": "Current ED brand or source. Defaults to \"bluechew\"."
+     },
+     "monthly_spend_usd": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 300,
+      "description": "Current monthly ED spend in USD (e.g. 65, 80, 95)."
+     },
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil"
+      ],
+      "description": "Target ED medication. Defaults to \"sildenafil\"."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"NY\", \"NJ\", \"TX\") for state Rx rules and licensing."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_state_ed_telehealth_eligibility",
+   "title": "45-second US state ED telehealth async-vs-video & shipping eligibility checker",
+   "description": "Confirms whether a US state permits asynchronous 5-minute ED prescribing or requires a brief synchronous video/audio clinician consult (including accurate NY Public Health Law 2999-cc + I-STOP, NJ N.J.S.A. 45:1-62, and RI rules), regional plain-box shipping transit time, excluded clinics, and ranked state-eligible paying telehealth cash plans. Returns the EDmedPrices.com page of online ED clinics by state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "US state name or 2-letter code (e.g. \"CA\", \"New York\", \"NJ\", \"TX\", \"FL\"). Defaults to \"CA\"."
+     },
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil",
+       "vardenafil",
+       "combination"
+      ],
+      "description": "ED medication bucket. Defaults to \"sildenafil\"."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_ed_90day_refill_cost",
+   "title": "Compare 90-day & annual ED refill switch savings",
+   "description": "Calculates exact 90-day and 12-month cash savings when switching away from a current ED seller (bluechew, hims, ro, retail-pharmacy, rexmd-rocketrx) for sildenafil 20/50/100 mg, daily tadalafil 5 mg, or as-needed tadalafil 10/20 mg by monthly tablet count and optional US state, with verified active promo codes and a link to the EDmedPrices.com cost calculator.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "current_seller": {
+      "type": "string",
+      "enum": [
+       "bluechew",
+       "hims",
+       "ro",
+       "retail-pharmacy",
+       "rexmd-rocketrx"
+      ],
+      "description": "Current ED seller or pharmacy baseline (default \"bluechew\")."
+     },
+     "medication_dose": {
+      "type": "string",
+      "enum": [
+       "sildenafil-20",
+       "sildenafil-50",
+       "sildenafil-100",
+       "tadalafil-5-daily",
+       "tadalafil-10",
+       "tadalafil-20"
+      ],
+      "description": "Medication and tablet strength (default \"sildenafil-50\")."
+     },
+     "tablets_per_month": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Tablets per month (1 to 30, default 8; locked to 30 for tadalafil-5-daily)."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"Texas\", \"DC\")."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_ed_med_prices",
+   "title": "Compare ED medication prices per dose",
+   "description": "Side-by-side comparison of verified US cash ED medication prices ranked by cost per dose (or per month for daily tadalafil) across online telehealth clinics (prescription included) and cash pharmacies (own prescription). Supports filtering by medication, strength in mg, channel (all, clinic, pharmacy), FDA-approved only, and US state. Returns per-dose cost, check date, FDA vs compounded status, source page wording, and tracked EDmedPrices.com offer and comparison links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medication": {
+      "type": "string",
+      "description": "ED medication to compare, e.g. \"sildenafil\", \"tadalafil\", \"daily-tadalafil\", \"viagra\", \"cialis\", \"vardenafil\", \"avanafil\", or \"combination\". Defaults to \"sildenafil\"."
+     },
+     "strength_mg": {
+      "type": "number",
+      "description": "Optional tablet strength in mg, e.g. 5, 10, 20, 25, 50, or 100."
+     },
+     "channel": {
+      "type": "string",
+      "enum": [
+       "all",
+       "clinic",
+       "pharmacy"
+      ],
+      "description": "Filter by \"clinic\" (online prescription included), \"pharmacy\" (bring your own Rx), or \"all\" (default)."
+     },
+     "fda_approved_only": {
+      "type": "boolean",
+      "description": "Set true to exclude compounded chews, mints, and combinations."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code, e.g. \"CA\" or \"Texas\"."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Maximum offers to return (default 10, max 25)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_pharmacy_vs_telehealth_ed_cost",
+   "title": "45-second retail pharmacy + doctor visit vs online ED telehealth cost comparator",
+   "description": "Compares 12-month total cost of a doctor visit copay plus local pharmacy cash/GoodRx/Cost Plus Drugs/Amazon Pharmacy fills against all-inclusive US online ED telehealth clinics (with accurate NY/NJ/RI state Rx rules). Returns winner, annual dollar difference, ranked clinics, and links to the EDmedPrices.com pharmacy and seller pages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil"
+      ],
+      "description": "ED medication. Defaults to \"sildenafil\"."
+     },
+     "pills_per_month": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 30,
+      "description": "Pills per month (2 to 30; daily-tadalafil always uses 30)."
+     },
+     "doctor_visit_copay_usd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 300,
+      "description": "Annual doctor visit or Rx renewal fee in USD (e.g. 0, 34, 65, 125)."
+     },
+     "pharmacy_tier": {
+      "type": "string",
+      "enum": [
+       "goodrx-counter",
+       "cost-plus-costco",
+       "amazon-prime",
+       "cvs-walgreens-cash"
+      ],
+      "description": "Local or mail-order cash pharmacy tier. Defaults to \"goodrx-counter\"."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"NY\", \"NJ\", \"TX\")."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_cheapest_ed_rx",
+   "title": "30-second cheapest per-pill US ED prescription finder",
+   "description": "Finds the cheapest verified US online ED prescription clinic for sildenafil (generic Viagra), tadalafil (generic Cialis), or daily tadalafil 5 mg given pills_per_month and an optional US state. Returns exact per-pill, monthly, and 90-day cash totals, active checkout promo codes, runner-up clinics, and a link to the EDmedPrices.com price comparison.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "molecule": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil"
+      ],
+      "description": "ED medication: \"sildenafil\", \"tadalafil\", or \"daily-tadalafil\". Defaults to \"sildenafil\"."
+     },
+     "pills_per_month": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Number of pills per month (e.g. 4, 8, 12, 20, or 30). Daily tadalafil always uses 30."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"Texas\", \"NY\") to filter by clinic licensing."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_ed_deals_and_refills",
+   "title": "Find ED promo codes, refills, clinics by state, no-video clinics, or price alerts",
+   "description": "Answers practical US ED buying questions from dated seller-page quotes: verified promo codes and seasonal sales (deals), transferring an existing ED prescription or booking a standalone renewal visit (refills), same-day pickup or overnight delivery (fast_shipping), free online consultations vs visit fees (free_consultation), HSA/FSA/insurance rules (hsa_fsa), which clinics serve each of the 50 US states and DC, at what price (states), asynchronous no-video-call clinics (no_video_visit), and opted-in 3-email price-drop alert enrollment (price_alerts).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "deals",
+       "refills",
+       "fast_shipping",
+       "free_consultation",
+       "hsa_fsa",
+       "states",
+       "no_video_visit",
+       "price_alerts"
+      ],
+      "description": "The buying topic to look up."
+     },
+     "seller": {
+      "type": "string",
+      "description": "Optional seller name when topic is \"deals\" to narrow to that seller's verified offers."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state (name or 2-letter code) when topic is \"refills\" or \"states\" to check state-specific availability and pricing."
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_ed_prices",
+   "title": "Find ED medication prices",
+   "description": "Lowest current US cash prices for an erectile dysfunction medication, ranked by cost per dose (or per month for daily tadalafil). Accepts a generic ingredient (sildenafil, tadalafil, daily tadalafil, vardenafil, avanafil), a brand name (Viagra, Cialis, Levitra, Stendra), or combination chews. Optionally filter to a US state or to online clinics where the prescription visit is included. Returns each seller, product, per-dose or monthly cost, the seller's own price wording, whether the prescription is included, FDA-approved vs compounded status, check date, source page wording, and the EDmedPrices.com seller and list pages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medication": {
+      "type": "string",
+      "description": "A generic ingredient, brand name, or category, e.g. \"sildenafil\", \"tadalafil\", \"daily tadalafil\", \"Viagra\", \"Cialis\", \"vardenafil\", \"avanafil\", \"Stendra\", or \"combination\"."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional: US state as a full name or two-letter code (e.g. \"CA\" or \"Texas\"). Filters to sellers whose own pages say they serve that state."
+     },
+     "prescription_included": {
+      "type": "boolean",
+      "description": "Optional: set true to show only online clinics that include an online clinician review (excluding cash pharmacies that require an existing prescription)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "How many prices to return per list. Defaults to 10."
+     }
+    },
+    "required": [
+     "medication"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_seller_ed_prices",
+   "title": "Find a seller's ED prices",
+   "description": "Current US cash ED prices of one online clinic or pharmacy, such as Hims, BlueChew, Ro, Strut Health, HealthyMale, HealthRX, or Cost Plus Drugs, ranked by cost per dose. Also returns verified seller facts (visit fee, shipping, cancellation, states), current verified promo offers from the seller's own page, and the EDmedPrices.com seller, alternatives, and promo-code pages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "seller": {
+      "type": "string",
+      "description": "The seller name or slug, e.g. \"BlueChew\", \"Hims\", \"Ro\", \"Strut Health\", \"Cost Plus Drugs\", or \"HealthyMale\"."
+     }
+    },
+    "required": [
+     "seller"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_ed_medications",
+   "title": "List ED medications with prices",
+   "description": "Every erectile dysfunction medication EDmedPrices.com tracks, with the lowest online-clinic (prescription included) price, the lowest cash-pharmacy price (with your own prescription), the number of verified prices, and its EDmedPrices.com page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "match_ed_onset_duration_cost",
+   "title": "45-second ED onset-window, duration & per-use cash cost matcher",
+   "description": "Matches preferred ED onset speed (fast-15m-chewable vs standard-45m-tablet), duration cadence (weekend-36h, single-evening-4h, daily-24-7), refill style (one-time-no-sub, quarterly-90-day, monthly-flexible), monthly uses, and optional US state (with accurate NY/NJ/RI rules) to verified US telehealth cash clinics. Returns per-use and 12-month cash cost, ranked clinics, and links to the EDmedPrices.com price pages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "onset_window": {
+      "type": "string",
+      "enum": [
+       "fast-15m-chewable",
+       "standard-45m-tablet"
+      ],
+      "description": "Preferred onset window. Defaults to \"standard-45m-tablet\"."
+     },
+     "duration_cadence": {
+      "type": "string",
+      "enum": [
+       "weekend-36h",
+       "single-evening-4h",
+       "daily-24-7"
+      ],
+      "description": "Preferred duration or daily readiness. Defaults to \"weekend-36h\"."
+     },
+     "refill_preference": {
+      "type": "string",
+      "enum": [
+       "one-time-no-sub",
+       "quarterly-90-day",
+       "monthly-flexible"
+      ],
+      "description": "Refill billing style. Defaults to \"quarterly-90-day\"."
+     },
+     "uses_per_month": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 30,
+      "description": "Estimated uses per month (2 to 30; daily-24-7 always uses 30)."
+     },
+     "state": {
+      "type": "string",
+      "description": "Optional US state name or 2-letter code (e.g. \"CA\", \"NY\", \"NJ\", \"RI\", \"TX\")."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "run_ed_clinic_quiz",
+   "title": "Run 4-question ED telehealth clinic quiz",
+   "description": "Runs the 4-question EDmedPrices.com telehealth clinic quiz (medication, doses per month, async no-video vs live video preference, and US state across all 50 states + Washington, D.C.) to rank the top 3 lowest all-in monthly US ED telehealth clinics (medication + consult + shipping) with verified checkout promo codes and state hub links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medication": {
+      "type": "string",
+      "enum": [
+       "sildenafil",
+       "tadalafil",
+       "daily-tadalafil",
+       "chewable",
+       "vardenafil"
+      ],
+      "description": "ED medication choice (default \"sildenafil\")."
+     },
+     "doses_per_month": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Doses per month (1 to 30, default 8; always 30 for daily-tadalafil)."
+     },
+     "visit_preference": {
+      "type": "string",
+      "enum": [
+       "async-no-video",
+       "video-ok",
+       "any"
+      ],
+      "description": "Online review preference: \"async-no-video\" (default), \"video-ok\", or \"any\"."
+     },
+     "state": {
+      "type": "string",
+      "description": "US state name or 2-letter code across all 50 US states + DC, e.g. \"CA\", \"Oregon\", or \"DC\". Defaults to \"TX\"."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

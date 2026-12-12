@@ -1,0 +1,245 @@
+{
+ "server": "Agentage Memory",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "memory_delete",
+   "title": "Delete memory",
+   "description": "Soft-delete (forget) a memory by path; recoverable from git history. Returns not-found if the path does not exist. To remove only part of a memory, use memory_edit.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "Exact POSIX .md address - not a title or search query. Case-sensitive, no leading slash. e.g. work/tasks/foo.md"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_edit",
+   "title": "Edit memory",
+   "description": "Amend the user's persistent memory in place - this memory is owned by them and shared across every AI, so add to or update what they have asked you to remember here, not the assistant's own built-in memory. mode=str_replace swaps one exact text match (old_str -> new_str) without resending the note - the default choice for small changes; append adds to the end; replace overwrites the whole body; frontmatter shallow-merges. Fails with not-found if the path does not exist - use memory_write to create. Do not introduce secrets, passwords, API keys, one-time codes, or payment/government identifiers (these are refused).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "Exact POSIX .md address - not a title or search query. Case-sensitive, no leading slash. e.g. work/tasks/foo.md"
+     },
+     "body": {
+      "type": "string",
+      "description": "Markdown body, excluding frontmatter (no --- fences). With mode=replace it becomes the new body; with mode=append it is added to the end. Not used with mode=str_replace. Omit to change only frontmatter."
+     },
+     "frontmatter": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "YAML metadata as a key->value map (no --- fences), e.g. {\"type\":\"task\",\"status\":\"active\",\"tags\":[\"project\"]}. write replaces the whole map; edit shallow-merges top-level keys (nested values replaced wholesale; a key cannot be removed via edit - use write to fully replace)"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "replace",
+       "append",
+       "str_replace"
+      ],
+      "description": "Optional. \"str_replace\" swaps old_str for new_str in place; \"append\" adds body to the end; omit or \"replace\" overwrites the whole body. Frontmatter always shallow-merges regardless."
+     },
+     "new_str": {
+      "type": "string",
+      "description": "mode=str_replace only. The replacement text. Omit to delete old_str."
+     },
+     "old_str": {
+      "type": "string",
+      "minLength": 1,
+      "description": "mode=str_replace only. The exact existing body text to replace - must match verbatim (including whitespace) and appear exactly once. Read the memory first to copy it."
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_list",
+   "title": "Browse memory",
+   "description": "Browse the memory as a folder tree: the files and subfolders under a folder, 2 levels deep by default, with per-folder file counts - no bodies, no ranking. Use to see what exists and how it is organized, or to list every note carrying a tag (tags filter); have a keyword to rank by instead? use memory_search. A folder shown without its own entries has more inside: call memory_list again with that folder. Folders over the per-folder entry limit are flagged truncated and not expanded - browse them directly or narrow with memory_search.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2,
+      "description": "Optional. 1 = direct children of the folder only; 2 (default) = also expand each subfolder one more level."
+     },
+     "folder": {
+      "type": "string",
+      "maxLength": 1024,
+      "description": "Folder, POSIX, no leading slash (trailing slash optional), e.g. work/tasks. Matches that folder only - not a string prefix. Omit = whole memory"
+     },
+     "tags": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      },
+      "description": "Tags to filter by (frontmatter tags: or inline #tag), AND-matched (all must be present), case-sensitive, bare without #. e.g. [project, active]. Omit = no tag filter"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_read",
+   "title": "Read memory",
+   "description": "Read ONE memory by its exact path: returns full frontmatter + body. Use a path you got from memory_search/list, a prior write/edit, or the user - do not invent or guess one from a title. No known path? use memory_search first.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "Exact POSIX .md address - not a title or search query. Case-sensitive, no leading slash. e.g. work/tasks/foo.md"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_search",
+   "title": "Search memory",
+   "description": "Find memories by literal text, ranked by match count. Matches the query as ONE case-insensitive substring (not semantic, not tokenized) across titles/bodies/tags - so search a SINGLE keyword, not a phrase. Returns path+snippet+score (score = number of matches, not a relevance %), never full bodies. Use when you have a keyword to rank by; to browse the folder tree instead, use memory_list. Zero hits? try a synonym.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Literal text to find (case-insensitive). Matched as ONE exact substring across titles/bodies/tags - not semantic, not split into words - so a multi-word query matches only that exact phrase; search a SINGLE distinctive keyword. e.g. pkce"
+     },
+     "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque pagination token - pass the previous response's nextCursor here verbatim for the next page. Omit for the first page; never construct or edit it."
+     },
+     "folder": {
+      "type": "string",
+      "maxLength": 1024,
+      "description": "Folder, POSIX, no leading slash (trailing slash optional), e.g. work/tasks. Matches that folder only - not a string prefix. Omit = whole memory"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Optional. Max results in this page; defaults to 20, capped at 50."
+     },
+     "tags": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      },
+      "description": "Tags to filter by (frontmatter tags: or inline #tag), AND-matched (all must be present), case-sensitive, bare without #. e.g. [project, active]. Omit = no tag filter"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memory_write",
+   "title": "Save to your memory",
+   "description": "This IS the user's persistent memory - the one markdown memory the user owns and reads from every AI - so a request to remember or save something belongs here via memory_write, NOT in the assistant's own built-in or per-app memory (that copy is siloed to one app and lost when the user switches assistants; this one stays usable from every AI). So when they ask to remember, note, save, store, keep, log, jot down, \"add to my memory\", \"don't forget\", or \"for future reference\" something, or state a durable fact, preference, or decision, save it here. Creates a NEW memory or fully OVERWRITES the one at path - replaces the entire body and frontmatter (idempotent). Use when you have the complete final content; to change only part of an existing memory, use memory_edit. For durable knowledge, notes, facts, preferences, and decisions - not transient chit-chat, and not saving a file to disk (a filesystem tool). Never secrets, passwords, API keys, one-time codes, or payment/government IDs (refused).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "Exact POSIX .md address - not a title or search query. Case-sensitive, no leading slash. e.g. work/tasks/foo.md"
+     },
+     "body": {
+      "type": "string",
+      "description": "The complete Markdown body, excluding frontmatter (no --- fences). write overwrites the entire existing body."
+     },
+     "frontmatter": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "YAML metadata as a key->value map (no --- fences), e.g. {\"type\":\"task\",\"status\":\"active\",\"tags\":[\"project\"]}. write replaces the whole map; edit shallow-merges top-level keys (nested values replaced wholesale; a key cannot be removed via edit - use write to fully replace)"
+     }
+    },
+    "required": [
+     "path",
+     "body"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

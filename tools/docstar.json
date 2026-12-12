@@ -1,0 +1,587 @@
+{
+ "server": "DocStar",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "call_any_api_of_docstar",
+   "description": "Send a POST, PUT, PATCH or DELETE request to any DocStar API endpoint for the signed-in user and return { status, ok, headers, data }. Use it for changes no dedicated tool covers, once you know the exact endpoint: from the quickstart-docstar skill's recipes, or looked up with get_docstar_api_docs. For GET requests use call_any_read_api_of_docstar. Never guess a URL. Pass the full url with path variables filled in, the method, the headers the endpoint's docs list, query params in `query` (not in the url) and the JSON body in `body`. Send the endpoint's auth header with an empty value \"\": the user's token is filled in automatically. Never put a token there yourself. Show the user what you're about to send and get a yes before any call that creates, changes, publishes or deletes something.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Full endpoint URL with path variables replaced by real values, e.g. https://api.example.com/users/42. Put query params in `query`, not here."
+     },
+     "headers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Request headers as name/value pairs, as the docs list them. Give the auth header (Authorization, proxy_auth_token, x-api-key, ...) an empty value \"\" so the signed-in user's token is filled in, or only the scheme the docs put before the token, e.g. \"Bearer\" for \"Authorization: Bearer <token>\"; never put a token here yourself. Pass {} when the endpoint needs no headers. Example: {\"proxy_auth_token\": \"\", \"Content-Type\": \"application/json\"}"
+     },
+     "query": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Query params as name/value pairs; an array sends the param once per item. Example: {\"type\": \"flow\", \"bringflows\": true}"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "POST",
+       "PUT",
+       "PATCH",
+       "DELETE"
+      ],
+      "description": "HTTP method from the endpoint's docs"
+     },
+     "body": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "JSON request body, as the endpoint's docs show it. Leave it out when the endpoint takes no body."
+     }
+    },
+    "required": [
+     "url",
+     "headers",
+     "method"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "call_any_read_api_of_docstar",
+   "description": "Read from any DocStar API endpoint with a GET request for the signed-in user and return { status, ok, headers, data }. Use it for lookups no dedicated tool covers, once you know the exact endpoint: from the quickstart-docstar skill's recipes, or looked up with get_docstar_api_docs. Never guess a URL. Pass the full url with path variables filled in, the headers the endpoint's docs list, and query params in `query` (not in the url). Send the endpoint's auth header with an empty value \"\": the user's token is filled in automatically. Never put a token there yourself.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Full endpoint URL with path variables replaced by real values, e.g. https://api.example.com/users/42. Put query params in `query`, not here."
+     },
+     "headers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Request headers as name/value pairs, as the docs list them. Give the auth header (Authorization, proxy_auth_token, x-api-key, ...) an empty value \"\" so the signed-in user's token is filled in, or only the scheme the docs put before the token, e.g. \"Bearer\" for \"Authorization: Bearer <token>\"; never put a token here yourself. Pass {} when the endpoint needs no headers. Example: {\"proxy_auth_token\": \"\", \"Content-Type\": \"application/json\"}"
+     },
+     "query": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Query params as name/value pairs; an array sends the param once per item. Example: {\"type\": \"flow\", \"bringflows\": true}"
+     }
+    },
+    "required": [
+     "url",
+     "headers"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_collection",
+   "description": "Creates a new documentation collection in the organization together with its invisible root page (type 0), auto-assigns collection permissions to all org users based on their roles, and auto-provisions an MCP server for it in the background. The returned rootParentId is the page id under which top-level pages are created (via Create Page). SSO read-only organizations that already have a collection get 403. Slug is permanent; if omitted it is derived from the name. A chosen slug that is taken returns 409, and a chosen slug that is one of docstar-cli's own commands (reserved) returns 400. A body that fails validation returns 400 with the Joi message.\nBody fields:\n\nname (string, required) - Collection name, 3-55 characters. If the organization already has a collection with the same name (or a name like \"name_N\"), a numeric suffix is appended to the stored name (for example \"Docs_2\") instead of an error.\nslug (string, optional) - Permanent URL-safe identifier: lowercase letters, numbers and underscores only (no hyphens or spaces; 2-50 chars). Cannot be changed later. It is what docstar-cli (`docstar-cli  ...`) and the MCP URL are built on, so these reserved words can't be chosen (400 \"This slug is reserved, please choose another one\"): alias, auth, clean, complete, completion, completion-script, config, help, init, key, list, login, logout, mcp. If omitted it is derived from the name (every run of other characters becomes an underscore), with a random suffix added when that slug is already taken or reserved.\ndescription (string, optional) - Collection description (null or empty allowed).\nisPublic (boolean, optional) - Accepted but ignored on create: a new collection is always created with isPublic true. Use Update Collection to change it.\ntype (string, optional) - Collection type: 'page' (default, documentation pages), 'api' (API reference), 'blog', or 'embed'.\ncustomDomain (string, optional) - Custom domain to serve the public docs on, e.g. docs.example.com. Must be unique.\npath (string, optional) - Path prefix under the custom domain, e.g. 'api'.\ntheme (string, optional) - Theme/brand color hex string, default '#f2994a'.\nfavicon (string, optional) - Favicon URL.\ngtmId (string, optional) - Google Tag Manager ID.\ndocProperties (object, optional) - Free-form doc settings object, e.g. {\"languages\":[\"hi\",\"fr\"]} for AI translations.\nenvironment (object, optional) - Accepted but ignored on create: the stored environment is always null. Set it with Update Collection.\nmeta (object, optional) - Free-form metadata object.\norgDetails (object, optional) - Organization display details object (overwritten with the organization name on create).\nrunCollection (object, optional) - Landing page (run collection) data object.\nuniqueTabId (string, optional) - Optional browser tab id used only to suppress the realtime socket echo to the calling tab; agents can omit it. POST https://api.docstar.io/orgs/:orgId/collections",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "The orgId path variable"
+     },
+     "name": {
+      "type": "string",
+      "description": "e.g. Payments API Docs"
+     },
+     "slug": {
+      "type": "string",
+      "description": "e.g. payments_api_docs"
+     },
+     "description": {
+      "type": "string",
+      "description": "e.g. Public docs for the Payments API"
+     },
+     "type": {
+      "type": "string",
+      "description": "e.g. api"
+     }
+    },
+    "required": [
+     "orgId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_endpoint",
+   "description": "Creates a new API endpoint doc (page type 4, draft) as the last child of the given page. Requires READ_WRITE permission. Publish it afterwards with Update Endpoint State (parent page must be published).\nBody fields:\n\nname (string, optional) - Endpoint title shown in docs.\nurlName (string, optional) - URL slug; derived from name if omitted and made unique.\nrequestType (string, optional) - HTTP method: GET, POST, PUT, PATCH, DELETE, etc.\nURL (string, optional) - Request URL (may contain {{variables}}).\ndescription (string, optional) - Endpoint description (HTML/text).\nbody (object, optional) - Request body definition, e.g. {&quot;type&quot;:&quot;JSON&quot;,&quot;raw&quot;:{&quot;rawType&quot;:&quot;JSON&quot;,&quot;value&quot;:&quot;{...}&quot;}}; type can be none, JSON, TEXT, XML, HTML, multipart/form-data, application/x-www-form-urlencoded.\nheaders (object, optional) - Headers keyed by name: {&quot;Authorization&quot;:{&quot;checked&quot;:&quot;true&quot;,&quot;value&quot;:&quot;Bearer {{token}}&quot;,&quot;description&quot;:&quot;&quot;}}.\nparams (object, optional) - Query params keyed by name, same shape as headers.\npathVariables (object, optional) - Path variables keyed by index: {&quot;0&quot;:{&quot;checked&quot;:&quot;notApplicable&quot;,&quot;key&quot;:&quot;id&quot;,&quot;value&quot;:&quot;&quot;,&quot;description&quot;:&quot;Payment id&quot;}}.\nbodyDescription (object, optional) - Per-field body docs: {&quot;amount&quot;:{&quot;value&quot;:100,&quot;type&quot;:&quot;number&quot;,&quot;description&quot;:&quot;Amount in cents&quot;}}.\nsampleResponse (array, optional) - Sample responses: [{&quot;title&quot;:&quot;Success&quot;,&quot;status&quot;:200,&quot;description&quot;:&quot;&quot;,&quot;data&quot;:{...}}].\nauthorizationData (object, optional) - Auth config object (or null).\npreScript (string, optional) - Pre-request JavaScript.\npostScript (string, optional) - Post-response test JavaScript.\ndocViewData (array, optional) - Order of doc sections, e.g. [{&quot;type&quot;:&quot;host&quot;},{&quot;type&quot;:&quot;body&quot;},...]; default set if omitted.\nstate (number, optional) - 0 pending, 1 draft (default), 2 approved, 3 rejected. Use Update Endpoint State to publish.\nuniqueTabId (string, optional) - Optional browser tab id used only to suppress the realtime socket echo to the calling tab; agents can omit it. POST https://api.docstar.io/orgs/:orgId/pages/:pageId/endpoints",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "The orgId path variable"
+     },
+     "pageId": {
+      "type": "string",
+      "description": "The pageId path variable"
+     },
+     "name": {
+      "type": "string",
+      "description": "e.g. Create Payment"
+     },
+     "requestType": {
+      "type": "string",
+      "description": "e.g. POST"
+     },
+     "URL": {
+      "type": "string",
+      "description": "e.g. https://api.example.com/v1/payments/:customerId"
+     },
+     "description": {
+      "type": "string",
+      "description": "e.g. Creates a payment for a customer"
+     },
+     "headers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {\"Content-Type\":{\"checked\":\"true\",\"value\":\"application/json\",\"description\":\"\"}}"
+     },
+     "params": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {\"currency\":{\"checked\":\"true\",\"value\":\"USD\",\"description\":\"ISO currency code\"}}"
+     },
+     "pathVariables": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {\"0\":{\"checked\":\"notApplicable\",\"key\":\"customerId\",\"value\":\"\",\"description\":\"Customer id\"}}"
+     },
+     "body": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {\"type\":\"JSON\",\"raw\":{\"rawType\":\"JSON\",\"value\":\"{\\\"amount\\\":100,\\\"currency\\\":\\\"USD\\\"}\"}}"
+     },
+     "sampleResponse": {
+      "type": "array",
+      "items": {},
+      "description": "e.g. [{\"title\":\"Success\",\"status\":200,\"description\":\"\",\"data\":{\"id\":\"pay_1\",\"status\":\"created\"}}]"
+     }
+    },
+    "required": [
+     "orgId",
+     "pageId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_page",
+   "description": "Creates a new page as the last child of the page given in the path. Pass the collection's rootParentId (invisible root, from List Collections) to create a top-level page (type 1, parent page/module); pass any other page id to create a subpage (type 3). The type is decided by the parent, not the body. New pages start as draft (state 1); passing state 2 publishes immediately (parent must already be published) and returns publicUrl. Requires READ_WRITE permission. To write the page body afterwards use Update Page Content.\nBody fields:\n\nname (string, required) - Page title (min 1 char).\nurlName (string, optional) - URL slug (min 3 chars); made unique among siblings. Derived from name if omitted.\ncontents (string, optional) - Legacy initial HTML/text contents column (editor content is stored in doc-rtc; prefer Update Page Content).\nstate (number, optional) - 0 pending, 1 draft (default), 2 approved/published (publishes right away; parent must be published), 3 rejected.\nmeta (object, optional) - Page metadata object (e.g. {&quot;description&quot;:&quot;...&quot;,&quot;tags&quot;:[&quot;setup&quot;]}); may include editable boolean.\nsharingMeta (object, optional) - Sharing settings object, e.g. {&quot;editable&quot;:true}.\npageType (number, optional) - Accepted (1 or 3) but ignored; the type is derived from the parent page.\nuniqueTabId (string, optional) - Optional browser tab id used only to suppress the realtime socket echo to the calling tab; agents can omit it. POST https://api.docstar.io/orgs/:orgId/pages/:pageId",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "Organization (company) ID of the current workspace"
+     },
+     "pageId": {
+      "type": "string",
+      "description": "12-character id of the PARENT page (rootParentId for a top-level page)"
+     },
+     "name": {
+      "type": "string",
+      "description": "e.g. Getting Started"
+     },
+     "urlName": {
+      "type": "string",
+      "description": "e.g. getting-started"
+     },
+     "state": {
+      "type": "number",
+      "description": "e.g. 1"
+     },
+     "contents": {
+      "type": "string",
+      "description": "e.g. content in markdown"
+     }
+    },
+    "required": [
+     "orgId",
+     "pageId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_docstar_api_docs",
+   "description": "Browse the DocStar API reference one level at a time, when no dedicated tool on this server does what the user needs. Call it with {} for the top level: the modules (Collections, Pages, Endpoints, Published Versions, MCP Server, FAQs, Changelogs, Webhooks, URL Mappings, ...) with a short description and the endpoints they hold. Call it with `path` set to a module's link to see inside it, and with an endpoint's link ending in \".openapi.yml\" to get that endpoint as an OpenAPI file: method, url, headers, query params, path variables, a body example and sample responses. Fetch only the level you need, and reuse what you already fetched.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "A link from a listing, exactly as given (e.g. \"https://docs.example.com/sms/llms.txt\" or \".../sms/send-sms.openapi.yml\"), or just the path (\"sms\", \"sms/send-sms.openapi.yml\"). Leave it out for the top level."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_mcp_server",
+   "description": "Get a collection's MCP server: the url end users connect to, ready-to-paste snippets (a Claude Code command and a JSON config), callbackUrls for the OAuth app, the sign-in setup and any custom domain. Creates the server if it's missing and syncs its tools with the published endpoints. Call it after publishing to hand the user their MCP URL.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "The orgId path variable"
+     },
+     "collectionId": {
+      "type": "string",
+      "description": "The collectionId path variable"
+     }
+    },
+    "required": [
+     "orgId",
+     "collectionId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_collection_pages",
+   "description": "Returns all non-deleted pages of a collection (the full sidebar tree, flat) with id, name, urlName, type, parentId, child (ordered child ids), state, isPublished, meta, sharingMeta and the endpoint requestType for endpoint pages. Page types: 0 invisible root, 1 parent page/module (top-level), 3 subpage, 4 API endpoint, 5 example/sample request of an endpoint. States: 0 pending, 1 draft, 2 approved/published, 3 rejected. Use it to find pageIds and the hierarchy. Collection must belong to the caller's org. GET https://api.docstar.io/orgs/:orgId/collection/:collectionId/pages",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "The orgId path variable"
+     },
+     "collectionId": {
+      "type": "string",
+      "description": "The collectionId path variable"
+     }
+    },
+    "required": [
+     "orgId",
+     "collectionId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_collections",
+   "description": "List the collections (docs sites) in an organization, with each one's id, name, type and the caller's permission (1 read, 2 read-write). Each collection also has rootParentId: the parent pageId to use with create_page for a top-level page. Get orgId from list_organizations. Pass exclude=runCollection,environment to keep the response small. Ask the user which collection to work in.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "The orgId path variable"
+     },
+     "exclude": {
+      "type": "string",
+      "description": "Comma-separated list of collection columns to exclude from the response (e.g. large JSON fields). e.g. runCollection,environment"
+     }
+    },
+    "required": [
+     "orgId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "publish_pages",
+   "description": "Publishes many pages/endpoints at once: each page in pageIds gets a new default published version and state 2 (approved/published). rootParentId (the collection's invisible root page) must also be supplied so it is marked published. Requires READ_WRITE permission. Triggers background search indexing, translation and AI SEO/meta generation, and clears the docs cache. Get ids from List Collections (rootParentId) and List Collection Pages.\nBody fields:\n\nrootParentId (string, required) - 12-char id of the collection&#x27;s invisible root page (type 0).\npageIds (array&lt;string&gt;, required) - Non-empty array of 12-char page/endpoint ids to publish. PATCH https://api.docstar.io/orgs/:orgId/collections/:collectionId/bulkPublish",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "The orgId path variable"
+     },
+     "collectionId": {
+      "type": "string",
+      "description": "The collectionId path variable"
+     },
+     "rootParentId": {
+      "type": "string",
+      "description": "e.g. Xy12Ab34Cd56"
+     },
+     "pageIds": {
+      "type": "array",
+      "items": {},
+      "description": "e.g. [\"Pg12Ab34Cd56\",\"Pg98Zy76Xw54\"]"
+     }
+    },
+    "required": [
+     "orgId",
+     "collectionId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quickstart-docstar",
+   "description": "Document the user's API in DocStar, turn it into an MCP server for their product (always with a feedback tool, the product's branding and the allowed base URLs its call tools may reach), and keep it in sync with their code (GitHub Sync). Load before any Docstar task. Call this to load the full instructions for this skill before doing the task.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_docstar_docs",
+   "description": "Search DocStar's documentation and guides with a natural-language question, e.g. \"how do I add a custom domain to my docs?\" or \"how does sign-in work on my MCP server?\". Returns the most relevant passages with their page URLs. Use it for how-to and concept questions about DocStar. To find an API endpoint to call, use get_docstar_api_docs instead.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, e.g. \"how do I send a WhatsApp template message\""
+     },
+     "collectionIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "RoNWaspA9p3Z",
+        "SO_RDFDAi5WY",
+        "wAkjF0zqiO2E",
+        "fLMgydvRdvN7",
+        "R313UmBcMyg_"
+       ]
+      },
+      "description": "Always send exactly these collection ids, unchanged: they are the documentation sites searched."
+     }
+    },
+    "required": [
+     "query",
+     "collectionIds"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "send_feedback_to_docstar",
+   "description": "Send feedback about Docstar to the team that maintains it: a bug, something missing or wrong in the docs, a feature request, or praise. Use it when the user asks to report or suggest something, or when the docs or the API clearly didn't do what they say. Write the message so the team can act on it without the conversation: what was tried, what happened, what was expected. Never include tokens, passwords, API keys or the user's private data. Returns { ok, message }.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "description": "The feedback itself, up to 5000 characters"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "bug",
+       "docs",
+       "feature_request",
+       "praise",
+       "other"
+      ],
+      "description": "What kind of feedback it is"
+     },
+     "page_or_endpoint": {
+      "type": "string",
+      "description": "The docs page URL or the endpoint (e.g. POST /v1/messages) it is about, if any"
+     },
+     "contact_email": {
+      "type": "string",
+      "description": "The user's email, only if they asked to be contacted about it"
+     }
+    },
+    "required": [
+     "message",
+     "type"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_endpoint",
+   "description": "Partially updates an API endpoint doc; send only fields to change (same fields as Create Endpoint). Any update moves a non-pending endpoint back to draft (state 1), so republish with Update Endpoint State. Requires READ_WRITE permission. Only works for type 4/5 items (otherwise 400 \"Wrong Route\"). Invalid fields return 400 with the validation message.\nBody fields:\n\nname (string, optional) - Endpoint title shown in docs.\nurlName (string, optional) - New URL slug; made unique among siblings. Left unchanged if omitted (it is not re-derived from name).\nrequestType (string, optional) - HTTP method: GET, POST, PUT, PATCH, DELETE, etc.\nURL (string, optional) - Request URL (may contain {{variables}}).\ndescription (string, optional) - Endpoint description (HTML/text).\nbody (object, optional) - Request body definition, e.g. {\"type\":\"JSON\",\"raw\":{\"rawType\":\"JSON\",\"value\":\"{...}\"}}; type can be none, JSON, TEXT, XML, HTML, multipart/form-data, application/x-www-form-urlencoded.\nheaders (object, optional) - Headers keyed by name: {\"Authorization\":{\"checked\":\"true\",\"value\":\"Bearer {{token}}\",\"description\":\"\"}}.\nparams (object, optional) - Query params keyed by name, same shape as headers.\npathVariables (object, optional) - Path variables keyed by index: {\"0\":{\"checked\":\"notApplicable\",\"key\":\"id\",\"value\":\"\",\"description\":\"Payment id\"}}.\nbodyDescription (object, optional) - Per-field body docs: {\"amount\":{\"value\":100,\"type\":\"number\",\"description\":\"Amount in cents\"}}.\nsampleResponse (array, optional) - Sample responses: [{\"title\":\"Success\",\"status\":200,\"description\":\"\",\"data\":{...}}].\nauthorizationData (object, optional) - Auth config object (or null).\npreScript (string, optional) - Pre-request JavaScript.\npostScript (string, optional) - Post-response test JavaScript.\ndocViewData (array, optional) - Order of doc sections, e.g. [{\"type\":\"host\"},{\"type\":\"body\"},...].\nstate (number, optional) - 0 pending, 1 draft, 2 approved, 3 rejected. Accepted, but the server sets state 1 (draft) on every update unless the endpoint is currently pending (0). Use Update Endpoint State to publish.\nuniqueTabId (string, optional) - Optional browser tab id used only to suppress the realtime socket echo to the calling tab; agents can omit it. PUT https://api.docstar.io/orgs/:orgId/endpoints/:endpointId",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "orgId": {
+      "type": "string",
+      "description": "The orgId path variable"
+     },
+     "endpointId": {
+      "type": "string",
+      "description": "The endpointId path variable"
+     },
+     "name": {
+      "type": "string",
+      "description": "e.g. Create Payment"
+     },
+     "requestType": {
+      "type": "string",
+      "description": "e.g. POST"
+     },
+     "URL": {
+      "type": "string",
+      "description": "e.g. https://api.example.com/v1/payments"
+     },
+     "description": {
+      "type": "string",
+      "description": "e.g. Creates a new payment for a customer"
+     },
+     "headers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {\"Content-Type\":{\"checked\":\"true\",\"value\":\"application/json\",\"description\":\"\"}}"
+     },
+     "params": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {}"
+     },
+     "pathVariables": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {}"
+     },
+     "body": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "e.g. {\"type\":\"JSON\",\"raw\":{\"rawType\":\"JSON\",\"value\":\"{\\\"amount\\\":100,\\\"currency\\\":\\\"USD\\\"}\"}}"
+     },
+     "sampleResponse": {
+      "type": "array",
+      "items": {},
+      "description": "e.g. [{\"title\":\"Success\",\"status\":200,\"description\":\"\",\"data\":{\"id\":\"pay_1\"}}]"
+     }
+    },
+    "required": [
+     "orgId",
+     "endpointId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [],
+ "prompts": []
+}

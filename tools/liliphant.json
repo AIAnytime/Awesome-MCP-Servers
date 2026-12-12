@@ -1,0 +1,332 @@
+{
+ "server": "Liliphant",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "ask_a_question",
+   "description": "Answers a plain-language question from the company's processed meetings, with a headline, a short answer, an optional chart and the quotes it is based on. Use it whenever someone asks what was said, decided or promised in their meetings. Leave out meetingId to search every meeting the asker may see; set it to answer from one meeting only.\n\nWho may call it: any member of the company. An owner or admin asks over every meeting in the company; a member asks only over the meetings they may see (ones they booked or were invited to, plus their teams' meetings). The company comes from the x-company-id header. meetingId comes from List Meetings (meetings[].id).\n\nThis is slow: a minute is normal and up to three minutes happens, so allow a long timeout.\n\nA question it cannot answer is still a 200 with chart null and the reason in body: \"No conversations in this company yet\" when the company has no processed meetings or meetingId names a meeting that does not exist or that the asker may not see; \"No conversation covers that yet\" when nothing matches; \"Could not answer that\" when the engine fails, with the reason in body and any failures in warnings and a \"What went wrong\" block in detail.\n\ntags narrow a company-wide question to meetings carrying any of those tags or topic names. Each tag is normalised before matching: trimmed, upper-cased, spaces and underscores turned into dashes, other characters dropped, so \"Renewal terms\" matches the topic \"Renewal terms\". tags are ignored when meetingId is set.\n\nid is the same for the same question (case and spacing ignored) and the same meetingId, so it can be used to keep the answer on the board with Keep Question on Board. Quotes are only traced to transcript lines in this company's meetings; one that cannot be traced keeps its words with affiliation \"from the conversation\" and no meetingId.\n\nErrors: 400 VALIDATION_FAILED for a missing, too short or too long question, an empty or too long meetingId, a tag over 40 characters or with no letter or digit, more than 10 tags, or any other field; 401 when the token is missing or expired; 403 SPENDING_STOPPED when a Liliphant admin stopped this company's AI answers.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string"
+     },
+     "meetingId": {
+      "type": "string"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. [\"\"]"
+     },
+     "x-company-id": {
+      "type": "string",
+      "description": "Which company to answer from. An id from Get Me (companies[].id). Sent in the x-company-id header"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "call_any_api_of_liliphant",
+   "description": "Send a POST, PUT, PATCH or DELETE request to any Liliphant API API endpoint for the user and return its response. Use it once you know the exact endpoint: look it up with get_liliphant_api_docs first to get its URL, headers, query params and body, unless the skill or a dedicated tool on this server already gives them exactly. Load the quickstart-liliphant skill first: it explains which tool to use when. For GET requests use call_any_read_api_of_liliphant. Pass the full url with path variables filled in, the headers the docs list, query params in `query` (not in the url) and the JSON body in `body`. For the auth header the docs name (Authorization, proxy_auth_token, x-api-key, ...), pass it with an empty value \"\", or with only the scheme the docs put before the token (e.g. {\"Authorization\": \"Bearer\"}): the signed-in user's token is filled in automatically. Never put a real or made-up token there; if the docs name no auth header, leave it out and the token is sent as Authorization. If the API needs the user to sign in, they're asked the first time. Returns { status, ok, headers, data }: the HTTP status and the response body, including error details on failure.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Full endpoint URL with path variables replaced by real values, e.g. https://api.example.com/users/42. Put query params in `query`, not here."
+     },
+     "headers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Request headers as name/value pairs, as the docs list them. Give the auth header (Authorization, proxy_auth_token, x-api-key, ...) an empty value \"\" so the signed-in user's token is filled in, or only the scheme the docs put before the token, e.g. \"Bearer\" for \"Authorization: Bearer <token>\"; never put a token here yourself. Pass {} when the endpoint needs no headers. Example: {\"proxy_auth_token\": \"\", \"Content-Type\": \"application/json\"}"
+     },
+     "query": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Query params as name/value pairs; an array sends the param once per item. Example: {\"type\": \"flow\", \"bringflows\": true}"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "POST",
+       "PUT",
+       "PATCH",
+       "DELETE"
+      ],
+      "description": "HTTP method from the endpoint's docs"
+     },
+     "body": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "JSON request body, as the endpoint's docs show it. Leave it out when the endpoint takes no body."
+     }
+    },
+    "required": [
+     "url",
+     "headers",
+     "method"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "call_any_read_api_of_liliphant",
+   "description": "Read from any Liliphant API API endpoint with a GET request for the user and return its response. Use it once you know the exact endpoint: look it up with get_liliphant_api_docs first to get its URL, headers, query params and body, unless the skill or a dedicated tool on this server already gives them exactly. Load the quickstart-liliphant skill first: it explains which tool to use when. For POST, PUT, PATCH and DELETE use call_any_api_of_liliphant. Pass the full url with path variables filled in, the headers the docs list, and query params in `query` (not in the url). For the auth header the docs name (Authorization, proxy_auth_token, x-api-key, ...), pass it with an empty value \"\", or with only the scheme the docs put before the token (e.g. {\"Authorization\": \"Bearer\"}): the signed-in user's token is filled in automatically. Never put a real or made-up token there; if the docs name no auth header, leave it out and the token is sent as Authorization. If the API needs the user to sign in, they're asked the first time. Returns { status, ok, headers, data }: the HTTP status and the response body, including error details on failure.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Full endpoint URL with path variables replaced by real values, e.g. https://api.example.com/users/42. Put query params in `query`, not here."
+     },
+     "headers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Request headers as name/value pairs, as the docs list them. Give the auth header (Authorization, proxy_auth_token, x-api-key, ...) an empty value \"\" so the signed-in user's token is filled in, or only the scheme the docs put before the token, e.g. \"Bearer\" for \"Authorization: Bearer <token>\"; never put a token here yourself. Pass {} when the endpoint needs no headers. Example: {\"proxy_auth_token\": \"\", \"Content-Type\": \"application/json\"}"
+     },
+     "query": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Query params as name/value pairs; an array sends the param once per item. Example: {\"type\": \"flow\", \"bringflows\": true}"
+     }
+    },
+    "required": [
+     "url",
+     "headers"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_liliphant_api_docs",
+   "description": "Browse the Liliphant API API docs, one level at a time. Call it without arguments to get the top level: the modules and pages with a short description and the endpoints they hold. Call it with `path` set to a module's or page's link (or path) to get what is inside it; each listing links the next level. Call it with `path` set to an endpoint's link ending in \".openapi.yml\" to get that endpoint as an OpenAPI file: method, url, headers, query params, path variables, a request body example and sample responses. Fetch only the level you need.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "A link from a listing, exactly as given (e.g. \"https://docs.example.com/sms/llms.txt\" or \".../sms/send-sms.openapi.yml\"), or just the path (\"sms\", \"sms/send-sms.openapi.yml\"). Leave it out for the top level."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_me",
+   "description": "Returns who is signed in and every company they can open, with their role in each. This is the first call a client makes after sign-in: almost every other call needs a company id from companies[].id.\n\nAny signed-in person may call it. It also does housekeeping on the way: it makes sure the person's personal company exists and turns any email invitations waiting for them into memberships, so a company someone was just added to shows up here.\n\nThe x-company-id header is optional here. currentCompanyId tells you which company the server will use for requests that send this header; with no header, or one naming a company the person is not in, it falls back to their personal company instead of failing.\n\nOther fields: companyLimit is how many companies a person may create (null means no limit) and companiesCreated is how many they have created so far, for a \"New company\" button. onboardedAt on each company is null until its setup is finished. paused on each company lists what a Liliphant admin has stopped there because it costs money (recording, processing, ask, automations); empty means nothing is, and ask means AI answers are refused, so a screen can say so instead of offering them. operator is true for the people who may open the admin panel. logoUrl and brandColor appear on a company whose profile has a website that Things of Brand knows; both are left out otherwise. hasMeetings is true once the current company has at least one meeting (one still being processed counts); until then the app shows only the first-meeting screen and Settings.\n\nErrors: 401 NOT_SIGNED_IN when no token is sent; 401 SESSION_EXPIRED when the token is no longer valid.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "x-company-id": {
+      "type": "string",
+      "description": "Optional here. Which company to treat as current. An id from Get Me (companies[].id). Sent in the x-company-id header"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_meetings",
+   "description": "Lists the analysed meetings the caller may see, as cards, newest first, with the filter choices the Meetings screen offers. Use it to show or search the meeting list, and to find a meetingId for Get Meeting, Get Meeting Transcript, Get Share Link or the notes routes (meetings[].id).\n\nEach card has channel (meeting for a recorded call, chat or email for a conversation sent through Send Conversation); a chat or email card also has messageCount, which is what to show instead of durationMin (its durationMin is first-to-last message, which can be days).\n\nAny member of the company may call it, but what comes back depends on their role. An owner or admin sees every meeting in the company. A member sees only the meetings they booked or were invited to, plus every meeting of each team they are in (only their own when they are in no team). It never returns meetings from a company other than the one named in x-company-id.\n\nPaging: send limit (1 to 100) to get pages. When there are more results, nextCursor holds a token; pass it back as cursor to get the next page. nextCursor is null on the last page. Without limit, every matching meeting comes back in one response. Never build a cursor yourself.\n\nThe first page (no cursor) also carries the extras: filters (the types, tags, people and teams that actually occur, each with a count), totals (all meetings the caller may see, and how many of them still need attention, ignoring the filters) and processing (up to 50 meetings the caller may see that are still being analysed, newest first). On later pages filters and totals are null and processing is empty, so keep the first page's copy. meetingCount is the number of matches across all pages. In filters.people, team is true for someone who was ever on the company's side of a call.\n\nFilters combine: q searches title, headline, summary, type, tag, a participant's name or email, a team's name, or an exact meeting id; type, tag and person take values from filters; teamId limits to meetings booked by or with that team's members (an id from filters.teams[].value); within keeps meetings from the last N days; from and to pick a custom date range instead; status is open (still needs something) or handled.\n\nTeam filter: an owner or admin may pass any of the company's teams. A member may pass only a team they are in, and filters.teams lists only their teams.\n\nA company with no meetings gets an empty list, not an error.\n\nErrors: 400 VALIDATION_FAILED when a query value is out of range, a date cannot be read, or the cursor is not one this server issued; 401 when not signed in or the sign-in expired; 404 TEAM_NOT_FOUND when teamId is not one of this company's teams, or (for a member) not a team they are in.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Optional. Free-text search, up to 200 characters. Matches title, headline, summary, type, tag, a participant's name or email, a team's name, or an exact meeting id"
+     },
+     "to": {
+      "type": "string",
+      "description": "Optional. End of a custom date range, a date or date-time (ISO 8601), exclusive"
+     },
+     "tag": {
+      "type": "string",
+      "description": "Optional. A tag, a value from filters.tags[].value"
+     },
+     "from": {
+      "type": "string",
+      "description": "Optional. Start of a custom date range, a date or date-time (ISO 8601), inclusive. Either end may be left open"
+     },
+     "type": {
+      "type": "string",
+      "description": "Optional. Meeting type, a value from filters.types[].value, e.g. SALES, SUPPORT, PARTNERSHIP, MARKETING, INTERNAL"
+     },
+     "limit": {
+      "type": "string",
+      "description": "Optional. Page size, 1 to 100. Omit to get every matching meeting at once"
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Optional. The nextCursor from the previous page. Omit for the first page"
+     },
+     "person": {
+      "type": "string",
+      "description": "Optional. A participant's name, a value from filters.people[].value"
+     },
+     "status": {
+      "type": "string",
+      "description": "Optional. open (still needs something) or handled"
+     },
+     "teamId": {
+      "type": "string",
+      "description": "Optional. A team id from filters.teams[].value. Keeps meetings that team's members booked or were invited to. A member may only pass a team they are in"
+     },
+     "within": {
+      "type": "string",
+      "description": "Optional. Whole number 1 to 3650: only meetings that started within this many days"
+     },
+     "recorded": {
+      "type": "string",
+      "description": "Optional. mine returns only meetings the caller recorded on the Liliphant phone app (Add Phone Recording), newest first, still limited to what the caller may see. Used by the app's \"Recorded on your phone\" list"
+     },
+     "x-api-key": {
+      "type": "string",
+      "description": "Instead of a sign-in: a company API key that can read (made in Settings → API keys). It reads the whole company, like an owner. Send either this or the sign-in token, not both. A key without read gets 403 API_KEY_SCOPE. Sent in the x-api-key header"
+     },
+     "x-company-id": {
+      "type": "string",
+      "description": "Which company. An id from Get Me (companies[].id). Sent in the x-company-id header"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quickstart-liliphant",
+   "description": "Liliphant API quickstart: read the user's meetings and ask questions answered from what people actually said. Load before any Liliphant task. Call this to load the full instructions for this skill before doing the task.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_liliphant_docs",
+   "description": "Search the Liliphant API documentation with a natural-language question. Returns the most relevant passages with their page URLs.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, e.g. \"how do I send a WhatsApp template message\""
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "send_feedback_to_liliphant",
+   "description": "Send feedback about Liliphant API to the team that maintains it: a bug, something missing or wrong in the docs, a feature request, or praise. Use it when the user asks to report or suggest something, or when the docs or the API clearly didn't do what they say. Write the message so the team can act on it without the conversation: what was tried, what happened, what was expected. Never include tokens, passwords, API keys or the user's private data. Returns { ok, message }.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "description": "The feedback itself, up to 5000 characters"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "bug",
+       "docs",
+       "feature_request",
+       "praise",
+       "other"
+      ],
+      "description": "What kind of feedback it is"
+     },
+     "page_or_endpoint": {
+      "type": "string",
+      "description": "The docs page URL or the endpoint (e.g. POST /v1/messages) it is about, if any"
+     },
+     "contact_email": {
+      "type": "string",
+      "description": "The user's email, only if they asked to be contacted about it"
+     }
+    },
+    "required": [
+     "message",
+     "type"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [],
+ "prompts": []
+}

@@ -1,0 +1,592 @@
+{
+ "server": "Get Contract Alerts",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "compare_opportunities",
+   "title": "Compare opportunities",
+   "description": "Read two to five opportunity briefs together to compare scope, requirements, delivery, dates and original-currency values. No eligibility or win probability is inferred.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tender_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300,
+       "description": "tender_id from an available search result."
+      },
+      "minItems": 2,
+      "maxItems": 5,
+      "uniqueItems": true
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "tender_ids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_matching_tenders",
+   "title": "Find tenders for a business",
+   "description": "Find US federal, state, county and city contracts, plus UK and European tenders from national, regional and local buyers for a business, free and without an account. Use a short business description or its public website. Each result explains which words or procurement categories matched. Relevance is not a judgement of eligibility.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "business_description": {
+      "type": "string",
+      "maxLength": 3000,
+      "description": "What the business supplies, e.g. \"We deliver first aid training in Dublin and Kildare.\" Preferred over business_website."
+     },
+     "business_website": {
+      "type": "string",
+      "description": "Public website of the business, used only when no description is given, e.g. example.com."
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50,
+      "description": "Countries to search, by English name or ISO code (e.g. [\"DE\", \"France\", \"GB\"]). Omit to search every covered country."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "all",
+       "eu",
+       "europe_non_eu",
+       "uk",
+       "us"
+      ],
+      "description": "\"eu\" for the 27 EU member states only, \"uk\" for the United Kingdom, \"europe_non_eu\" for other European countries, \"us\" for US federal, state, county and city opportunities, \"all\" (default) for everything covered. Combined with countries, only countries inside the region are searched."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Results per page (default 10)."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same search."
+     },
+     "us_states": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Z]{2}$"
+      },
+      "description": "US performance state codes; state/local notices can use buyer jurisdiction."
+     },
+     "service_area": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "country": {
+        "type": "string",
+        "enum": [
+         "US",
+         "USA"
+        ]
+       },
+       "postal_code": {
+        "type": "string",
+        "pattern": "^\\d{5}(?:-\\d{4})?$"
+       },
+       "postal_codes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+         "type": "string",
+         "pattern": "^\\d{5}(?:-\\d{4})?$"
+        }
+       },
+       "radius_miles": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 500,
+        "default": 25
+       },
+       "include_unknown_locations": {
+        "type": "boolean",
+        "default": false
+       },
+       "buyer_types": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "school_district"
+         ]
+        }
+       }
+      },
+      "oneOf": [
+       {
+        "required": [
+         "postal_code"
+        ]
+       },
+       {
+        "required": [
+         "postal_codes"
+        ]
+       }
+      ],
+      "description": "US service ZIP areas and straight-line radius. Work-site locations only; buyer offices do not establish proximity."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_connected_profile",
+   "title": "Identify your connected account",
+   "description": "Return the stable opaque profile identity represented by the authenticated connection. Uses the existing connected account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_market_coverage",
+   "title": "Get market coverage",
+   "description": "Check geographic coverage and buyer levels for US federal, state, county and city contracts, plus UK and European tenders from national, regional and local buyers, with open notice counts and data freshness. No account required.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_my_briefing",
+   "title": "Read your opportunity briefing",
+   "description": "Read saved/tracked work, deadlines and next actions. Existing matched assessments need matches:read permission and current alert entitlement. No new matching, messages or model calls.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_my_workspace",
+   "title": "Read your saved work",
+   "description": "Read saved opportunities, tracked bids, saved searches or followed buyers from your existing website account. Includes current notes and next actions; hidden opportunities stay hidden. No writes or alert activation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "view": {
+      "type": "string",
+      "enum": [
+       "saved",
+       "tracked",
+       "searches",
+       "buyers"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5000
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_opportunity_brief",
+   "title": "Understand an opportunity",
+   "description": "Read a source-linked opportunity brief, grounded requirements, preparation checks and any linked award. No account or model call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tender_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "tender_id from an available search result."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "tender_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_procurement_statistics",
+   "title": "Get procurement statistics",
+   "description": "Open tender counts, new notices by publication date, daily trends, category breakdowns and median published values by original currency. Reads accepted daily aggregates. Returns snapshot date, publication status, count definitions and source links. Categories use two-digit CPV divisions or US NAICS sectors. Counts below five are withheld.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50,
+      "description": "Countries to search, by English name or ISO code (e.g. [\"DE\", \"France\", \"GB\"]). Omit to search every covered country."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "all",
+       "eu",
+       "europe_non_eu",
+       "uk",
+       "us"
+      ],
+      "description": "\"eu\" for the 27 EU member states only, \"uk\" for the United Kingdom, \"europe_non_eu\" for other European countries, \"us\" for US federal, state, county and city opportunities, \"all\" (default) for everything covered. Combined with countries, only countries inside the region are searched."
+     },
+     "category": {
+      "type": "string",
+      "description": "Optional division, e.g. cpv:90 or naics:56. NAICS requires region=us."
+     },
+     "start_date": {
+      "type": "string",
+      "description": "First publication date, YYYY-MM-DD. Up to 31 days per request."
+     },
+     "end_date": {
+      "type": "string",
+      "description": "Last publication date, before snapshot_date. Default is seven completed days."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_tender_details",
+   "title": "Get tender details",
+   "description": "Full stored details of one public tender: description, buyer, value, deadline, CPV codes, conditions quoted from the notice where available, and the official notice link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tender_id": {
+      "type": "string",
+      "description": "tender_id from a search result."
+     }
+    },
+    "required": [
+     "tender_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_tendering_guidance",
+   "title": "Get cross-border tendering help",
+   "description": "Get reviewed preparation steps and official links for a supplier bidding in another country. Ask where the supplier is established; do not infer it from language. Covers US federal/state-local routes, UK routes and an EU overview. Optional notice conditions stay separate from general guidance.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "supplier_country": {
+      "type": "string",
+      "description": "Country where the supplier is established, two-letter code; ask the user."
+     },
+     "buyer_country": {
+      "type": "string",
+      "description": "Buyer jurisdiction, two-letter country code."
+     },
+     "buyer_level": {
+      "type": "string",
+      "enum": [
+       "national",
+       "federal",
+       "state_or_local",
+       "scottish_devolved"
+      ],
+      "description": "Use federal or state_or_local for US buyers; scottish_devolved for Scottish devolved procurement."
+     },
+     "work_type": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "tender_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "tender_id from an available search result."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "supplier_country",
+     "buyer_country"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_supported_countries",
+   "title": "List supported countries",
+   "description": "List the UK, European and US federal markets Get Contract Alerts covers, with a page for each describing its public tender sources.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_tenders",
+   "title": "Search public tenders",
+   "description": "Search US federal, state, county and city contracts, plus UK and European tenders from national, regional and local buyers for free by work, country or procurement category. No account required. Returns titles, buyers, countries, estimated contract values, deadlines and original notice links. Confirmed deadlines must be more than three days away; an earlier deadline_after does not relax this limit. Notices with no stated deadline are labelled deadline_unknown and included unless include_unknown_deadline is false. English queries can match other languages through CPV categories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 3000,
+      "description": "The work being bought, in a few words, e.g. \"website development\" or \"office furniture\"."
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50,
+      "description": "Countries to search, by English name or ISO code (e.g. [\"DE\", \"France\", \"GB\"]). Omit to search every covered country."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "all",
+       "eu",
+       "europe_non_eu",
+       "uk",
+       "us"
+      ],
+      "description": "\"eu\" for the 27 EU member states only, \"uk\" for the United Kingdom, \"europe_non_eu\" for other European countries, \"us\" for US federal, state, county and city opportunities, \"all\" (default) for everything covered. Combined with countries, only countries inside the region are searched."
+     },
+     "cpv_codes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "description": "Optional CPV codes or prefixes to require, e.g. [\"72\", \"39130000\"]."
+     },
+     "deadline_after": {
+      "type": "string",
+      "description": "Only deadlines after this date (YYYY-MM-DD)."
+     },
+     "min_value": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Minimum stated value. Needs currency; values are never converted, and notices without a stated value are excluded."
+     },
+     "currency": {
+      "type": "string",
+      "description": "Three-letter currency for min_value, e.g. EUR, GBP."
+     },
+     "include_unknown_deadline": {
+      "type": "boolean",
+      "description": "Include notices with no stated deadline (default true)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Results per page (default 10)."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same search."
+     },
+     "us_states": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Z]{2}$"
+      },
+      "description": "US performance state codes; state/local notices can use buyer jurisdiction."
+     },
+     "service_area": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "country": {
+        "type": "string",
+        "enum": [
+         "US",
+         "USA"
+        ]
+       },
+       "postal_code": {
+        "type": "string",
+        "pattern": "^\\d{5}(?:-\\d{4})?$"
+       },
+       "postal_codes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+         "type": "string",
+         "pattern": "^\\d{5}(?:-\\d{4})?$"
+        }
+       },
+       "radius_miles": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 500,
+        "default": 25
+       },
+       "include_unknown_locations": {
+        "type": "boolean",
+        "default": false
+       },
+       "buyer_types": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "school_district"
+         ]
+        }
+       }
+      },
+      "oneOf": [
+       {
+        "required": [
+         "postal_code"
+        ]
+       },
+       {
+        "required": [
+         "postal_codes"
+        ]
+       }
+      ],
+      "description": "US service ZIP areas and straight-line radius. Work-site locations only; buyer offices do not establish proximity."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "start_tender_alerts",
+   "title": "Start tender alerts",
+   "description": "Request Monday-to-Friday email alerts of new public tenders for a business: each night Get Contract Alerts checks newly published opportunities in the chosen UK, European and US federal markets and emails the ones that fit the business the next weekday morning, once each. Signup is free: no card details or payment are taken, and alerts stop after the seven-day free trial unless the subscriber chooses to pay. The reply states the exact terms. Nothing is sent until the owner of the email address clicks the confirmation link. Slack alerts and tender search in Slack are included; a confirmed, active account can connect a channel separately in Notifications. This tool does not connect Slack or change existing accounts. Supported countries: Albania, Andorra, Austria, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Italy, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Sweden, Switzerland, Türkiye, Ukraine, United Kingdom, United States. \"All countries\" selects every one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Email address that will receive the alerts."
+     },
+     "business_description": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 3000,
+      "description": "One to three sentences in the user's words about what the business does and where it works, e.g. \"We supply office furniture in Dublin and Kildare.\""
+     },
+     "countries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      },
+      "description": "Countries where the user wants public contracts, by English name (e.g. \"Ireland\", \"United Kingdom\"), or [\"All countries\"]."
+     },
+     "website": {
+      "type": "string",
+      "description": "Optional business website, e.g. example.com."
+     }
+    },
+    "required": [
+     "email",
+     "business_description",
+     "countries"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

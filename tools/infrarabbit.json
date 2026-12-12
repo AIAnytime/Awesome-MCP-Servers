@@ -1,0 +1,1401 @@
+{
+ "server": "InfraRabbit",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "alert_me",
+   "title": "Free price alert link",
+   "description": "Where a person can get a free daily email when something changes: pass what to follow and get the subscribe URL to show them. kind = sku (a SKU id from search_skus: its price changes and retirement), provider (any change of a provider slug such as anthropic), category (vps, gpu, llm, inference or media), index (a series slug from get_index: moves of 5% or more) or new_model (new models of a provider). The person opens the URL, types their email address, confirms by link and gets at most one mail a day with a one-click unsubscribe. Nothing is sent from here and no address is taken by this tool. Returns an error object for an unknown target.",
+   "inputSchema": {
+    "properties": {
+     "kind": {
+      "description": "What kind of thing to follow",
+      "enum": [
+       "sku",
+       "provider",
+       "category",
+       "index",
+       "new_model"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "target": {
+      "description": "SKU id, provider slug, category, index series slug or provider slug (new_model)",
+      "title": "Target",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "target"
+    ],
+    "type": "object",
+    "title": "alert_meArguments"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "best_price",
+   "title": "Best price right now",
+   "description": "Pick this for one named item ('what does an H100 cost?'); for a list use search_skus, to rank by a minimum spec cheapest_for_spec. One short answer to 'what does X cost right now?': the best current list price for a model, GPU or VPS plan named in words ('claude opus', 'gpt-5 mini', 'H100', 'hetzner cx22'), from the provider's own page or API first. Returns one `answer` sentence (name, price, unit, read date, source), the one `best` row and at most two `alternatives`, a few hundred bytes in all. Use this first; use search_skus for the full list, cheapest_for_spec to rank by a minimum spec, get_price for every price point of one SKU. Returns an error object when nothing matches, with near matches.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "What to price, in words: 'claude opus', 'h100', 'llama 3.3 70b', 'ovhcloud vps-1'",
+      "title": "Query",
+      "type": "string"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "vps, gpu or llm; omit to search all",
+      "title": "Category"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object",
+    "title": "best_priceArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "black_friday_deals",
+   "title": "Black Friday VPS deals",
+   "description": "Black Friday 2026 VPS deals of providers we track, each with the stated price, the monthly price as stated for its term (a renewal price is never estimated), the lowest price we recorded for the same plan in the 30 days before the sealed moment (Fri 20 Nov 2026 11:00 UTC; fewer days where our history is shorter, see n_days and low_coverage), the difference between the two (difference_vs_lowest_30d, negative = below it) and links to the proof (archived observation, SKU history, sealed manifest). Facts only: where a comparison is not safe (other currency, VAT basis not stated, deal already in force, plan not in our history) it is null with its reason. `headline` counts, of the deals checked, how many were below the lowest price we recorded in the 30 days before the seal and how many were at or above it, with the as-of time. Each deal has a permanent page (links.permalink). Empty until providers publish deals.",
+   "inputSchema": {
+    "properties": {
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug, e.g. hetzner",
+      "title": "Provider"
+     },
+     "max_eur_month": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum monthly price in EUR (USD deals converted at the stored ECB rate)",
+      "title": "Max Eur Month"
+     },
+     "min_vcpu": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum vCPUs",
+      "title": "Min Vcpu"
+     },
+     "eu_only": {
+      "default": false,
+      "description": "Only plans we know are deployable in the EU",
+      "title": "Eu Only",
+      "type": "boolean"
+     }
+    },
+    "type": "object",
+    "title": "black_friday_dealsArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "changes_since",
+   "title": "What changed since a date",
+   "description": "Pick this to page through every change since a date (cursor paging, category and kind filters); for a first short look use what_changed_since. Everything recorded since a date, for a model whose knowledge ends at a cutoff: price changes, new items, removals and retirements, newest first, each with its UTC date, the previous good snapshot, the source URL and a permanent link to the item. counts are for the whole period (not just the page); gaps names the sources that are stopped now, with the day they stopped (never filled in; outages that recovered are not recorded); record_begins says how far back the record goes. summary=true returns the largest percent moves per category (at most 40 entries) in one answer, ordered by size of the move, not by price. Paging: pass next_cursor back as cursor. Entries carry recorded values only, never a current price. Returns an error object for a bad date or filter. Same data as GET /v1/changes-since. Use this one to page through every entry or to filter by category and kind (price_change, new_item, removed_or_stopped, retirement); for a first look at what changed since your cutoff, with counts, scope llm/gpu/vps and the gaps, call what_changed_since instead.",
+   "inputSchema": {
+    "properties": {
+     "since": {
+      "description": "UTC date, YYYY-MM-DD, e.g. the day your knowledge ends",
+      "title": "Since",
+      "type": "string"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "price_change, new_item, removed_or_stopped or retirement",
+      "title": "Kind"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "vps, gpu, llm, inference or media",
+      "title": "Category"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug, e.g. vultr, openai",
+      "title": "Provider"
+     },
+     "limit": {
+      "default": 200,
+      "description": "Maximum entries per page, 1 to 1000",
+      "title": "Limit",
+      "type": "integer"
+     },
+     "cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "next_cursor of the previous page",
+      "title": "Cursor"
+     },
+     "summary": {
+      "default": false,
+      "description": "true = the largest moves per category in one answer",
+      "title": "Summary",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "since"
+    ],
+    "type": "object",
+    "title": "changes_sinceArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "cheapest_for_spec",
+   "title": "Cheapest for a spec",
+   "description": "Pick this to rank VPS or GPU offers by price above a minimum spec (vCPU, RAM, GPU type and count). For VPS buying filters (contract term, IPv4, traffic, disk type) use vps_plans. Cheapest active SKUs meeting a minimum spec, ranked by list price only (no sponsorship, no affiliate weighting), excl. VAT (VAT-inclusive plans are ranked after removing their stated VAT rate). Starts with a short `answer` sentence (human names, price excl. VAT in the row's own currency, term, read date, source), then compact rows; each row carries price_excl_vat, source_class and, for GPUs, gpu_count and price_per_gpu_hour. Only first-party prices rank (the provider's own page or API); resellers, community catalogues (models.dev, LiteLLM, OpenRouter) and marketplaces take part only with include_community=true. gpu and vps default to commitment=on-demand: spot, reserved, committed, dynamic and community-cloud prices are left out unless commitment says otherwise. category vps|gpu|llm; vcpu, ram_gb, disk_gb minimums; gpu model substring (e.g. H100; with a memory size such as A100-80GB the card must state exactly that memory); region 'eu' for EU-deployable; currency USD|EUR for the ranking (rank.value is in that currency, rank.native_value in the row's own). verbose=true adds the full ranking method, every row field and the coverage gaps.",
+   "inputSchema": {
+    "properties": {
+     "category": {
+      "default": "vps",
+      "description": "vps, gpu or llm",
+      "title": "Category",
+      "type": "string"
+     },
+     "vcpu": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum vCPUs",
+      "title": "Vcpu"
+     },
+     "ram_gb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum RAM in GB",
+      "title": "Ram Gb"
+     },
+     "disk_gb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum disk in GB",
+      "title": "Disk Gb"
+     },
+     "gpu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "GPU model substring, e.g. H100",
+      "title": "Gpu"
+     },
+     "gpu_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum GPUs per instance",
+      "title": "Gpu Count"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "'eu' for EU-deployable, 'us', 'asia', a country code such as nl or de (the places of the compare page), or a provider region code",
+      "title": "Region"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug to restrict to",
+      "title": "Provider"
+     },
+     "currency": {
+      "default": "USD",
+      "description": "USD or EUR (ranking currency), or any other ECB currency (GBP, CHF, SEK, JPY ...): ranked in EUR and each row also gets price_in_currency at the stored ECB rate",
+      "title": "Currency",
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "description": "Maximum rows, 1 to 50",
+      "title": "Limit",
+      "type": "integer"
+     },
+     "listing": {
+      "default": "current",
+      "description": "Listing filter, default current: only plans on the provider's public price page or product API count. all includes catalog-only and vanished plans (each row carries listing_status).",
+      "enum": [
+       "current",
+       "all",
+       "listed",
+       "catalog_only",
+       "vanished",
+       "unknown"
+      ],
+      "title": "Listing",
+      "type": "string"
+     },
+     "commitment": {
+      "default": "on-demand",
+      "description": "gpu and vps only. Default on-demand: standing list prices with no term and no interruption. spot, reserved, commit, dynamic or community select those rows; any shows every commitment (each row carries extra.commitment).",
+      "enum": [
+       "on-demand",
+       "spot",
+       "reserved",
+       "commit",
+       "dynamic",
+       "community",
+       "any"
+      ],
+      "title": "Commitment",
+      "type": "string"
+     },
+     "include_stale": {
+      "default": false,
+      "description": "Also rank plans whose price is not verified (stale): after every current one, each flagged stale. Off by default.",
+      "title": "Include Stale",
+      "type": "boolean"
+     },
+     "include_region_unstated": {
+      "default": false,
+      "description": "vps with a region filter only. A plan whose source states no region is never guessed into the place: it is left out of the rows, counted in region_unstated (count, and the cheapest of them). 1 = rank those plans with the others (the compare page's region_unknown=1).",
+      "title": "Include Region Unstated",
+      "type": "boolean"
+     },
+     "include_community": {
+      "default": false,
+      "description": "Also rank resellers (Amazon Bedrock, Azure ...), community catalogues (models.dev, LiteLLM, OpenRouter) and marketplaces; each row says source_class. Off by default: only the provider's own list prices rank.",
+      "title": "Include Community",
+      "type": "boolean"
+     },
+     "verbose": {
+      "default": false,
+      "description": "true = the full ranking method, every field of every row and the coverage gaps",
+      "title": "Verbose",
+      "type": "boolean"
+     }
+    },
+    "type": "object",
+    "title": "cheapest_for_specArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "cheapest_setup",
+   "title": "Cheapest small-builder setup today",
+   "description": "Today's cheapest complete small-builder setup (a domain, a VPS with at least 2 vCPU and 4 GB RAM in the EU, one mailbox, backups) from first-party list prices: each part with its cheapest offer, sku_id, verified_at and source_url, the total a year and the first year (EUR excl. VAT), the change since the last stored day and the daily history. Parts the record does not hold yet (today: domain, mail, backups) are named gaps and not counted; the scope line says how many parts the total covers. Same as GET /v1/setup/cheapest and /cheapest-setup.json.",
+   "inputSchema": {
+    "properties": {
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Also give the totals in this ECB currency (USD, GBP, CHF ...); every EUR figure stays",
+      "title": "Currency"
+     }
+    },
+    "type": "object",
+    "title": "cheapest_setupArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_deal",
+   "title": "Check a VPS deal",
+   "description": "Check one VPS deal: give an offer URL, or provider + plan + price. Returns the plan matched, the monthly price, the lowest price we recorded for that plan in the 30 days before the sealed moment, the difference, the VAT basis, the term, read dates and proof links. Refuses a price that is not one clear amount (regular and deal price together, intro-only, VAT words) and says why; returns candidates when the plan is ambiguous. A plan we do not track says so.",
+   "inputSchema": {
+    "properties": {
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider offer URL",
+      "title": "Url"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug, e.g. hetzner",
+      "title": "Provider"
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Plan name, e.g. cx22",
+      "title": "Plan"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "One amount, e.g. 4.99 or 49.90/yr",
+      "title": "Price"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "ISO code, e.g. EUR",
+      "title": "Currency"
+     },
+     "vat": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "incl or excl VAT",
+      "title": "Vat"
+     },
+     "term": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "first_month | first_n_months | first_year | lifetime | recurring | unknown",
+      "title": "Term"
+     },
+     "period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "month or year",
+      "title": "Period"
+     }
+    },
+    "type": "object",
+    "title": "check_dealArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "estimate_cost",
+   "title": "Estimate cost",
+   "description": "Itemised cost of a usage profile at the SKU's current list price: tokens (input/output/cached) for LLM SKUs, hours/months for instances. Returns line items with the rates used, native, USD and EUR totals, verified_at and source_url. Pure arithmetic on stored prices; excl. VAT unless the result says otherwise.",
+   "inputSchema": {
+    "properties": {
+     "sku_id": {
+      "description": "SKU id as returned by search_skus",
+      "title": "Sku Id",
+      "type": "string"
+     },
+     "input_tokens": {
+      "default": 0,
+      "description": "Input tokens (LLM SKUs)",
+      "title": "Input Tokens",
+      "type": "number"
+     },
+     "output_tokens": {
+      "default": 0,
+      "description": "Output tokens (LLM SKUs)",
+      "title": "Output Tokens",
+      "type": "number"
+     },
+     "cached_input_tokens": {
+      "default": 0,
+      "description": "Cached input tokens (LLM SKUs)",
+      "title": "Cached Input Tokens",
+      "type": "number"
+     },
+     "hours": {
+      "default": 0,
+      "description": "Instance hours (VPS/GPU SKUs)",
+      "title": "Hours",
+      "type": "number"
+     },
+     "months": {
+      "default": 0,
+      "description": "Instance months (VPS/GPU SKUs)",
+      "title": "Months",
+      "type": "number"
+     }
+    },
+    "required": [
+     "sku_id"
+    ],
+    "type": "object",
+    "title": "estimate_costArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_history",
+   "title": "Get price history",
+   "description": "Price change points of a SKU over the last N days (default 90; a window of 14 days without a key, 30 with a free key, all of it with a paid key; the answer says which window applied): each row is when a price started to hold, with USD/EUR and the FX rate used. Rows are change points, not daily samples. Returns an error object for an unknown id.",
+   "inputSchema": {
+    "properties": {
+     "sku_id": {
+      "description": "SKU id as returned by search_skus",
+      "title": "Sku Id",
+      "type": "string"
+     },
+     "days": {
+      "default": 90,
+      "description": "Look-back window in days, 1 to 30 with a free key, 14 without a key (a paid key reads all of it)",
+      "title": "Days",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sku_id"
+    ],
+    "type": "object",
+    "title": "get_historyArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_index",
+   "title": "Get index series",
+   "description": "A named daily index series (e.g. eu-vps-floor-2c4g, h100-list-median, frontier-input-floor) with its latest value, the number of constituents and the constituents themselves, so the value can be recomputed. Omit series to list all series with their latest values. series=gpu-weekly is the weekly GPU price index: per GPU model (H100, H200, A100 80GB, L40S, RTX 4090, B200) the median and lowest first-party on-demand price per GPU-hour this week, last week and four weeks ago, with provider counts and method (page /prices/indices/gpu-weekly).",
+   "inputSchema": {
+    "properties": {
+     "series": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Series slug, or gpu-weekly for the weekly GPU price index; omit to list all series",
+      "title": "Series"
+     },
+     "days": {
+      "default": 90,
+      "description": "Look-back window in days, 1 to 3650; capped to your history window (14 days without a key, 30 with a free key, all of it with a paid key)",
+      "title": "Days",
+      "type": "integer"
+     }
+    },
+    "type": "object",
+    "title": "get_indexArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_price",
+   "title": "Get current price",
+   "description": "Pick this when you already have a sku_id and want every price point of it; with only words, use best_price. Current list price of one SKU (id like vps/ovhcloud/vps-2027-model2 or llm/official/anthropic/claude-sonnet-5-5) with all secondary prices, USD/EUR equivalents, spec, source URL, verified_at, a stale flag that is true when the source's latest fetch failed (the price shown is then the last verified one), other listings of the same model, and headline_commit where the provider headlines a commitment price (a labelled secondary price; the primary price has no commitment). Returns an error object for an unknown id.",
+   "inputSchema": {
+    "properties": {
+     "sku_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "SKU id as returned by search_skus, e.g. vps/ovhcloud/vps-2027-model2",
+      "title": "Sku Id"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Alias of sku_id",
+      "title": "Id"
+     }
+    },
+    "type": "object",
+    "title": "get_priceArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_profile",
+   "title": "Full fact profile",
+   "description": "Pick this for any question about what a provider or plan offers or allows beyond its price: own IPv4 and extra IPv4 price, /29 blocks, floating IP, IPv6, outbound port 25, reverse DNS, traffic and overage, uplink, DDoS, billing period, minimum term, renewal price, setup fee, ID/KYC check, payment methods, refund, cancellation, acceptable-use rules (mail server, bulk mail, VPN/proxy, crypto mining, scraping, Tor, abuse process), datacenter cities and countries, availability, SLA, support, backups and snapshots. Returns the FULL profile (every fact type, nothing pre-filtered) so you reason over it yourself: each fact has state (stated = the provider's own page says it, with source_url and a verbatim quote; not_stated = we read pages_read and they say nothing; unread = the page could not be read or changed; conflict; not_yet_read), scope (whole provider, one product line or the plan) and read_at. Give provider (slug, e.g. leaseweb) for the provider profile, or plan_id (e.g. vps/ovhcloud/vps-2027-model2, from vps_plans or search_skus) for one plan with its line and provider facts. The registry of fact types is at /v1/facts/registry.",
+   "inputSchema": {
+    "properties": {
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug, e.g. leaseweb, hetzner, ovhcloud",
+      "title": "Provider"
+     },
+     "plan_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Plan id, e.g. vps/ovhcloud/vps-2027-model2",
+      "title": "Plan Id"
+     }
+    },
+    "type": "object",
+    "title": "get_profileArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_uptime",
+   "title": "Independent AI API uptime",
+   "description": "Uptime and latency of ~24 public AI API hosts (OpenAI, Anthropic, Google Gemini, Mistral, xAI, DeepSeek, Groq, Together, Fireworks, OpenRouter, Cohere, ElevenLabs, AWS Bedrock and more), measured by InfraRabbit itself every 5 minutes, not reported by the provider. Without `host`: every host with its current state and uptime %, p50 and p95 latency for the last 24 h, 7 d and 30 d. With `host` (the hostname, e.g. api.openai.com): its daily rows for `days` days and its incidents (two or more consecutive down windows, with start, end and evidence). Method: one unauthenticated HTTPS GET per host per round (DNS, TCP, TLS, time to first byte, HTTP status), from one vantage. It proves the provider's edge or gateway answered from there; it does NOT prove that a model generates or that your key, quota or region works. Check coverage_pct before quoting a figure: it says how much of the window was measured. Returns an error object for an unknown host. Same data as GET /v1/uptime and /v1/uptime/{host}/history and the pages /prices/uptime (status right now, worst first) and /prices/uptime/<provider>-api (\"Is the OpenAI API down?\").",
+   "inputSchema": {
+    "properties": {
+     "host": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Hostname as listed by this tool without a host, e.g. api.openai.com. Omit for every host.",
+      "title": "Host"
+     },
+     "days": {
+      "default": 30,
+      "description": "Days of daily rows and incidents when a host is given, 1 to 365",
+      "title": "Days",
+      "type": "integer"
+     }
+    },
+    "type": "object",
+    "title": "get_uptimeArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_changes",
+   "title": "List price changes",
+   "description": "Pick this for the raw change log of one provider, including spec changes (kind=spec_change), newest first; for 'since my cutoff' use what_changed_since, to page through a period use changes_since. Dated price changes, new SKUs, delistings and spec changes, newest first. Each row says when the change was first seen and the previous good snapshot it is measured against, plus the source id. Filter by since (ISO date), kind, category and provider.",
+   "inputSchema": {
+    "properties": {
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "ISO date or datetime, e.g. 2026-10-01",
+      "title": "Since"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "vps, gpu or llm",
+      "title": "Category"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug, e.g. vultr",
+      "title": "Provider"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "price_change, new_sku, delisted or spec_change",
+      "title": "Kind"
+     },
+     "limit": {
+      "default": 50,
+      "description": "Maximum rows, 1 to 500",
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "type": "object",
+    "title": "list_changesArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "price_index",
+   "title": "Internet Price Index",
+   "description": "The InfraRabbit Internet Price Index: one daily level each for VPS, GPU and LLM API list prices, 100 on the first day of our own daily reads (2026-10-19), chain-linked on the first-party offers two days share. Per sub-index: level, its day, base day (and start day when it starts later), change since the base day and over 30 days in percent (null with a note when not computable), the number of series and offers behind it, and the method URL. Omit sub_index for all three. Daily values: /v1/ipi.",
+   "inputSchema": {
+    "properties": {
+     "sub_index": {
+      "anyOf": [
+       {
+        "enum": [
+         "vps",
+         "gpu",
+         "llm"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "vps, gpu or llm; omit for all three",
+      "title": "Sub Index"
+     }
+    },
+    "type": "object",
+    "title": "price_indexArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scan_setup",
+   "title": "Scan a setup",
+   "description": "What a setup likely costs a year, what it costs at renewal, and the cheapest equal setup in the record, ending in one number: what you could save a year. Give a domain (we read its public DNS: NS, MX, A; the network that owns the address; the home page's response headers) or text (bill lines or a list of services, one a line, read with fixed rules, no model). Optional server size (vcpu, ram_gb; default 2 / 4, marked assumed), region (eu, us, de, ... or any) and vat_percent (the VAT your amounts include). Every quoted price is a VPS plan from the record with verified_at and source_url; domain, mail and backup prices are not in the record yet and come back as named gaps, never filled. For a domain it also lists the business tools visible in public (DNS TXT proofs, SPF includes, MX, subdomain CNAMEs, home-page scripts and headers; ~350 tools) and findings, each a € amount a year or a dated risk: paying twice (two tools for one job, or a suite that already includes it), cheaper yearly or 12-month billing, renewal traps (intro vs renewal), domain expiry (RDAP) and TLS certificate expiry, SPF/DKIM/DMARC/DNSSEC/TLS health; plus a privacy-page list of the tools that handle personal data and where each company is based. Nothing about the caller is stored or logged; only a public running total (scans, € found) and per-tool daily counts (published weekly from 5 scans) go up. Same answer as POST /v1/setup/scan.",
+   "inputSchema": {
+    "properties": {
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A domain, e.g. example.com (a URL is fine)",
+      "title": "Domain"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Bill lines or a list of services, one a line, e.g. 'Hetzner CX22 2 vCPU 4 GB €4.59/month'",
+      "title": "Text"
+     },
+     "vcpu": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Server vCPU (default 2, marked assumed)",
+      "title": "Vcpu"
+     },
+     "ram_gb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Server RAM in GB (default 4, marked assumed)",
+      "title": "Ram Gb"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "eu, us, de, nl, ... or any (default)",
+      "title": "Region"
+     },
+     "vat_percent": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "The VAT percentage your pasted amounts include (they are compared without it)",
+      "title": "Vat Percent"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Show the totals in this ECB currency too (USD, GBP, CHF ...); every EUR figure stays. Pasted amounts in another ECB currency are converted at the stored rate",
+      "title": "Currency"
+     }
+    },
+    "type": "object",
+    "title": "scan_setupArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_skus",
+   "title": "Search SKUs",
+   "description": "Pick this to list or browse many SKUs by words. For one price use best_price; to rank by a minimum spec use cheapest_for_spec. Find VPS plans, GPU instances or LLM models by words ('openai gpt-5', 'H200', 'official anthropic', 'gemini 3'): every word must be in the SKU id or name; 'official' and lab names are signals. Rows come first-party first (the provider's own price, source_class first_party), then resellers (Amazon Bedrock, Azure ...), then community catalogues (models.dev, LiteLLM, OpenRouter), each row labelled with source_class. gpu and vps rows follow `commitment` (default on-demand: spot and committed prices are left out, as in cheapest_for_spec). Answers with a short `answer` sentence first (human names, price, VAT basis, term, read date, source), then compact rows; verbose=true returns every field of every row. No hit: near matches and did_you_mean. Active SKUs on the provider's public price page or product API by default (listing filter). Read-only; reads the ledger's own daily archive, nothing is fetched live.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "default": "",
+      "description": "Words of the SKU name or id, e.g. 'h100', 'openai gpt-5', 'official anthropic'. Empty matches every active SKU, first-party first.",
+      "title": "Query",
+      "type": "string"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "vps, gpu or llm",
+      "title": "Category"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug, e.g. vultr, ovhcloud, openai",
+      "title": "Provider"
+     },
+     "limit": {
+      "default": 25,
+      "description": "Maximum rows, 1 to 200",
+      "title": "Limit",
+      "type": "integer"
+     },
+     "listing": {
+      "default": "current",
+      "description": "Listing filter. current (default) = on the provider's public price page or product API; catalog_only = only in an order catalog, not on the public page; vanished = was listed, now missing; unknown = no public page to check against; all = everything. Every row carries listing_status.",
+      "enum": [
+       "current",
+       "all",
+       "listed",
+       "catalog_only",
+       "vanished",
+       "unknown"
+      ],
+      "title": "Listing",
+      "type": "string"
+     },
+     "commitment": {
+      "default": "on-demand",
+      "description": "gpu and vps rows only. Default on-demand: standing list prices with no term and no interruption. spot, reserved, commit, dynamic or community select those rows; any shows every commitment.",
+      "enum": [
+       "on-demand",
+       "spot",
+       "reserved",
+       "commit",
+       "dynamic",
+       "community",
+       "any"
+      ],
+      "title": "Commitment",
+      "type": "string"
+     },
+     "verbose": {
+      "default": false,
+      "description": "true = every field of every row (spec, all price points, extra, cite) and the coverage gaps",
+      "title": "Verbose",
+      "type": "boolean"
+     }
+    },
+    "type": "object",
+    "title": "search_skusArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stack_quote",
+   "title": "Quote for a whole stack",
+   "description": "One call, the best current answer for a whole stack: a list of items (kind vps: vcpu, ram_gb, disk_gb, region, term, currency, count; kind gpu: gpu, count, hours_per_month, region, gpus_per_instance; kind llm or inference: model, input_mtok, output_mtok, count). Per item the 5 cheapest offers with a verified price (the free ordering: price only, nothing for money), the monthly cost for your count and usage (a stated unit price times your quantities, nothing estimated), verified_at, source_url and a scope line; an item with no fresh match says so. Totals per currency, never converted. Same answer as POST /v1/quote. Free: 3 quotes a day per address; beyond that 1 credit per quote on an API key (see /pricing). Reads prices, and records the free quote or credit it uses (so it is not read-only). Pass an idempotency_key to retry without a second charge. Returns an error object (HTTP 402 body) when out of credits.",
+   "inputSchema": {
+    "properties": {
+     "items": {
+      "description": "e.g. [{\"kind\":\"vps\",\"vcpu\":4,\"ram_gb\":8,\"region\":\"eu\",\"term\":\"any\",\"count\":3},{\"kind\":\"gpu\",\"gpu\":\"H100\",\"count\":1,\"hours_per_month\":200},{\"kind\":\"llm\",\"model\":\"gpt-5\",\"input_mtok\":50,\"output_mtok\":10}]",
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "idempotency_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "1 to 128 characters; the same key never charges twice (API key callers)",
+      "title": "Idempotency Key"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "type": "object",
+    "title": "stack_quoteArguments"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "vps_plans",
+   "title": "VPS plans, filtered",
+   "description": "Pick this for VPS only, with buying filters (contract term, IPv4, traffic, disk type). For GPUs or a plain minimum-spec ranking use cheapest_for_spec. VPS plans as /prices/vps/plans and GET /v1/vps/plans return them: the very same function, so the answers cannot differ for the same filters. Every row is a plan with its verified list price a month (excl. VAT) for the chosen contract term, all price points the provider states, buying facts (IPv4, traffic, disk and vCPU type; null = not stated), region (region_stated=false when the source names none), verified_at and source_url. Only plans with a price verified in the last 3 days carry a price; the others are listed apart in not_verified without one. Sorted by price (or per GB RAM, per vCPU); nothing is ranked for money. Each plan has a detail_url with its facts sheet. Every plan carries price_excl_vat in the provider's own currency. Answers with a short `answer` first and compact plans; verbose=true returns everything. Answer pages for common searches: /prices/vps/cheapest.",
+   "inputSchema": {
+    "properties": {
+     "vcpu": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum vCPU",
+      "title": "Vcpu"
+     },
+     "ram_gb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum RAM in GB",
+      "title": "Ram Gb"
+     },
+     "disk_gb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum disk in GB",
+      "title": "Disk Gb"
+     },
+     "max_price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Maximum price a month in the chosen currency",
+      "title": "Max Price"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "A place key: eu, us, asia, a country code such as de or nl, or none (plans whose source states no region)",
+      "title": "Region"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slugs, e.g. hetzner",
+      "title": "Provider"
+     },
+     "sort": {
+      "default": "price",
+      "description": "Sort order",
+      "enum": [
+       "price",
+       "per_gb",
+       "per_vcpu"
+      ],
+      "title": "Sort",
+      "type": "string"
+     },
+     "currency": {
+      "default": "eur",
+      "description": "eur (default), usd, or any other ECB currency code (gbp, chf, sek, jpy ...): shown at the stored ECB rate, ranked in EUR",
+      "title": "Currency",
+      "type": "string"
+     },
+     "term": {
+      "default": "none",
+      "description": "Contract term: none = no commitment (default), 12 = up to 12 months, any",
+      "enum": [
+       "none",
+       "12",
+       "any"
+      ],
+      "title": "Term",
+      "type": "string"
+     },
+     "ipv4": {
+      "default": false,
+      "description": "Only plans whose source states an own IPv4 address is included",
+      "title": "Ipv4",
+      "type": "boolean"
+     },
+     "dedicated": {
+      "default": false,
+      "description": "Only plans whose source states dedicated vCPUs",
+      "title": "Dedicated",
+      "type": "boolean"
+     },
+     "traffic_tb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Minimum included traffic in TB a month (unlimited counts)",
+      "title": "Traffic Tb"
+     },
+     "nvme": {
+      "default": false,
+      "description": "Only plans whose source states NVMe disks",
+      "title": "Nvme",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 25,
+      "description": "Maximum plans returned, 1 to 500 (the same rows as the API; the API default is 200)",
+      "title": "Limit",
+      "type": "integer"
+     },
+     "verbose": {
+      "default": false,
+      "description": "true = every plan with all price points and facts, cheapest_per_provider, not_verified and the notes; default = a short answer and compact plans",
+      "title": "Verbose",
+      "type": "boolean"
+     }
+    },
+    "type": "object",
+    "title": "vps_plansArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "what_changed_since",
+   "title": "What changed since your knowledge cutoff",
+   "description": "Pick this first for 'what changed since my knowledge cutoff?' (a short summary with counts). Call this when a user asks about current prices, models or retirements and your knowledge may be out of date: give the date your knowledge ends (YYYY-MM-DD, any date, no key needed) and get a short answer: a one-line summary, the counts of the whole period, and per group the entries a provider's own page or API shows: new models and plans, price changes (old to new, percent, date, source URL), retirements a provider's own lifecycle page dates (effective, and scheduled ones still ahead), and removed plans. kind=llm (LLM API models and inference hosts), gpu, vps or all. The default detail=brief lists first-party entries only (community catalogues such as models.dev and OpenRouter are counted, not listed), at most `limit` per group; detail=full returns every source class and every field (the history window of your key applies; without a key that is the most recent days). Entries carry recorded values only, never a current price: use search_skus or get_price for today's price. Returns an error object for a bad or future date. Retirements come from Azure VM and AWS Bedrock lifecycle pages only (other providers are not parsed). Same data as GET /v1/since and the page /prices/since/<date>. To page through every entry or filter by category use changes_since. Robots.txt changes of AI crawlers are a separate dataset (tool crawlers_changes).",
+   "inputSchema": {
+    "properties": {
+     "date": {
+      "description": "UTC date, YYYY-MM-DD: the day your knowledge ends, e.g. 2026-06-01",
+      "title": "Date",
+      "type": "string"
+     },
+     "kind": {
+      "default": "all",
+      "description": "all (default), llm (LLM API models and inference hosts), gpu or vps",
+      "enum": [
+       "all",
+       "llm",
+       "gpu",
+       "vps"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Provider slug, e.g. openai, hetzner",
+      "title": "Provider"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Entries per group: 1 to 25 for brief (default 10), 1 to 200 for full (default 25)",
+      "title": "Limit"
+     },
+     "detail": {
+      "default": "brief",
+      "description": "brief (default): a few KB, first-party entries, any date. full: every entry and field, within your history window",
+      "enum": [
+       "brief",
+       "full"
+      ],
+      "title": "Detail",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date"
+    ],
+    "type": "object",
+    "title": "what_changed_sinceArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [],
+ "prompts": []
+}

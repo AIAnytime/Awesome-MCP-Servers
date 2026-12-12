@@ -1,0 +1,188 @@
+{
+ "server": "Stock Expert AI Research",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "stockexpertai_compare_stocks",
+   "title": "Stock Expert AI: compare stocks side by side",
+   "description": "Compare 2-4 US stocks on Stock Expert AI's own metrics: MoonshotScore, Council Score, band, the five pillar scores (business quality, financial safety, valuation, growth durability, momentum; 0-100 against frozen sector norms, 50 = the sector's typical company), sector, industry — plus a rule-based verdict sentence that states which ticker leads on how many metrics and makes no recommendation. Price, market cap and P/E are not returned: full figures on the comparison page (canonicalUrl).\n\nCovers questions such as \"CRM vs NOW\", \"AMD or NVDA, which scores higher\", \"compare AAPL MSFT GOOGL\".\nArgs: tickers (array of 2-4 strings).\nReturns (structuredContent): { asOf, verdict, metrics: [{ metric, values: {TICKER: value}, leader }], summaries: [one per-stock summary per ticker], missing, canonicalUrl, fullFigures, disclaimer }.\nErrors: fewer than two tickers resolved → lists which ones were unknown.\nDerived output only: Stock Expert AI's own ratings, sentences and dates. Raw market figures (price, market cap, P/E, EPS, revenue) are not returned — full figures on the page (canonicalUrl).\nMoonshotScore is Stock Expert AI's educational research rating, not a buy or sell recommendation. Not financial advice. Not a registered investment adviser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tickers": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 10,
+       "description": "US ticker symbol, e.g. NVDA, BRK.B, AAPL (case-insensitive)"
+      },
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Two to four US ticker symbols"
+     }
+    },
+    "required": [
+     "tickers"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stockexpertai_get_earnings",
+   "title": "Stock Expert AI: earnings dates",
+   "description": "Earnings dates for one US stock the site covers: the next report date as listed by the data provider (nextReportConfirmed is true when that date falls inside the next 100 days — the window in which companies have normally announced it; longer-range dates are projections and can move) and the date of the last reported quarter. Consensus estimates, EPS actual vs estimate and surprise are not returned: full figures on the earnings page (canonicalUrl).\n\nCovers questions such as \"when does NVDA report earnings\", \"when did AAPL last report\", \"NVDA earnings date\".\nArgs: ticker (string).\nReturns (structuredContent): { ticker, nextReportDate|null, nextReportConfirmed, lastReportDate|null, asOf, canonicalUrl, fullFigures, disclaimer }.\nErrors: \"No earnings data for <ticker>\" when the ticker is not covered or no report history is cached.\nDerived output only: Stock Expert AI's own ratings, sentences and dates. Raw market figures (price, market cap, P/E, EPS, revenue) are not returned — full figures on the page (canonicalUrl).\nMoonshotScore is Stock Expert AI's educational research rating, not a buy or sell recommendation. Not financial advice. Not a registered investment adviser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "description": "US ticker symbol, e.g. NVDA, BRK.B, AAPL (case-insensitive)"
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stockexpertai_get_stock_summary",
+   "title": "Stock Expert AI: stock summary (MoonshotScore)",
+   "description": "Get Stock Expert AI's research summary for one US-listed stock: MoonshotScore (0-100 against frozen sector norms, an educational risk and quality rating, not a return forecast), band (Exceptional / Strong / Fair / Weak), which scoring engine produced it, the five pillar scores (0-100; 50 = the sector's typical company; weights Quality 22, Safety 18, Valuation 18, Growth 20, Momentum 22), the engine's one-line read, one-sentence bull and bear case, score and analysis dates, next provider-listed earnings date and the canonical page URL. Price, market cap and P/E are not returned: full figures on the page (canonicalUrl).\n\nCovers one ticker per call, e.g. \"what does Stock Expert AI say about NVDA\", \"NVDA MoonshotScore\", \"NVDA bull vs bear case\".\n\nArgs: ticker (string) — US ticker symbol.\nReturns (structuredContent): { ticker, company, exchange, sector, industry, moonshotScore|null, band, scoreEngine, scoreAsOf, pillars: [{ pillar, score, state }], strongestPillar, weakestPillar, scoreRead, bullCase, bearCase, analysisDate, nextEarningsDate, figuresAsOf, canonicalUrl, fullFigures, disclaimer }.\nErrors: \"No summary for <ticker>\" when the ticker is unknown or its page is too thin to publish. Funds/ETFs/warrants/SPACs carry no MoonshotScore (moonshotScore = null).\nDerived output only: Stock Expert AI's own ratings, sentences and dates. Raw market figures (price, market cap, P/E, EPS, revenue) are not returned — full figures on the page (canonicalUrl).\nMoonshotScore is Stock Expert AI's educational research rating, not a buy or sell recommendation. Not financial advice. Not a registered investment adviser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "description": "US ticker symbol, e.g. NVDA, BRK.B, AAPL (case-insensitive)"
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stockexpertai_screen_stocks",
+   "title": "Stock Expert AI: ranked stock screen",
+   "description": "Return one of Stock Expert AI's ranked lists — the same rows as the site's \"Best ... Stocks\" pages — for a sector, industry, theme or strategy. Every answer states the exact filter it applied (rankedBy + criteria) and its as-of date.\n\nCuts (each is a site-wide list; the numeric filter is returned with the rows): best = the scope's list ranked by MoonshotScore · undervalued = P/E ≤ 18, market cap ≥ $1B · dividend = dividend yield 1.5%-12%, market cap ≥ $2B, ranked by yield · high-growth = revenue growth ≥ 15%, market cap ≥ $1B · small-cap = market cap $300M-$2B. Cuts other than \"best\" are market-wide: a sector or theme scope is not applied to them (scopeApplied=false says so).\nScopes for cut=best: the 11 sectors (technology, healthcare, financial, energy, consumer discretionary, industrial, real estate, utilities, materials, communication, consumer staples), themes (ai, semiconductors, ev, renewable energy, cybersecurity, cloud computing, biotech, cannabis, quantum computing, space, robotics, fintech, metaverse, water) and strategies (dividend, growth, value, penny, blue chip, momentum, defensive, small/mid/large cap, low volatility, undervalued, under 10, under 50).\nCovers questions such as \"best semiconductor stocks\", \"undervalued stocks\", \"top MoonshotScore stocks in healthcare\". The rows are a rating order, not picks to buy.\nArgs: scope (string); cut (enum, default \"best\"); limit (int 1-20, default 10).\nReturns (structuredContent): { scope, cut, rankedBy, criteria, scopeApplied, asOf, rows: [{ rank, ticker, company, moonshotScore, canonicalUrl }], canonicalUrl, fullFigures, disclaimer }. Rows carry no price, market cap or P/E: full figures on the list page and on each row's stock page.\nErrors: \"No screen for <scope>\" — the scope is not one of the site's lists (the accepted names are listed above).\nDerived output only: Stock Expert AI's own ratings, sentences and dates. Raw market figures (price, market cap, P/E, EPS, revenue) are not returned — full figures on the page (canonicalUrl).\nMoonshotScore is Stock Expert AI's educational research rating, not a buy or sell recommendation. Not financial advice. Not a registered investment adviser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Sector, industry, theme or strategy, e.g. technology, semiconductors, dividend"
+     },
+     "cut": {
+      "type": "string",
+      "enum": [
+       "best",
+       "undervalued",
+       "dividend",
+       "high-growth",
+       "small-cap"
+      ],
+      "default": "best",
+      "description": "Which list"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 10,
+      "description": "Rows to return (1-20)"
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stockexpertai_search_ticker",
+   "title": "Stock Expert AI: find a ticker",
+   "description": "Resolve a company name (or a partial ticker) to US ticker symbols covered by Stock Expert AI, e.g. \"Nvidia\", \"Micron\", \"Berkshire\".\nArgs: query (string, 1-80 chars); limit (int 1-10, default 5).\nReturns (structuredContent): { query, matches: [{ ticker, company, exchange (NASDAQ / NYSE / AMEX / OTC; omitted when the listing venue is not verified), canonicalUrl }] }.\nErrors: empty matches — the company may not be US-listed or the name may need to be more specific.\nDerived output only: Stock Expert AI's own ratings, sentences and dates. Raw market figures (price, market cap, P/E, EPS, revenue) are not returned — full figures on the page (canonicalUrl).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Company name or partial ticker"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 5
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "stockexpertai://methodology",
+   "name": "moonshotscore-methodology",
+   "title": "MoonshotScore methodology",
+   "description": "How Stock Expert AI's MoonshotScore is computed (frozen sector norms, pillar weights, score bands, data sources) and what it is not: a risk and quality read, not a return forecast.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "ui://stockexpertai/moonshot-score-card.html",
+   "name": "moonshotscore-card",
+   "title": "MoonshotScore card",
+   "description": "Interactive card for a stock summary or comparison: MoonshotScore, band, the five pillar scores, dates, source and the page link.",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ]
+}

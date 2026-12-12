@@ -1,0 +1,535 @@
+{
+ "server": "mireforma.net",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "reforma_budget_options",
+   "title": "Opciones para un concepto del presupuesto",
+   "description": "Catalogue options for one budget item (toilet, basin, tap, shower tray…), cheapest first, per brand.\n\nNivel 2 del embudo: opciones del catálogo para un concepto (inodoro, lavabo, grifo-lavabo, grifo-ducha, grifo-cocina, plato-ducha, electricidad, solado), de la más barata a la más cara, con la más barata de cada marca, tipo de precio, vigencia y enlace a la tarifa oficial. marca filtra.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "concepto": {
+      "type": "string",
+      "description": "Clave del concepto, p. ej. inodoro"
+     },
+     "marca": {
+      "description": "Id de marca del catálogo, p. ej. roca",
+      "type": "string"
+     },
+     "limite": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "concepto"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_estimate_budget",
+   "title": "Calcular presupuesto de reforma",
+   "description": "Estimate a renovation budget per room (type and m²) with official manufacturer prices, labour, VAT and local ICIO tax.\n\nPresupuesto de una reforma por embudo de decisiones, sin cuenta. Nivel 1: estancias con tipo (bano, cocina, dormitorio, salon, paso, trabajo, servicio) y m² → cantidades y rango bajo/medio/alto. Nivel 2: en elecciones por concepto (inodoro, lavabo, grifo-lavabo, grifo-ducha, plato-ducha, electricidad, solado…) pasa marca o ref del catálogo; si no, se asume la opción más barata que cumple. Nivel 3: precio_proveedor fija el precio de un proveedor. Devuelve líneas con material (tarifa del fabricante con tipo de precio, vigencia y enlace oficial) y mano de obra con fuente, PEM, IVA (10 %/21 %), ICIO del municipio (ine) y tasa en texto. formato csv devuelve CSV. Orientativo, no es una oferta.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "estancias": {
+      "description": "Estancias; sin partidas se usa la plantilla del tipo",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "tipo": {
+         "type": "string"
+        },
+        "superficie": {
+         "type": "number"
+        },
+        "elecciones": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {
+          "type": "object",
+          "properties": {
+           "marca": {
+            "type": "string"
+           },
+           "ref": {
+            "type": "string"
+           },
+           "material": {
+            "type": "string"
+           },
+           "proveedor": {
+            "type": "string"
+           },
+           "precio_proveedor": {
+            "type": "number"
+           }
+          }
+         }
+        },
+        "partidas": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "clave": {
+            "type": "string"
+           },
+           "cantidad": {
+            "type": "number"
+           },
+           "marca": {
+            "type": "string"
+           },
+           "ref": {
+            "type": "string"
+           },
+           "precio_proveedor": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "clave"
+          ]
+         }
+        }
+       },
+       "required": [
+        "tipo",
+        "superficie"
+       ]
+      }
+     },
+     "tipo": {
+      "description": "Atajo para una estancia: tipo",
+      "type": "string"
+     },
+     "m2": {
+      "description": "Atajo para una estancia: superficie en m²",
+      "type": "number"
+     },
+     "ine": {
+      "description": "Municipio: código INE de 5 dígitos o nombre",
+      "type": "string"
+     },
+     "materiales": {
+      "description": "Quién compra los materiales (afecta al IVA)",
+      "type": "string",
+      "enum": [
+       "propietario",
+       "empresa"
+      ]
+     },
+     "vivienda_mas_2_anios": {
+      "description": "false si la vivienda tiene menos de dos años (IVA 21 %)",
+      "type": "boolean"
+     },
+     "formato": {
+      "type": "string",
+      "enum": [
+       "json",
+       "csv"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_find_ayudas",
+   "title": "Buscar ayudas para una reforma",
+   "description": "Match a renovation (municipality + works) with Spanish public grants, tax deductions and local tax rebates; status, sources and verification date per grant.\n\nCruza una reforma con las ayudas públicas españolas a la rehabilitación (subvenciones estatales, autonómicas, provinciales y municipales; deducciones de IRPF; bonificaciones de IBI, ICIO y tasa de licencia; IVA reducido; CAE). Recibe el municipio y las obras (texto libre con coste opcional) y devuelve las ayudas separadas en abiertas, próximas, sin confirmar y cerradas, con estado, fecha de verificación, fuentes, un importe máximo orientativo ('hasta'), avisos (no empezar la obra antes de pedirlas, ICIO no acumulable, tasa íntegra si no hay bonificación registrada…) y las preguntas que faltan para afinar. Las ayudas de estado desconocido nunca salen como abiertas. Orientativo: hay que confirmarlo siempre con el organismo convocante.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "municipio": {
+      "description": "Municipio: nombre oficial o código INE de 5 cifras, p. ej. Valencia o 46250",
+      "type": "string"
+     },
+     "obras": {
+      "description": "Obras o partidas de la reforma, p. ej. ['ventanas', {texto: 'aerotermia', coste: 9000}]",
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "texto": {
+           "type": "string"
+          },
+          "coste": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "texto"
+         ]
+        }
+       ]
+      }
+     },
+     "etiquetas": {
+      "description": "Etiquetas de actuación ya conocidas (eficiencia_energetica, accesibilidad, ventanas, fotovoltaica…)",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "uso_vivienda": {
+      "description": "Uso de la vivienda",
+      "type": "string",
+      "enum": [
+       "habitual",
+       "alquiler",
+       "segunda",
+       "local"
+      ]
+     },
+     "tipo_inmueble": {
+      "description": "Tipo de inmueble",
+      "type": "string",
+      "enum": [
+       "piso",
+       "unifamiliar",
+       "edificio",
+       "local"
+      ]
+     },
+     "relacion": {
+      "description": "Quién hace la obra",
+      "type": "string",
+      "enum": [
+       "propietario",
+       "inquilino",
+       "comunidad"
+      ]
+     },
+     "anio_construccion": {
+      "description": "Año de construcción del edificio",
+      "type": "number"
+     },
+     "cuota_ibi": {
+      "description": "Cuota anual de IBI en euros, para estimar la bonificación",
+      "type": "number"
+     },
+     "incluir_cerradas": {
+      "description": "Incluir convocatorias cerradas",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_get_municipality",
+   "title": "Permisos e ICIO de un municipio",
+   "description": "Renovation rules for a Spanish municipality (INE code): ICIO tax rate, permit fee, e-office, permit type, climate zone, with official sources.\n\nNormativa de reforma de un municipio por código INE: tipo del ICIO 2026, tasa de licencia, sede electrónica, ley urbanística (licencia y declaración responsable) y de habitabilidad de su comunidad, zona climática del CTE, patrimonio protegido y reglas autonómicas y municipales del validador, con fuente. Lo que falta sale como «dato no localizado». Público, sin teléfonos ni correos.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "ine": {
+      "type": "string",
+      "pattern": "^\\d{5}$",
+      "description": "Código INE de 5 dígitos, p. ej. 08019"
+     }
+    },
+    "required": [
+     "ine"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_search_catalog",
+   "title": "Buscar tarifas de fabricantes",
+   "description": "Search official manufacturer price lists (list price, EUR excl. VAT) by brand, family, reference, text or price range.\n\nBusca referencias del catálogo de tarifas oficiales de fabricantes (PVP recomendado o tarifa, en euros y sin IVA). Filtra por marca, familia de la reforma (griferia, electricidad, climatizacion…), referencia exacta, texto libre y rango de precio. Devuelve el enlace al PDF original del fabricante (url_origen); mireforma.net no republica esos PDF ni incluye teléfonos o correos. No es un presupuesto.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "marca": {
+      "description": "Id o nombre de la marca, p. ej. roca o Legrand",
+      "type": "string"
+     },
+     "familia": {
+      "description": "Familia de la reforma, p. ej. griferia, electricidad, banos",
+      "type": "string"
+     },
+     "ref": {
+      "description": "Referencia exacta del fabricante",
+      "type": "string"
+     },
+     "q": {
+      "description": "Texto libre sobre nombre, referencia o serie",
+      "type": "string"
+     },
+     "precio_min": {
+      "description": "Precio mínimo sin IVA, en euros",
+      "type": "number"
+     },
+     "precio_max": {
+      "description": "Precio máximo sin IVA, en euros",
+      "type": "number"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_search_directory",
+   "title": "Buscar distribuidores e instaladores",
+   "description": "Find distributors, installers and shops by category, brand and area in Spain. No phones or emails.\n\nBusca empresas del directorio (distribuidores, instaladores, tiendas) por categoría de la taxonomía, marca y zona. categoria es un id de familia (fontaneria, banos…). ine es el municipio, provincia el código de dos dígitos, ccaa la comunidad. Ordena por cercanía administrativa: mismo municipio, luego provincia, luego comunidad. No devuelve teléfonos ni correos.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "categoria": {
+      "description": "Id de familia o categoría mireforma, p. ej. fontaneria",
+      "type": "string"
+     },
+     "marca": {
+      "description": "Id, slug o external_id de la marca",
+      "type": "string"
+     },
+     "ine": {
+      "description": "Código de municipio INE, 5 dígitos",
+      "type": "string"
+     },
+     "provincia": {
+      "description": "Código de provincia INE, 2 dígitos",
+      "type": "string"
+     },
+     "ccaa": {
+      "description": "Comunidad: CT, AN, o un nombre como Catalunya",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_search_municipalities",
+   "title": "Buscar municipio",
+   "description": "Search Spanish municipalities by name; returns INE code, province, region and permit sheet.\n\nBusca municipios por nombre y devuelve código INE, provincia, comunidad y ficha de permisos. Público.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "q": {
+      "description": "Nombre o parte",
+      "type": "string"
+     },
+     "provincia": {
+      "description": "Provincia INE, 2 dígitos",
+      "type": "string"
+     },
+     "limite": {
+      "type": "number"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_shopping_list",
+   "title": "Calcular lista de compra",
+   "description": "Shopping list for a renovation: products, quantities, official list prices and where to buy in the province.\n\nLista de compra de una reforma (mismos parámetros que reforma_estimate_budget): agrupa por producto, cantidades con merma, precio de tarifa del fabricante con su tipo (PVP, PVP recomendado, tarifa oficial, ex works = orientativo) y vigencia, enlace a la tarifa oficial, fuentes de precio ordenadas de menor a mayor y dónde comprar: distribuidores oficiales de la marca y tiendas del directorio en la provincia (sin teléfonos ni correos). provincia (2 dígitos) sobrescribe la del municipio. formato csv devuelve CSV.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "estancias": {
+      "description": "Igual que en reforma_estimate_budget",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "tipo": {
+      "type": "string"
+     },
+     "m2": {
+      "type": "number"
+     },
+     "ine": {
+      "description": "Municipio: código INE o nombre",
+      "type": "string"
+     },
+     "provincia": {
+      "description": "Código de provincia INE, 2 dígitos",
+      "type": "string"
+     },
+     "formato": {
+      "type": "string",
+      "enum": [
+       "json",
+       "csv"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reforma_validate_plan",
+   "title": "Validar plano con la normativa",
+   "description": "Check a renovation floor plan against local building rules (CTE, regional habitability, local bylaws) and explain the permit process. Guidance only.\n\nComprueba un plano de reforma contra la normativa del municipio (CTE, habitabilidad autonómica, ordenanza local) y devuelve los incumplimientos con su fuente oficial y el trámite paso a paso: licencia, declaración responsable o comunicación, documentos, ICIO, tasa y sede. plano sigue mireforma-plano/1 (GET /api/validar-plano/esquema) o es el JSON de Magicplan con formato magicplan-api; ejemplo usa un plano de muestra. Orientativo, no sustituye al técnico.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "plano": {
+      "description": "Plano mireforma-plano/1 o JSON de Magicplan",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "formato": {
+      "description": "Formato del plano o del fichero; si falta se deduce de la extensión",
+      "type": "string",
+      "enum": [
+       "mireforma-plano/1",
+       "magicplan-api",
+       "magicplan-csv",
+       "ifc",
+       "dxf"
+      ]
+     },
+     "fichero": {
+      "description": "Fichero de plano: CSV de Magicplan (room list), IFC o DXF ASCII, en base64 o texto. Máx. 20 MB",
+      "type": "object",
+      "properties": {
+       "nombre": {
+        "type": "string"
+       },
+       "base64": {
+        "type": "string"
+       },
+       "texto": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "nombre"
+      ]
+     },
+     "altura_m": {
+      "description": "Altura libre para un DXF 2D",
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "ejemplo": {
+      "description": "Id de un plano de ejemplo, p. ej. bcn_piso_redistribucion",
+      "type": "string"
+     },
+     "ine": {
+      "description": "Código INE del municipio, 5 dígitos",
+      "type": "string",
+      "pattern": "^\\d{5}$"
+     },
+     "obras": {
+      "description": "Obras: redistribucion_parcial, reforma_bano, estructura_puntual, cambio_ventanas…",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "edificio": {
+      "description": "anio_construccion, protegido, en_conjunto_historico, suelo, altitud_m, planta",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "pem_eur": {
+      "description": "Presupuesto de ejecución material para estimar el ICIO",
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "fecha": {
+      "description": "Fecha AAAA-MM-DD para la vigencia de las reglas",
+      "type": "string"
+     },
+     "detalle": {
+      "description": "resumen omite lo que cumple",
+      "type": "string",
+      "enum": [
+       "resumen",
+       "completo"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

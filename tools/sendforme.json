@@ -1,0 +1,1038 @@
+{
+ "server": "SendForMe",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "account",
+   "title": "Account and settings",
+   "description": "Balance, saved return address and defaults, the undo window, approval mode, recent letters, a link to add credit, and pricing. Also saves defaults: return_address (used when from is left out), default_style (font, letterhead...), default_mail_class, approval (\"auto\" or \"each\": every letter waits for a click on its proof page), hold_minutes (undo window, 0-1440), max_letter (agents need approval above this price). Saving a setting replaces its previous value. Change settings only when the user asks.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "return_address": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Person's name (or leave out and use company)",
+          "type": "string"
+         },
+         "company": {
+          "description": "Company or department, e.g. \"Northgate Property Management\"",
+          "type": "string"
+         },
+         "line1": {
+          "type": "string",
+          "description": "Street address or PO Box"
+         },
+         "line2": {
+          "description": "Apartment, suite, unit",
+          "type": "string"
+         },
+         "city": {
+          "type": "string"
+         },
+         "state": {
+          "description": "2-letter state (US) or province/region",
+          "type": "string"
+         },
+         "zip": {
+          "description": "ZIP or postal code",
+          "type": "string"
+         },
+         "country": {
+          "description": "2-letter country code, default US",
+          "type": "string"
+         }
+        },
+        "required": [
+         "line1"
+        ],
+        "additionalProperties": {}
+       },
+       {
+        "type": "string",
+        "description": "A US address on one line: \"Jane Doe, 123 Main St Apt 4, Springfield, IL 62701\""
+       }
+      ]
+     },
+     "default_mail_class": {
+      "type": "string",
+      "enum": [
+       "first_class",
+       "certified",
+       "certified_return_receipt"
+      ]
+     },
+     "default_style": {
+      "type": "object",
+      "properties": {
+       "font": {
+        "type": "string",
+        "enum": [
+         "serif",
+         "sans",
+         "handwriting",
+         "typewriter"
+        ]
+       },
+       "letterhead": {
+        "type": "string",
+        "enum": [
+         "none",
+         "name",
+         "full"
+        ]
+       },
+       "size": {
+        "type": "number"
+       },
+       "accent": {
+        "type": "string"
+       }
+      }
+     },
+     "approval": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "each"
+      ]
+     },
+     "hold_minutes": {
+      "type": "number"
+     },
+     "max_letter_usd": {
+      "type": "number"
+     },
+     "account_key": {
+      "description": "Only for clients without OAuth: a saved sfm_ key. Leave out when connected.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "cancel_letter",
+   "title": "Cancel a letter",
+   "description": "Stops a letter that hasn't been printed yet: during the undo window it's always possible and the credit goes back to the balance. Once printing starts it can't be pulled back.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "letter_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "letter_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_address",
+   "title": "Check or find a mailing address",
+   "description": "Verify a US address against USPS data, or format an international one. deliverable is one of: deliverable, deliverable_missing_unit (add the apartment or suite), deliverable_incorrect_unit, deliverable_unnecessary_unit, undeliverable (USPS has no such address: confirm the street, number and ZIP with the user; sending is allowed, but a letter USPS returns was still printed and mailed and is still charged), unknown. as_usps_writes_it is the standardized form with ZIP+4. Or pass query to find a business's or office's mailing address by name (e.g. \"Northgate Property Management Dallas\"); it returns candidates to confirm with the user.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "address": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Person's name (or leave out and use company)",
+          "type": "string"
+         },
+         "company": {
+          "description": "Company or department, e.g. \"Northgate Property Management\"",
+          "type": "string"
+         },
+         "line1": {
+          "type": "string",
+          "description": "Street address or PO Box"
+         },
+         "line2": {
+          "description": "Apartment, suite, unit",
+          "type": "string"
+         },
+         "city": {
+          "type": "string"
+         },
+         "state": {
+          "description": "2-letter state (US) or province/region",
+          "type": "string"
+         },
+         "zip": {
+          "description": "ZIP or postal code",
+          "type": "string"
+         },
+         "country": {
+          "description": "2-letter country code, default US",
+          "type": "string"
+         }
+        },
+        "required": [
+         "line1"
+        ],
+        "additionalProperties": {}
+       },
+       {
+        "type": "string",
+        "description": "A US address on one line: \"Jane Doe, 123 Main St Apt 4, Springfield, IL 62701\""
+       }
+      ]
+     },
+     "query": {
+      "description": "Find a business's address by name and city",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_letter",
+   "title": "Follow a letter",
+   "description": "Status and timeline of a letter: scheduled, at the printer, mailed, in transit, at the local post office, out for delivery, delivered (or returned). Certified letters include the USPS tracking number and link. Also the proof and, once mailed, a mailing record PDF (what was sent, when, to whom, the file's SHA-256, and the tracking history) that works as proof. wait_seconds waits for the next change (max 50).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "letter_id": {
+      "type": "string",
+      "description": "ltr_..."
+     },
+     "wait_seconds": {
+      "description": "0-50",
+      "type": "number"
+     }
+    },
+    "required": [
+     "letter_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "letter_guide",
+   "title": "How to write a kind of letter",
+   "description": "Before writing a formal letter: what to ask the user, the structure, wording that matters, deadlines and laws, which mail class, mistakes to avoid, and where it usually goes. Kinds include: security-deposit-demand, demand-letter, credit-report-dispute, debt-validation, cease-communication-debt-collector, billing-error-dispute, cancel-membership, notice-to-vacate, repair-request-landlord, medical-records-request, insurance-appeal, itemized-medical-bill-request, foia-request, letter-to-elected-official, irs-response, cease-and-desist, data-deletion-request, complaint-letter, warranty-claim, invoice-reminder, customer-letter-merge, resignation-letter, thank-you-note, condolence-letter, letter-to-grandparent, letter-to-inmate. Pass kind (a slug or plain words like \"gym cancellation\" or \"credit dispute\"). Without kind: the list plus the formatting rules for body.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_letters",
+   "title": "List letters",
+   "description": "Recent letters on the account (newest first), with status and price. Use for \"did my letter to X arrive?\" or to find a letter_id.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "description": "1-50, default 10",
+      "type": "number"
+     },
+     "status": {
+      "description": "Only this status, e.g. \"delivered\" or \"draft\"",
+      "type": "string"
+     },
+     "account_key": {
+      "description": "Only for clients without OAuth: a saved sfm_ key. Leave out when connected.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "preview_letter",
+   "title": "Preview a letter",
+   "description": "No account needed: lays out the letter (or normalizes the user's PDF), checks both addresses with USPS data, prices it, estimates delivery and flags problems. Returns letter_id, letter_url (the proof page: every page as printed, with the envelope windows) and warnings. Show the user letter_url and the price before sending, then call send_letter(letter_id). Write ONLY the letter's text in body; addresses, date, greeting, sign-off and signature are separate fields. For formal letters (disputes, demands, notices, cancellations) call letter_guide first. The price comes back in the result (account lists all prices).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "to": {
+      "description": "Recipient's mailing address. Use check_address to find a business's address or to verify one.",
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Person's name (or leave out and use company)",
+          "type": "string"
+         },
+         "company": {
+          "description": "Company or department, e.g. \"Northgate Property Management\"",
+          "type": "string"
+         },
+         "line1": {
+          "type": "string",
+          "description": "Street address or PO Box"
+         },
+         "line2": {
+          "description": "Apartment, suite, unit",
+          "type": "string"
+         },
+         "city": {
+          "type": "string"
+         },
+         "state": {
+          "description": "2-letter state (US) or province/region",
+          "type": "string"
+         },
+         "zip": {
+          "description": "ZIP or postal code",
+          "type": "string"
+         },
+         "country": {
+          "description": "2-letter country code, default US",
+          "type": "string"
+         }
+        },
+        "required": [
+         "line1"
+        ],
+        "additionalProperties": {}
+       },
+       {
+        "type": "string",
+        "description": "A US address on one line: \"Jane Doe, 123 Main St Apt 4, Springfield, IL 62701\""
+       }
+      ]
+     },
+     "recipients": {
+      "description": "Mail merge: several recipients (same fields as `to`, plus an optional `merge` map) get the same letter, with {{name}}, {{first_name}}, {{company}} or any {{field}} from their merge map filled in. Use instead of `to`.",
+      "maxItems": 500,
+      "type": "array",
+      "items": {}
+     },
+     "from": {
+      "description": "Return address: the user's own name and US mailing address. Required on the first letter, then saved.",
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Person's name (or leave out and use company)",
+          "type": "string"
+         },
+         "company": {
+          "description": "Company or department, e.g. \"Northgate Property Management\"",
+          "type": "string"
+         },
+         "line1": {
+          "type": "string",
+          "description": "Street address or PO Box"
+         },
+         "line2": {
+          "description": "Apartment, suite, unit",
+          "type": "string"
+         },
+         "city": {
+          "type": "string"
+         },
+         "state": {
+          "description": "2-letter state (US) or province/region",
+          "type": "string"
+         },
+         "zip": {
+          "description": "ZIP or postal code",
+          "type": "string"
+         },
+         "country": {
+          "description": "2-letter country code, default US",
+          "type": "string"
+         }
+        },
+        "required": [
+         "line1"
+        ],
+        "additionalProperties": {}
+       },
+       {
+        "type": "string",
+        "description": "A US address on one line: \"Jane Doe, 123 Main St Apt 4, Springfield, IL 62701\""
+       }
+      ]
+     },
+     "body": {
+      "description": "The letter text in markdown (paragraphs, **bold**, lists, pipe tables). ONLY the body: no addresses, date, greeting is optional, no sign-off or signature (those are separate fields and laid out for you).",
+      "type": "string"
+     },
+     "pdf": {
+      "description": "Bring your own PDF instead of body: an upload id from upload_file (f_...), an https URL, or base64. Any page size is fit to US Letter.",
+      "type": "string"
+     },
+     "attachments": {
+      "description": "Exhibits printed after the letter (PDFs or photos): upload ids, https URLs or base64. List them in `enclosures` too.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "subject": {
+      "description": "The Re: line, e.g. \"Return of security deposit for 12 Elm St, Apt 4\"",
+      "type": "string"
+     },
+     "references": {
+      "description": "Lines under the subject: account, claim, invoice or case numbers",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "salutation": {
+      "description": "Default: made from the recipient (\"Dear Ms. Lee,\" or \"To whom it may concern:\"). \"none\" to leave it out.",
+      "type": "string"
+     },
+     "closing": {
+      "description": "Default \"Sincerely,\". \"none\" to leave it out.",
+      "type": "string"
+     },
+     "signature": {
+      "description": "script (default, blue ink), handwritten (casual), typed, image (the user's saved signature), none",
+      "type": "string",
+      "enum": [
+       "script",
+       "handwritten",
+       "typed",
+       "image",
+       "none"
+      ]
+     },
+     "signer_name": {
+      "description": "Printed under the signature (default: the return address name)",
+      "type": "string"
+     },
+     "signer_title": {
+      "description": "Second line under the name, e.g. \"Property Manager\" or \"Owner, Rivera Landscaping\"",
+      "type": "string"
+     },
+     "enclosures": {
+      "description": "Listed as \"Enclosures:\" after the signature",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "cc": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "postscript": {
+      "description": "P.S. line",
+      "type": "string"
+     },
+     "date": {
+      "description": "Printed date. Default: today's date, written out (\"Month D, YYYY\"). Any text prints as given; \"none\" to leave it off.",
+      "type": "string"
+     },
+     "font": {
+      "description": "Default serif. handwriting suits personal notes.",
+      "type": "string",
+      "enum": [
+       "serif",
+       "sans",
+       "handwriting",
+       "typewriter"
+      ]
+     },
+     "letterhead": {
+      "description": "Top-right letterhead: none, the sender's name (default), or name + address + contact",
+      "type": "string",
+      "enum": [
+       "none",
+       "name",
+       "full"
+      ]
+     },
+     "style": {
+      "type": "object",
+      "properties": {
+       "size": {
+        "description": "Body size 10-14 pt, default 11.5",
+        "type": "number"
+       },
+       "line_height": {
+        "description": "1.0-2.0, default 1.35",
+        "type": "number"
+       },
+       "align": {
+        "type": "string",
+        "enum": [
+         "left",
+         "justified"
+        ]
+       },
+       "accent": {
+        "description": "Hex color for the letterhead, e.g. \"#1f3a5f\"",
+        "type": "string"
+       },
+       "page_numbers": {
+        "type": "boolean"
+       }
+      }
+     },
+     "contact": {
+      "description": "Contact lines for letterhead=\"full\"",
+      "type": "object",
+      "properties": {
+       "phone": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       },
+       "website": {
+        "type": "string"
+       }
+      }
+     },
+     "mail_class": {
+      "description": "Default first_class. certified = tracking + proof of mailing; certified_return_receipt adds proof of delivery (signature). International mail is always First-Class International.",
+      "type": "string",
+      "enum": [
+       "first_class",
+       "certified",
+       "certified_return_receipt"
+      ]
+     },
+     "color": {
+      "description": "Print in color (photos, logos). Default black and white.",
+      "type": "boolean"
+     },
+     "double_sided": {
+      "description": "Print on both sides (fewer sheets). Default single-sided.",
+      "type": "boolean"
+     },
+     "mail_date": {
+      "description": "Mail on a later date (YYYY-MM-DD, within 180 days) instead of now",
+      "type": "string"
+     },
+     "must_arrive_by": {
+      "description": "A deadline (YYYY-MM-DD): the preview warns if delivery likely misses it",
+      "type": "string"
+     },
+     "pdf_placement": {
+      "description": "For pdf: auto (default) checks whether page 1 is blank where the envelope windows go and adds an address page only if not (the preview says so in warnings and address_page_added; it counts as a page, +$0.25). first_page: print the address on page 1 anyway (covers that corner). cover_page: always add the address page in front.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "first_page",
+       "cover_page"
+      ]
+     },
+     "merge": {
+      "description": "{{field}} values for body/subject",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "label": {
+      "description": "Your own name for it, e.g. \"Deposit demand to Northgate\"",
+      "type": "string"
+     },
+     "account_key": {
+      "description": "Only for clients without OAuth: a saved sfm_ key. Leave out when connected.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "send_letter",
+   "title": "Mail a letter",
+   "description": "Prints and mails a real letter. Pass letter_id from preview_letter (recommended: the user has seen the proof), or batch_id for a mail merge, or the same fields as preview_letter to preview and send in one step; letter_id plus other fields re-renders with those changes. First letter on an account: returns status \"needs_setup\": show message_for_user as written (the link must be visible), then call wait_for_setup(setup_code); the letter goes out once they pay. After that it returns \"scheduled\" with cancel_until: it waits in an undo window before going to the printer. Follow with get_letter. Quote the price from preview_letter before sending. Never threats, harassment, or letters in someone else's name.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "letter_id": {
+      "description": "From preview_letter (ltr_...)",
+      "type": "string"
+     },
+     "batch_id": {
+      "description": "From preview_letter with recipients",
+      "type": "string"
+     },
+     "to": {
+      "description": "Recipient's mailing address. Use check_address to find a business's address or to verify one.",
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Person's name (or leave out and use company)",
+          "type": "string"
+         },
+         "company": {
+          "description": "Company or department, e.g. \"Northgate Property Management\"",
+          "type": "string"
+         },
+         "line1": {
+          "type": "string",
+          "description": "Street address or PO Box"
+         },
+         "line2": {
+          "description": "Apartment, suite, unit",
+          "type": "string"
+         },
+         "city": {
+          "type": "string"
+         },
+         "state": {
+          "description": "2-letter state (US) or province/region",
+          "type": "string"
+         },
+         "zip": {
+          "description": "ZIP or postal code",
+          "type": "string"
+         },
+         "country": {
+          "description": "2-letter country code, default US",
+          "type": "string"
+         }
+        },
+        "required": [
+         "line1"
+        ],
+        "additionalProperties": {}
+       },
+       {
+        "type": "string",
+        "description": "A US address on one line: \"Jane Doe, 123 Main St Apt 4, Springfield, IL 62701\""
+       }
+      ]
+     },
+     "recipients": {
+      "description": "Mail merge: several recipients (same fields as `to`, plus an optional `merge` map) get the same letter, with {{name}}, {{first_name}}, {{company}} or any {{field}} from their merge map filled in. Use instead of `to`.",
+      "maxItems": 500,
+      "type": "array",
+      "items": {}
+     },
+     "from": {
+      "description": "Return address: the user's own name and US mailing address. Required on the first letter, then saved.",
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "description": "Person's name (or leave out and use company)",
+          "type": "string"
+         },
+         "company": {
+          "description": "Company or department, e.g. \"Northgate Property Management\"",
+          "type": "string"
+         },
+         "line1": {
+          "type": "string",
+          "description": "Street address or PO Box"
+         },
+         "line2": {
+          "description": "Apartment, suite, unit",
+          "type": "string"
+         },
+         "city": {
+          "type": "string"
+         },
+         "state": {
+          "description": "2-letter state (US) or province/region",
+          "type": "string"
+         },
+         "zip": {
+          "description": "ZIP or postal code",
+          "type": "string"
+         },
+         "country": {
+          "description": "2-letter country code, default US",
+          "type": "string"
+         }
+        },
+        "required": [
+         "line1"
+        ],
+        "additionalProperties": {}
+       },
+       {
+        "type": "string",
+        "description": "A US address on one line: \"Jane Doe, 123 Main St Apt 4, Springfield, IL 62701\""
+       }
+      ]
+     },
+     "body": {
+      "description": "The letter text in markdown (paragraphs, **bold**, lists, pipe tables). ONLY the body: no addresses, date, greeting is optional, no sign-off or signature (those are separate fields and laid out for you).",
+      "type": "string"
+     },
+     "pdf": {
+      "description": "Bring your own PDF instead of body: an upload id from upload_file (f_...), an https URL, or base64. Any page size is fit to US Letter.",
+      "type": "string"
+     },
+     "attachments": {
+      "description": "Exhibits printed after the letter (PDFs or photos): upload ids, https URLs or base64. List them in `enclosures` too.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "subject": {
+      "description": "The Re: line, e.g. \"Return of security deposit for 12 Elm St, Apt 4\"",
+      "type": "string"
+     },
+     "references": {
+      "description": "Lines under the subject: account, claim, invoice or case numbers",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "salutation": {
+      "description": "Default: made from the recipient (\"Dear Ms. Lee,\" or \"To whom it may concern:\"). \"none\" to leave it out.",
+      "type": "string"
+     },
+     "closing": {
+      "description": "Default \"Sincerely,\". \"none\" to leave it out.",
+      "type": "string"
+     },
+     "signature": {
+      "description": "script (default, blue ink), handwritten (casual), typed, image (the user's saved signature), none",
+      "type": "string",
+      "enum": [
+       "script",
+       "handwritten",
+       "typed",
+       "image",
+       "none"
+      ]
+     },
+     "signer_name": {
+      "description": "Printed under the signature (default: the return address name)",
+      "type": "string"
+     },
+     "signer_title": {
+      "description": "Second line under the name, e.g. \"Property Manager\" or \"Owner, Rivera Landscaping\"",
+      "type": "string"
+     },
+     "enclosures": {
+      "description": "Listed as \"Enclosures:\" after the signature",
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "cc": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "postscript": {
+      "description": "P.S. line",
+      "type": "string"
+     },
+     "date": {
+      "description": "Printed date. Default: today's date, written out (\"Month D, YYYY\"). Any text prints as given; \"none\" to leave it off.",
+      "type": "string"
+     },
+     "font": {
+      "description": "Default serif. handwriting suits personal notes.",
+      "type": "string",
+      "enum": [
+       "serif",
+       "sans",
+       "handwriting",
+       "typewriter"
+      ]
+     },
+     "letterhead": {
+      "description": "Top-right letterhead: none, the sender's name (default), or name + address + contact",
+      "type": "string",
+      "enum": [
+       "none",
+       "name",
+       "full"
+      ]
+     },
+     "style": {
+      "type": "object",
+      "properties": {
+       "size": {
+        "description": "Body size 10-14 pt, default 11.5",
+        "type": "number"
+       },
+       "line_height": {
+        "description": "1.0-2.0, default 1.35",
+        "type": "number"
+       },
+       "align": {
+        "type": "string",
+        "enum": [
+         "left",
+         "justified"
+        ]
+       },
+       "accent": {
+        "description": "Hex color for the letterhead, e.g. \"#1f3a5f\"",
+        "type": "string"
+       },
+       "page_numbers": {
+        "type": "boolean"
+       }
+      }
+     },
+     "contact": {
+      "description": "Contact lines for letterhead=\"full\"",
+      "type": "object",
+      "properties": {
+       "phone": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       },
+       "website": {
+        "type": "string"
+       }
+      }
+     },
+     "mail_class": {
+      "description": "Default first_class. certified = tracking + proof of mailing; certified_return_receipt adds proof of delivery (signature). International mail is always First-Class International.",
+      "type": "string",
+      "enum": [
+       "first_class",
+       "certified",
+       "certified_return_receipt"
+      ]
+     },
+     "color": {
+      "description": "Print in color (photos, logos). Default black and white.",
+      "type": "boolean"
+     },
+     "double_sided": {
+      "description": "Print on both sides (fewer sheets). Default single-sided.",
+      "type": "boolean"
+     },
+     "mail_date": {
+      "description": "Mail on a later date (YYYY-MM-DD, within 180 days) instead of now",
+      "type": "string"
+     },
+     "must_arrive_by": {
+      "description": "A deadline (YYYY-MM-DD): the preview warns if delivery likely misses it",
+      "type": "string"
+     },
+     "pdf_placement": {
+      "description": "For pdf: auto (default) checks whether page 1 is blank where the envelope windows go and adds an address page only if not (the preview says so in warnings and address_page_added; it counts as a page, +$0.25). first_page: print the address on page 1 anyway (covers that corner). cover_page: always add the address page in front.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "first_page",
+       "cover_page"
+      ]
+     },
+     "merge": {
+      "description": "{{field}} values for body/subject",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "label": {
+      "description": "Your own name for it, e.g. \"Deposit demand to Northgate\"",
+      "type": "string"
+     },
+     "account_key": {
+      "description": "Only for clients without OAuth: a saved sfm_ key. Leave out when connected.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "upload_file",
+   "title": "Upload a PDF or photo",
+   "description": "For the user's own PDF (to mail as is) or attachments (evidence, photos). Returns file_id and a one-time upload_url: PUT the raw bytes there (e.g. curl -T ./letter.pdf \"<upload_url>\"), then pass file_id as pdf or in attachments. Small files can instead be passed as base64 directly in pdf/attachments, and public files as an https URL. PDF, PNG or JPEG, up to 25 MB.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "filename": {
+      "type": "string"
+     },
+     "account_key": {
+      "description": "Only for clients without OAuth: a saved sfm_ key. Leave out when connected.",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "wait_for_setup",
+   "title": "Wait for the user to finish the link",
+   "description": "After send_letter returned needs_setup or awaiting_approval and the user can SEE the link: waits up to 50 s for them to pay or approve, and returns as soon as they do (the letter is then on its way, plus account_key once if you had no account). If it returns \"waiting_for_setup\", call it again. If your client only shows replies when your turn ends (ChatGPT), end your turn with the link and call this after the user replies.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "setup_code": {
+      "type": "string",
+      "description": "From send_letter, e.g. \"QF6S-2U4Z\""
+     },
+     "wait_seconds": {
+      "description": "Max 50",
+      "type": "number"
+     }
+    },
+    "required": [
+     "setup_code"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "prompts": [
+  {
+   "name": "deposit-demand",
+   "title": "Demand my security deposit back",
+   "description": "Certified letter to a landlord citing your state's deposit law."
+  },
+  {
+   "name": "credit-dispute",
+   "title": "Dispute an error on my credit report",
+   "description": "A dispute letter to the right bureau, by certified mail."
+  },
+  {
+   "name": "cancel-in-writing",
+   "title": "Cancel something in writing",
+   "description": "Gym, subscription or contract that needs written notice."
+  },
+  {
+   "name": "note-to-family",
+   "title": "Send a letter to family",
+   "description": "A warm letter (with photos if you like) to someone who'd love real mail."
+  },
+  {
+   "name": "mail-my-pdf",
+   "title": "Mail a PDF I have",
+   "description": "Print and mail a document as is."
+  }
+ ]
+}

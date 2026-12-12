@@ -1,0 +1,1120 @@
+{
+ "server": "SplitScanner",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "define_term",
+   "title": "Define a Market / SEC Term",
+   "description": "Free: works without an API key or Pro plan (the hosted server only needs a signed-in account). Looks up a term in the Signal8 Academy glossary (signal8.ai/learn/glossary): dilution, SEC filing and trading jargon such as \"ATM offering\", \"baby shelf\", \"full ratchet\", \"pre-funded warrant\", \"going concern\", \"LULD\", \"days to cover\", \"Form 25\". Accepts a glossary slug (\"atm-offering\"), the term itself, or a common alias (\"ATM\", \"price reset\"); matching is case- and punctuation-insensitive. Returns the term, a one-line short definition, the long definition as Markdown, related terms, the Academy guides that use it, and the public url. A TERM_NOT_FOUND error means the glossary has no entry for that wording, not that the concept does not exist; the Academy guide search may still cover it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "term": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Term, alias or glossary slug, e.g. \"baby shelf\", \"ATM\", \"full-ratchet\"."
+     }
+    },
+    "required": [
+     "term"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_company_profile",
+   "title": "Get Company Profile",
+   "description": "Get an enriched company profile by ticker symbol, former ticker or SEC CIK. Returns CIK, exchange, sector, industry, market cap, employee count, description, and other fundamental data in a lightweight response. Includes halted/haltCode/haltedAt trading-halt status on every call (false/null when trading normally); a halted-but-listed ticker reports delisted:false. `sharesOutstanding` is dated: `sharesOutstandingAsOf` + `sharesOutstandingAsOfKind` (\"stated\" = the issuer's statement date; \"checked\" = when it was last confirmed against a vendor; \"none\" = date not recorded) and a vendor-free `sharesOutstandingSource`. The count is only meaningful with its date. A null count means not measured; it does not mean zero. `cik: null` is a foreign issuer listed on US OTC that files nothing with the SEC (e.g. They often differ (JEM: headquarters Hong Kong, incorporated Cayman). Null = not measured, never \"US\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Company identifier: the current ticker (e.g. \"AAPL\"), a former ticker of a renamed or delisted company (e.g. \"MIGI\", now BGDE), or a numeric SEC CIK (e.g. \"320193\" or \"0000320193\"). A former ticker or a CIK is answered with a `resolvedFrom` block naming the current symbol."
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_compliance",
+   "title": "Get Compliance Evaluation",
+   "description": "Get full compliance rules evaluation for a company: Nasdaq/NYSE deficiency detection, bid price tracking, and delinquent filing detection, combining SEC filing data, market data and exchange rules. Rules cover bid price, equity, reverse-split limit, market value of publicly held shares, publicly held shares, holders, timely periodic filings, annual meeting and audit committee, per exchange tier. Standards that could not be judged from any measurement are listed in `notEvaluated`: they are neither passing nor failing. Neither a `notEvaluated` standard nor the absence of a deficiency notice is evidence of compliance. `exchangeActions` lists what the exchange did, as the company's own filings and press releases state it: Staff delisting determinations, hearing requests, Hearings Panel decisions, trading suspensions and regained compliance, each with its stage, standard, source and dates (`latest` is the newest; `readFailed: true` means the history could not be read, not that there is none). `bidPriceCurePeriod`, when present, states that a reverse split within the prior year means no 180-day cure period for a new Nasdaq bid-price deficiency (Rule 5810(c)(3)(A)(iv)).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Company identifier: the current ticker (e.g. \"AAPL\"), a former ticker of a renamed or delisted company (e.g. \"MIGI\", now BGDE), or a numeric SEC CIK (e.g. \"320193\" or \"0000320193\"). A former ticker or a CIK is answered with a `resolvedFrom` block naming the current symbol."
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_ended_reverse_splits",
+   "title": "Get Ended Reverse Splits",
+   "description": "Reverse-split episodes across companies that ended without the split taking effect, from Signal8's SEC-filing tracker: outcome \"vote_failed\" (shareholders did not approve), \"abandoned\" (the company said it will not proceed), \"authority_expired\" (an approval lapsed unused past its stated deadline) or \"postponed_indefinitely\". Splits that did happen are not in this list, and it is cross-company rather than one company's full history. Newest end first. Each row is the Reverse Splits page row (ticker, companyName, hasPage, ratio / ratioMin / ratioMax, trackerState, meetingDate, approvedDate, exchange, securityType, marketCapUsd, cik, approvalPath, domicile, splitAuthority, authorityTerms, verification) plus sourceUrl / sourceAccession and sourceDocuments (every document behind the episode, each with accession or URL) and an \"ended\" block: outcome, outcomeLabel, endedOn, endedOnBasis, closedReason (the tracker's own note, verbatim), voteDate, closingAccession / closingUrl (the filing that closed it, when one did). endedOnBasis says what endedOn is: \"vote_date\" or \"meeting_date\" = the vote as stated; \"authority_expiry\" = the stated last day of the authority; \"closing_filing\" = the ET day of the filing that closed it; \"recorded\" = none of those, the day the tracker recorded the close, which can be later than the event. Null means not measured or not stated. An empty list is what the tracker has on file for the window, not evidence that no company abandoned a split; completeness \"tracked_episodes\" = what the tracker has read from filings since it started, not every company. boundReached: true = the window held more episodes than one read returns (a narrower from / to window returns the rest). Locked rows are withheld, not absent. The facts are part of Signal8 Pro: a key not owned by a Pro account gets rows with locked: true and only ticker, companyName, hasPage and exchange (access \"preview\", lockedCount); a locked row means the facts were withheld from this caller. outcome, from and to are Pro-only filters: on a non-Pro key they apply to unlocked rows only and locked rows are left out (filtersLimitedToUnlocked: true). exchange applies to every row. Paging uses limit and the nextCursor of the previous response (null = last page). available: false (reason \"tracker_not_enabled\") = the tracker is switched off; an HTTP 503 FEATURE_DISABLED = the Reverse Splits page is switched off. In both cases the response says nothing about any company. The data describes what is on file and carries no view on the company, its price, or what anyone should do.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "outcome": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "vote_failed",
+        "abandoned",
+        "authority_expired",
+        "postponed_indefinitely"
+       ]
+      },
+      "description": "Outcomes to keep: vote_failed, abandoned, authority_expired, postponed_indefinitely. Empty = all four."
+     },
+     "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Earliest endedOn, YYYY-MM-DD, on or before \"to\" (default: 365 days before \"to\"). A from after to is rejected."
+     },
+     "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Latest endedOn, YYYY-MM-DD (default: today, US Eastern), so a future \"from\" needs \"to\" as well."
+     },
+     "exchange": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "NASDAQ",
+        "NYSE",
+        "AMEX",
+        "OTC",
+        "not_measured"
+       ]
+      },
+      "description": "Listing venues to keep: NASDAQ, NYSE, AMEX (NYSE American), OTC, or not_measured. Empty = every row."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Rows per page, 1 to 200 (default 50)."
+     },
+     "cursor": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "nextCursor from the previous page. Omit for the first page."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_exhibit_content",
+   "title": "Get Exhibit Content",
+   "description": "Get the full text/HTML content of a single exhibit from an SEC filing, by exhibit id. Returns the exhibit text along with exhibit_type, description, company_name, accession_number, and form_type. maxLength truncates large exhibits. Exhibit ids appear as `exhibitId` in a filing's document list, as `id` in a filing's exhibit list, and as `exhibit_id` on full-text search matches.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Exhibit ID (numeric), as listed for the filing's exhibits."
+     },
+     "maxLength": {
+      "type": "number",
+      "minimum": 100,
+      "description": "Truncate content to this many characters. Response includes a \"truncated\" boolean."
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_filing_document",
+   "title": "Get Filing Document",
+   "description": "Get the full raw text/HTML content of an SEC filing by its internal filing ID (the `id` on filing search rows, or `filingId` from an accession-number lookup or a filing's document list). Returns the complete filing document, which can be very large (10-K filings can be 1MB+); maxLength truncates content for previews. The response includes company_name, form_type, filing_date, cik, and accession_number alongside the content. Record-only filings (bodyStored: false) have no body here; the document is on sec.gov. Content is the whole submission as filed. Coverage: Signal8's SEC EDGAR archive, updated through the day, in its held range (see `archiveFrom` in each response; currently from late 2021, expanding back to 2016 as the history backfill fills in). Before archiveFrom it holds only a scatter, so absence before archiveFrom is not evidence a filing was never filed; SEC EDGAR itself covers earlier periods. Record-only rows (bodyStored: false) have no stored body; the document is at its sec.gov URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filingId": {
+      "type": "string",
+      "description": "Internal filing ID (numeric), the `id` on filing search rows."
+     },
+     "maxLength": {
+      "type": "number",
+      "minimum": 100,
+      "description": "Truncate content to this many characters. Useful for previewing large filings. Response includes a \"truncated\" boolean when truncation is applied."
+     }
+    },
+    "required": [
+     "filingId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_filing_documents",
+   "title": "Get Filing Documents",
+   "description": "List every document in one SEC filing by accession number (the primary document, each exhibit, XML and XBRL files, graphics) with seq, type (e.g. \"8-K\", \"EX-99.1\"), description, size in bytes, `stored` and `secUrl`. Also returns the filing's cik, companyName, formType, filingDate, acceptedAt, bodyStored, primaryDocument, indexUrl, and `filingId`. A document with an `exhibitId` has readable stored text under that exhibit id; `filingId` identifies the whole submission text. `exhibitId: null` means the document has no readable text row here (XML/XBRL/graphics, or text not held); its `secUrl` still opens it. When `readableIdsResolved` is false the id lookup failed and exhibitId is omitted (unknown, not \"none\"). `stored: false` means Signal8 holds the filing record but not that document's body; it exists on EDGAR at `secUrl`. A filing not held in the archive returns a not-found error; its documents are still on EDGAR. Coverage: Signal8's SEC EDGAR archive, updated through the day, in its held range (see `archiveFrom` in each response; currently from late 2021, expanding back to 2016 as the history backfill fills in). Before archiveFrom it holds only a scatter, so absence before archiveFrom is not evidence a filing was never filed; SEC EDGAR itself covers earlier periods. Record-only rows (bodyStored: false) have no stored body; the document is at its sec.gov URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accessionNumber": {
+      "type": "string",
+      "description": "SEC accession number, dashed (\"0001193125-22-010026\") or 18-digit compact form"
+     }
+    },
+    "required": [
+     "accessionNumber"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_filing_exhibits",
+   "title": "Get Filing Exhibits",
+   "description": "List the readable exhibits (individual documents with stored text) within an SEC filing, by internal filing ID. Returns each exhibit's `id` (the exhibit id for reading that exhibit's text), exhibit type, description, content size and sec_url. Excludes XML/XBRL and documents with no stored text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filingId": {
+      "type": "string",
+      "description": "Internal filing ID (numeric), the `id` on filing search rows."
+     }
+    },
+    "required": [
+     "filingId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_float",
+   "title": "Get Float Data",
+   "description": "Get float data for a company: floatShares, floatDefinition, the as-of date and, when the headline float is withheld, the bounds and labelled stand-ins that replace it. Null, absent or withheld means not measured; it does not mean \"no float\", \"no restricted shares\" or zero. A numeric 0 is a measured zero, so the reason and marker fields (\"floatWithheldReason\", \"restrictedBlockCount\", \"provenance\", \"direction\") carry the verdict, not the value alone. The share count the float was judged against (\"basisSharesOutstanding\") is dated by \"sharesOutstandingAsOf\" and \"sharesOutstandingAsOfKind\" (\"stated\", \"checked\", or \"none\" = date not recorded) and \"sharesOutstandingSource\". \"sharesOutstandingDerivation\" says how that count was arrived at: \"one_statement\" (one filing or issuer press release states it) or \"rolled_forward_from_filings\" (no single filing states it; it is carried forward from several, so \"sharesOutstandingAccession\" is null and \"sharesOutstandingAccessionStatus\" is \"derived_count\"); null = not established. Share counts are whole shares. \"floatDefinition\": \"tradeable\" (shares outstanding minus affiliates minus restricted/unregistered blocks; filing-derived snapshot tickers), \"non_affiliate\" (the SEC I.B.6 figure, which includes restricted shares held by non-affiliates and is not a trader's float), \"non_affiliate_estimate\" (from ownership filings), \"free_float\" (vendor). \"floatDefinition\" and \"source\" appear only on snapshot results; an absent floatDefinition means the figure is not a filing-derived tradeable float. \"nonAffiliateFloatShares\" (snapshot tickers) is the input that baby-shelf / I.B.6 math rests on; it is not tradeable supply, and the tradeable float is not an I.B.6 input. Precedence: when the snapshot carries any figure (\"floatEstimate\", \"tradeableFloatCeiling\", an \"affiliateBasis\" range), \"floatShares\" stays null and that figure is the answer. A lower tier fills \"floatShares\" (its own \"source\" and definition, with \"snapshotFloatWithheldReason\" as provenance context, not a second refusal) only when the snapshot has no figure, or its only figure is a trivial ceiling (at or above 99% of the share count), which is stripped. Floors, points, every \"shares_outstanding_ceiling\" and an \"affiliate_sizing_estimate\" (with its \"reason\" and \"unsizedAffiliates\") are kept. A lower tier that also answered appears as \"otherSourceFloat\" {floatShares, source, provenance:\"other_source\", floatDefinition, asOfDate}: a secondary other-source figure, not the float and not an input to arithmetic. A lower-tier figure that predates a split the snapshot names, predates recorded issuances of 10% or more of it, or falls outside the snapshot's bounds is refused: \"fallbackRefusal\" {reason, refusedSource, detail}. \"floatShares\" null with \"floatWithheldReason\" set and no lower-tier figure means no source could answer. Split reasons: \"split_unconfirmed\" = the filings announce a split after the figures and nothing yet confirms it took effect; \"awaiting_post_split_count\" = the reverse split is confirmed and the post-split share count has not been read yet. Neither is restated across the split. \"failed_consistency_check\" = the float failed the consistency check every surface runs (above the shares outstanding shown, dated before an unadjusted split, or a 10x move with no split or filing); \"consistencyCheck\" {figure, invariant, detail} says why. When \"consistencyCheck.figure\" is \"shares\", the float is kept and the share count beside it is the stale figure. Not measured, never zero. A point (bound \"point\", or a \"floatEstimate\" with \"statedAsOf\" {asOf, source, events[]}) is a plain number as of asOf, with the unsized later issuances in \"statedAsOf.events\" as its caveat. A ceiling, floor or range is not a float figure: it means the filings put the float at most or at least N. Stand-ins on a withheld result are not floats and are not inputs to a market cap, percent-of-float, short-interest ratio, screen, sort or comparison. (1) \"tradeableFloatCeiling\":",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Company identifier: the current ticker (e.g. \"AAPL\"), a former ticker of a renamed or delisted company (e.g. \"MIGI\", now BGDE), or a numeric SEC CIK (e.g. \"320193\" or \"0000320193\"). A former ticker or a CIK is answered with a `resolvedFrom` block naming the current symbol."
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_float_history",
+   "title": "Get Float History",
+   "description": "Get a company's float on past dates. Two series, chosen with \"basis\". \"daily\" (default): one sample per trade date (float shares, shares outstanding, and the source the float came from), recorded going forward since mid-2026 and not backfilled, so early or absent history is expected and an empty rows array is a normal result. Each row carries \"source\" (\"computed\", \"sec_10k\" or a market-data vendor tier) because float quality varies. \"filings\": a float history rebuilt from SEC filings back to 2023, one point per filing date: shares outstanding minus shares held by affiliates (officers and directors, holders filing Schedule 13D, holders tied to the board (a director at the holder, or a right to name one) whatever schedule they file, and 10%+ holders with no passive Schedule 13G; other passive 13G holders stay in the float). Each point is the float as of its own date, on that date's split basis (not adjusted for later splits). Every point carries \"calc\" (the subtraction, line by line) and \"sources\" (the filings it is built from, with verbatim quotes and links). \"source\" is \"ownership_table\" (a proxy or 10-K ownership table), \"snapshot\" (a dated dilution analysis) or \"rolled\" (a later quarterly share count, minus the last table's holdings adjusted for insider Form 4 trades and Schedule 13D changes). A point with floatLow/floatHigh and no floatShares is a range whose two bounds are the measurement; it has no midpoint value. \"flags\" state the assumptions behind a point (for example affiliated holders carried at their last table level). A date with no point was not measured, which is not a float of zero or an unchanged float.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Company identifier: the current ticker (e.g. \"AAPL\"), a former ticker of a renamed or delisted company (e.g. \"MIGI\", now BGDE), or a numeric SEC CIK (e.g. \"320193\" or \"0000320193\"). A former ticker or a CIK is answered with a `resolvedFrom` block naming the current symbol."
+     },
+     "days": {
+      "type": "integer",
+      "description": "basis \"daily\" only: lookback window in trade dates. Default 90, clamped to 1-730."
+     },
+     "basis": {
+      "type": "string",
+      "enum": [
+       "daily",
+       "filings"
+      ],
+      "description": "\"daily\" (default): recorded daily samples since mid-2026. \"filings\": points rebuilt from SEC filings since 2023, each with its calculation and cited filings."
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_learn_guide",
+   "title": "Get Signal8 Academy Guide",
+   "description": "Free: works without an API key or Pro plan (the hosted server only needs a signed-in account). One Signal8 Academy guide as Markdown, by track and slug (as returned by the Academy search, or from a signal8.ai/learn/<track>/<slug> URL). Returns title, description, section, lastVerified, the public url, the full Markdown body (links already rewritten to absolute signal8.ai URLs), the related guides, the glossary terms it uses (with one-line definitions) and its SEC sources (accession numbers). Guides use hypothetical examples (\"Company X\") unless a source is cited; they are education, not advice about any named company, and each guide's url is its citable source.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "track": {
+      "type": "string",
+      "enum": [
+       "dilution",
+       "filings",
+       "market-structure",
+       "signal8"
+      ],
+      "description": "Academy track: \"dilution\" (dilution & toxic financing), \"filings\" (reading SEC filings), \"market-structure\" (halts, short interest, float, splits, congressional trading), or \"signal8\" (using Signal8, its API and this MCP server)."
+     },
+     "slug": {
+      "type": "string",
+      "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+      "description": "Guide slug (kebab-case), e.g. \"what-is-dilution\", \"s1-vs-s3-baby-shelf\", \"form-4-codes\"."
+     }
+    },
+    "required": [
+     "track",
+     "slug"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_quote",
+   "title": "Get Stock Quote",
+   "description": "Get the current stock quote for a company: price, volume, change, market cap and other real-time market data. Trading-halt fields halted, haltCode, haltReason, haltedAt and resumptionAt are present on every response (false/null when trading normally); a halted ticker returns the last-known quote instead of an error, or currentPrice null with halted true when nothing is recoverable. `priceAsOfDate` is the ET date the price printed (`priceAsOf` the trade time when known), not when it was read; null means the print date was not measured. `priceIsStale: true` means the price is an older held close (the last trade on that date), not a current trading price. `quoteSource: \"screener_reference\"` (foreign listings on US OTC that file nothing with the SEC, e.g. PGPHF) means `currentPrice` is a vendor reference price whose print date is not known, and every other market field is null (not measured). `marketCap` is the live price times the SEC-derived share count; when that count is unavailable it is null with `marketCapWithheldReason` set, which means not measured, not zero and not \"no market cap\". The count is `sharesOutstanding`, dated by `sharesOutstandingAsOf` and `sharesOutstandingAsOfKind` (\"stated\" = the issuer's statement date; \"checked\" = when it was last confirmed against a vendor; \"none\" = date not recorded), with a vendor-free `sharesOutstandingSource`. When no measured count exists, `sharesOutstanding` and `marketCap` are a best estimate (the newest dated filed or reference count, moved onto today's split basis): `sharesOutstandingEstimated: true`, `sharesOutstandingEstimateKind` and `marketCapEstimated: true` with `marketCapAsOf` (the count's date). Kind \"stated_as_of\" is the issuer's last stated count, a dated point rather than a bound or today's count; later issuances recorded in the filings are listed in `statedAsOf.events`, not added to it (\"at_least\" is the retired name of the same state). `overnightPrice` is the last overnight-session trade (9:00 PM to 4:00 AM ET; a trade date starts at 9:00 PM the evening before) of the current trade date, and `overnightChangePercent` its percent change against the previous regular-session close; both are null when not measured (no overnight trade yet, a halted ticker, or before overnight trading began on 2026-12-07), never zero and never a previous night's value. `marketSession` is the session trading now (overnight, premarket, regular, afterhours, pause or closed). While it is \"overnight\", `currentPrice` and `changePercent` are the last regular session's close and change, not the current price; the live figures are `overnightPrice` and `overnightChangePercent` (null there means no overnight trade yet, not zero).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Company identifier: the current ticker (e.g. \"AAPL\"), a former ticker of a renamed or delisted company (e.g. \"MIGI\", now BGDE), or a numeric SEC CIK (e.g. \"320193\" or \"0000320193\"). A former ticker or a CIK is answered with a `resolvedFrom` block naming the current symbol."
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_recently_delisted",
+   "title": "Get Recently Delisted Securities",
+   "description": "Securities removed or suspended from Nasdaq, NYSE or NYSE American in the last 30, 60 or 90 days, as the signal8.ai/recently-delisted page lists them. Sources: SEC Form 25 and Form 25-NSE filings, the Nasdaq suspended list and NYSE Regulation notices. Each row has the ticker, company, exchange, security kind and class, status (removed: Form 25 in effect, which is 10 days after filing under Rule 12d2-2(d)(1); removal_pending: Form 25 filed, not yet in effect; suspended: the exchange suspended trading and no Form 25 is on file yet; halted: not a delisting yet, an open H11 regulatory halt on NYSE, NYSE American or NYSE Arca with the last close below $0.10 and no exchange notice or Form 25 on record, which can still resume; haltedOn is its date and reason is \"halted\"), the suspension, Form 25 filing and effective dates, the last session with an exchange print, the symbol it trades under now (tradesNow, e.g. on OTC) with the last price seen there, and links to the source records. reason is the reason on record and nothing else: the Rule 12d2-2 provision the Form 25 was filed under ((a)(1)/(a)(2) redemption or maturity, (a)(3) merger, (a)(4) rights extinguished, (b) the exchange struck it, (c) the issuer withdrew it, given in `rule`), or the exchange's own published words (`reasonStated`, verbatim). It is never inferred from price action. A merger or redemption is not a failed company, and reason \"transfer\" means the security was still printing on an exchange after the filing (a venue move or a holding-company exchange), so it did not leave exchange trading. reason \"unknown\" means no reason was on record that Signal8 read. A null field means not measured: it never means no, zero or none. unreadFilings counts Form 25 filings in the window that are not read yet and are not in rows, and coverageFrom is the earliest Form 25 date held, so the list is not complete before it. total is the number of rows matching the filters before limit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "number",
+      "enum": [
+       30,
+       60,
+       90
+      ],
+      "default": 90,
+      "description": "Window in days: 30, 60 or 90 (default 90)."
+     },
+     "ticker": {
+      "type": "string",
+      "pattern": "^\\$?[A-Za-z0-9.\\-]{1,12}$",
+      "description": "Exact ticker. Also matches the symbol the security trades under now (an OTC symbol)."
+     },
+     "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Text search on ticker or company name."
+     },
+     "securityKind": {
+      "type": "string",
+      "enum": [
+       "common",
+       "preferred",
+       "warrant",
+       "right",
+       "unit",
+       "debt",
+       "fund",
+       "other"
+      ],
+      "description": "Only this kind of security (common = common stock)."
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "noncompliance",
+       "exchange",
+       "merger",
+       "redemption",
+       "extinguished",
+       "liquidation",
+       "voluntary",
+       "transfer",
+       "unknown",
+       "halted"
+      ],
+      "description": "Only this reason on record. noncompliance: the exchange said so; exchange: Form 25-NSE under 12d2-2(b); merger: 12d2-2(a)(3) or Nasdaq \"Acquisition/Merger\"; redemption: called, redeemed, matured or expired; extinguished: 12d2-2(a)(4); liquidation: a fund closing; voluntary: the issuer withdrew it, 12d2-2(c); transfer: still trading on an exchange; unknown: none on record."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "default": 100,
+      "description": "Maximum rows returned (default 100, max 500)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_reverse_split_authority",
+   "title": "Get Reverse Split Authority",
+   "description": "Companies whose board still holds reverse-split authority it may use without another shareholder vote: an approval on file (shareholder vote or written consent; tracker states consent_pending, voted_approved, ratio_fixed) not past a stated expiry, one row per company (its newest approval; other live ones in otherLiveAuthorityEpisodeIds). Soonest stated expiry first. Each row is the Reverse Splits page row (ticker, companyName, ratio, exchange, approvalPath, domicile, splitAuthority, authorityTerms, sourceUrl / sourceAccession, sourceDocuments: every document behind the approval with accession or URL) plus an \"authority\" block: episodeId, state, approvedDate, approvedRatio {fixed, min, max} (the per-split ratio or range approved), cumulativeCap (cap on the product of every split drawn on it), multiStep, expiresOn, expiryTerm, daysUntilExpiry, and room: capRatio + capBasis (\"cumulative_cap\", or \"single_split_maximum\" = no cumulative cap stated and nothing drawn, so one split up to the approved maximum), perSplitMax, usedSplits + usedRatio (product of the splits already executed on it; 1 = none drawn), remainingRatio (capRatio / usedRatio), exhausted, nextSplitMax, pendingRatio (a ratio the board set that has not taken effect) and a one-line label. The approval route is approvalPath.path (shareholder_vote, written_consent, fpi_written_resolution, pre_approved_range, board_only, depositary_ratio_change or unknown = \"Not determined\", not \"no vote\"). Ratios are 1-for-N factors and combine by product. Not measured is not \"none remaining\": room.remainingRatio null comes with room.notMeasuredReason (\"cumulative_cap_not_stated\", \"ratio_not_stated\" or \"drawn_split_ratio_not_stated\"), meaning the remaining room is not measured for that reason. Such rows are listed, never dropped, and are not full. expiresOn null = the documents read state no expiry, not \"never expires\". An empty list is what the tracker has on file, not evidence that no board holds authority. This screen covers approvals on file; a board that may split under its statute or charter with no approval at all shows as splitAuthority.boardMayActWithoutVote on a row and in the per-company lifecycle, and is not listed here on that basis alone. Locked rows are withheld, not absent. The facts are part of Signal8 Pro: a key not owned by a Pro account gets rows with locked: true and only ticker, companyName, hasPage and exchange (access \"preview\", lockedCount). minRemaining and expiringBefore are Pro-only filters (on a non-Pro key they apply to unlocked rows only; filtersLimitedToUnlocked: true). A row whose remaining room or expiry is not measured never matches those filters; excludedNotMeasured counts how many were left out for that reason. Paging uses limit and nextCursor. available: false or an HTTP 503 FEATURE_DISABLED = unavailable, and the response says nothing about any company. The data describes what is on file and carries no view on whether a split will happen, what it means for the price, or what anyone should do.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "minRemaining": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Keep rows whose room.remainingRatio is at least this N (1-for-N), e.g. 50. Rows not measured never match."
+     },
+     "expiringBefore": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Keep rows whose stated expiresOn is before this YYYY-MM-DD day. Rows with no stated expiry never match."
+     },
+     "exchange": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "NASDAQ",
+        "NYSE",
+        "AMEX",
+        "OTC",
+        "not_measured"
+       ]
+      },
+      "description": "Listing venues to keep: NASDAQ, NYSE, AMEX (NYSE American), OTC, or not_measured. Empty = every row."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Rows per page, 1 to 200 (default 50)."
+     },
+     "cursor": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "nextCursor from the previous page. Omit for the first page."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_reverse_split_lifecycle",
+   "title": "Get Reverse Split Lifecycle",
+   "description": "The reverse-split lifecycle Signal8 has tracked from a company's own SEC filings (proxies, 8-K Items 3.03/5.03/5.07, 6-Ks): one episode per split authority, newest first, each with its state (proposed, vote scheduled, approved, ratio set, effective date announced, charter filed, ... or closed), the ratio or authorised range, meeting / vote / effective dates, the state history, and the events behind it oldest first. The state consent_pending means approved by written consent of holders of a majority of the voting power (a Schedule 14C information statement): no meeting or vote is still to come. Such an episode carries writtenConsent {informationStatement (\"preliminary\" / \"definitive\" / null), definitiveFiledOn, preliminaryFiledOn, detail}: under SEC Rule 14c-2 the split can take effect no sooner than 20 calendar days after the definitive statement is sent to holders; no date is computed from that. Every event carries its source (accession and an EDGAR sourceUrl) and its facts; every stated fact carries the verbatim quote it was read from. Not stated means not measured, not \"no\": a fact with notStated:true (or a null field) means the documents read did not say it, not that it is false, zero or absent. coverage \"unresolved\" means the ticker could not be matched to an SEC registrant (not measured). coverage \"tracked\" with an empty episodes list means no episode has been tracked from the filings read since the tracker started; it is not evidence that no reverse split is planned. effectiveDate is the date the issuer stated, strictly parsed: a scheduled date, not a confirmation that the split happened (it can be postponed or abandoned). A conditional date (\"the 25th trading day after the Trigger Event\") is returned verbatim in effectiveCondition and is not a date; no date is computed from it. verification is copied from the tracker: \"provisional\" = one source, not cross-checked (the default, not \"doubtful\"); \"verified\" = cross-checked. Approval (present only when approvalAvailable is true): each episode carries approvalPath {path, label, quote, sourceUrl}: shareholder_vote, written_consent, fpi_written_resolution, pre_approved_range (the board set the ratio inside a range shareholders approved earlier), board_only (the company's own filing states no shareholder approval was required, quoted), depositary_ratio_change (an ADS ratio change by the depositary, no shareholder vote, the ordinary shares not consolidated) or unknown. The response also carries domicile {code, label, group, source} (EDGAR, else the latest 10-K / 20-F cover; null = not measured, not \"Delaware\") and splitAuthority {authority, basis, label, boardMayActWithoutVote, conditions, statute, quote, sourceUrl}. Only basis own_prior_board_only_announcement or charter_clause is board split authority on file: a charter clause is a standing power; own prior evidence is a PAST board-only split (dated in the label, conditional on its statute, e.g. NRS 78.207 needs authorized shares cut by the same ratio), not a power to skip a vote now, and the current split can still go to a vote. authority \"unknown\" or basis \"domicile_default_only\" is not a finding about the company: it only states what the domicile's law allows by default (e.g. \"Domicile may permit board action; charter not checked\"), not that this company can split without a vote. vote_required appears only as a labelled domicile default, not as a statement that a vote is needed. path \"unknown\" is not \"no vote\"; a missing proxy does not determine a path. An HTTP 503 FEATURE_DISABLED means the lifecycle tracker is switched off and the response says nothing about the company's splits. The ticker input also takes a former ticker or a numeric SEC CIK; an answer for one of those carries a top-level `resolvedFrom` block naming the current symbol. An episode announcedDate is the day the split first became public in a filing or notice; null = not measured (never a date after the effective date).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Company identifier: the current ticker (e.g. \"AAPL\"), a former ticker of a renamed or delisted company (e.g. \"MIGI\", now BGDE), or a numeric SEC CIK (e.g. \"320193\" or \"0000320193\"). A former ticker or a CIK is answered with a `resolvedFrom` block naming the current symbol."
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_reverse_splits_list",
+   "title": "Get Reverse Splits List",
+   "description": "The cross-company reverse-split lists the Signal8 Reverse Splits page serves, one view per call. view \"upcoming\" = splits with an effective date from tomorrow through 30 US market days ahead, the vendor market calendar union Signal8's SEC-filing tracker (filings, exchange and depositary notices); \"recent\" = the same union for effective dates in the past 30 days; \"approved_no_date\" = tracked episodes where shareholders (or the board, where no vote is required) have approved a reverse split but no effective date is stated yet; \"vote_pending\" = tracked episodes where a reverse split is proposed and the shareholder vote has not happened yet; \"cancelled\" = tracked episodes that ended without the split taking effect in the past 90 days (withdrawn by the company, a vote that did not approve it, an approved authority that expired unused, a split or its meeting postponed with no new date), with a cancelled object (outcome, outcomeLabel, endedOn, endedOnBasis, laterEpisode when the company has a newer open proposal) and the closing document as the source; older ended episodes are on the separate ended-reverse-splits tool. A security sits on exactly one of the first four views (upcoming, then recent, then approved_no_date, then vote_pending), with one exception: a split the company's own filing dates is on upcoming even when the same company also has a different, later split proposal awaiting a vote, which is then on vote_pending too; \"cancelled\" may repeat a company another view lists. Each row carries ticker, companyName, hasPage, source (\"market_calendar\" or \"tracker\"), stage + stageLabel, trackerState, ratio (or ratioMin / ratioMax for an authorised range), meetingDate, approvedDate, effectiveDate, effectiveDateSource, marketCalendarAgrees / marketCalendarDate / marketCalendarRatio, effectiveCondition, verification, marketConfirmation (recent only), marketCapUsd + capBucket, securityType, exchange, cik, sourceUrl / sourceAccession / sourceFormType / sourceFiledDate / sourceLabel, sourceDocuments (every document behind the episode), quote, adsRatioChange, approvalPath, domicile, splitAuthority and authorityTerms. Null means not measured or not stated: not \"no split\", not zero, not \"no vote needed\" and not \"no date\". A null ratio = the documents state none yet; a null marketCapUsd = cap not measured (capBucket is then null, not \"nano\"); a null verification = no tracked episode; a null domicile = not measured (not \"Delaware\"); a null marketConfirmation = the price step was not measured. An empty rows array on a view is normal and is not evidence that no company is splitting. completeness says what the view is: \"scheduled_as_of_now\" (upcoming) and \"recorded_as_of_now\" (recent) are what is known as of now, not \"all reverse splits\"; \"tracked_episodes\" is what the tracker has read from filings since it started, not every company. A scheduled split can still be postponed or cancelled: it is scheduled, not confirmed. Dates: effectiveDate is the scheduled effective date (vendor calendar, or the issuer-stated date strictly parsed from the filing); a filing or listing-rule deadline is not an effective date and does not appear in this field. A conditional date (\"the 25th trading day after...\") is returned verbatim in effectiveCondition and is not a date. effectiveDateSource says where effectiveDate came from: \"filing\" = the issuer stated it; \"exchange_notice\" = only a Nasdaq / NYSE / FINRA notice states it (not the issuer); \"market_calendar\" = the filing states no date and the vendor calendar supplies it. marketCalendarAgrees is a cross-check on a tracker row the calendar also lists: true = same date and ratio; false = at least one differs and marketCalendarDate / marketCalendarRatio hold the calendar's value (the filing's value is the row's value, and the two sources disagree); null or absent = not compared (no calendar row). meetingDate is the shareholder meeting date, not the split date. Approval and authority: approvalPath.path is shareholder",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "view": {
+      "type": "string",
+      "enum": [
+       "upcoming",
+       "approved_no_date",
+       "vote_pending",
+       "adjourned",
+       "recent",
+       "cancelled"
+      ],
+      "default": "upcoming",
+      "description": "Which list: \"upcoming\" (effective tomorrow through 30 market days ahead; the calendar UNION the tracker), \"recent\" (effective in the past 30 days), \"approved_no_date\" (approved, no effective date stated yet), \"vote_pending\" (proposed; the shareholder vote has not happened), \"adjourned\" (the meeting was adjourned or postponed; the vote has not happened), \"cancelled\" (ended without taking effect in the past 90 days). Default \"upcoming\"."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Rows per page, 1 to 200 (default 50)."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows to skip (default 0). Locked rows count towards paging."
+     },
+     "cap": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "nano",
+        "micro",
+        "small",
+        "mid",
+        "large",
+        "not_measured"
+       ]
+      },
+      "description": "Market-cap buckets to keep (the premarket scanner's): nano, micro, small, mid, large, or not_measured for rows whose cap was not measured. Empty = every row."
+     },
+     "type": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "common",
+        "adr",
+        "ordinary",
+        "other",
+        "not_measured"
+       ]
+      },
+      "description": "Security types to keep: common, adr (ADR / ADS), ordinary (foreign ordinary shares), other, or not_measured. Empty = every row."
+     },
+     "exchange": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "NASDAQ",
+        "NYSE",
+        "AMEX",
+        "OTC",
+        "not_measured"
+       ]
+      },
+      "description": "Listing venues to keep: NASDAQ, NYSE, AMEX (NYSE American), OTC, or not_measured. Empty = every row."
+     },
+     "board": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "without_vote"
+       ]
+      },
+      "description": "[\"without_vote\"] keeps only rows whose issuer can split without a shareholder vote on the evidence of its OWN filing or charter (a domicile default never matches). Pro-only fact: on a non-Pro key it applies to unlocked rows only."
+     },
+     "domicile": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "bvi",
+        "nevada",
+        "cayman",
+        "marshall_islands",
+        "bermuda",
+        "delaware",
+        "other",
+        "not_measured"
+       ]
+      },
+      "description": "Registrant domicile groups to keep: bvi, nevada, cayman, marshall_islands, bermuda, delaware, other, or not_measured. Pro-only fact: on a non-Pro key it applies to unlocked rows only."
+     },
+     "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Search text: keeps rows whose ticker STARTS with it or whose company name CONTAINS it (case-insensitive; a leading \"$\" is ignored). Searches the whole view, locked rows included (ticker and company name are public on them). Combine with limit / offset."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_signal8_pro_coverage",
+   "title": "Signal8 Pro Coverage",
+   "description": "Lists the data Signal8 Pro covers beyond SplitScanner: insider trades, institutional ownership, congressional and executive-branch trades, campaign finance, analyst ratings and price targets, earnings and financial statements, market movers and the premarket scanner, intraday bars, news and clinical trials. Returns each data set with a one-line summary, the Signal8 MCP server address (same account as SplitScanner) and the upgrade link. Static, with no company lookup; available to every signed-in account, with no plan needed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_split_history",
+   "title": "Get Stock Split History",
+   "description": "Get stock split history for a company including forward and reverse splits with dates, ratios, type classification, and cumulative 2-year reverse split ratio. Relevant for Nasdaq/NYSE minimum bid-price compliance (1:250 cumulative reverse-split cap). A null `cumulativeReverseSplitRatio2yr` means the cumulative cannot be stated, which is not the same as no reverse splits; `cumulativeWithheldReason` distinguishes the two. `unconfirmed_splits_in_window` means at least one in-window reverse split is evidenced by only one source, so no cumulative is defensible: the confirmed splits alone would understate it, and understating a cumulative can put an issuer that breaches the 1:250 cap under it. Each row also carries `confirmed`; a `confirmed: false` split appears only in the announcement calendar, which retains every announcement and retracts none, so it is usually an amended or superseded announcement and occasionally a real split the effected-splits ledger missed. Both are returned. On an ADS issuer whose own filings date every ADS ratio change, each matched by a confirmed row, and whose changes multiply to its stated current ratio, an unconfirmed row inside that span carries `supersededBy: \"ads_ratio_chain\"` (the ratio leaves no room for it) and is counted in `supersededSplitCount`, not `unconfirmedSplitCount`, so it no longer withholds the cumulative. `ratioDisplay` and `type` are likewise null for a ratio whose exact factor cannot be determined. Not every vendor \"split\" is a split: stock dividends and other distributions under 25%, spin-off price factors and consolidations under 1.5x are returned in `nonSplitAdjustments` (each with a `kind` and `meaning`), not in `splits`, and are excluded from `totalSplits`, `reverseSplitCount` and the cumulative. They are not splits. Scope: dated splits only, i.e. splits that executed plus calendar announcements that carry a date. A reverse split that was proposed, is waiting on a shareholder vote, or was approved with no effective date set is not listed here; those stages are in the reverse-split lifecycle data (per ticker and across tickers).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "description": "Stock ticker symbol (e.g., AAPL, TSLA)"
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_split_performance",
+   "title": "Get Price Performance After Each Split",
+   "description": "Get how one ticker's price moved in the N calendar days after each stock split it already executed (forward or reverse), newest first, up to 30 splits, in one call. Past executed splits only: upcoming, approved or pending splits are not included. Each split row carries executionDate, ratio (\"1-for-12\" = 12 old shares became 1), kind (reverse | forward | other), lastPreSplitDate, firstPostSplitDate, firstPostSplitCloseAsTraded, windowEndDate, windowEndCloseAsTraded, sessionsInWindow, changeFromFirstPostSplitClosePct (first post-split close to the last close in the window), changeFromLastPreSplitClosePct (the last pre-split close moved onto the post-split basis by the split ratio, so the split itself is not counted as a move), lowestLowVsFirstClosePct and highestHighVsFirstClosePct. Basis: the response field basis states it. Each row is on that split's own post-split basis (daily bars as traded); prices are not adjusted onto today's basis, so % moves are comparable across rows and prices are not. A null value means not measured; it does not mean 0 or \"no move\". Causes: a missing bar, a bar print Signal8 refused as implausible, or a window that reaches a later split (anotherSplitInWindow: true, its % withheld). notMeasured on a row names the reason per null field; dataGap = no daily bar within 7 days after the split. Stock dividends, spin-off price factors and consolidations under 1.5x that the vendor files as splits are not splits: they are listed in nonSplitAdjustments (kind, meaning), never measured or counted, and a split window containing one has its % withheld (nonSplitAdjustmentInWindow: true). An empty splits array means no executed split is on record in Signal8 split history, which is not evidence that none occurred. splitsMeasured and fellInWindow count only measured rows. asOf is the latest window-end bar date. These are past price moves, not a forecast and not investment advice. Included in Signal8 Pro: an HTTP 403 FEATURE_NOT_AVAILABLE means the API key's account is not on Pro, and the response then carries no price data for the company.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12,
+      "description": "US stock ticker, e.g. \"TOPS\"."
+     },
+     "windowDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "description": "Calendar days after each split to measure, 1 to 365 (default 30)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Most recent executed splits to measure, 1 to 30 (default 20)."
+     }
+    },
+    "required": [
+     "ticker"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_upcoming_reverse_splits",
+   "title": "Get Upcoming Reverse Splits",
+   "description": "Reverse stock splits scheduled to take effect within a day-offset window of the current US market day, for companies under a market-cap ceiling. Offsets are days from today on the US market calendar: fromOffset=1, toOffset=1 is tomorrow; fromOffset=1, toOffset=7 is the week ahead. Each row carries the ticker, company name, the exact vendor integers (splitFrom/splitTo), a pre-rendered ratio (\"1-for-20\"), the effective date, market cap, float in shares, and price. floatShares is on the same split basis as the market cap. floatBasis says what it is: \"measured\", or \"estimate\" / \"estimate_rebased\" (the float ladder's point estimate, moved across this split when it predates it), i.e. an estimate rather than a measurement. floatShares: null means not measured or withheld, not zero and not \"no float\"; such rows are included (they have a valid market cap) and floatWithheldReason gives the reason. floatUnknownCount counts those null-float rows in the list; it is not a withholding count (withheldCount is). price is on the same split basis as the market cap (null when it cannot be stated on one basis), so it is not comparable with a pre-split price from elsewhere. Rows are splits scheduled as of now, not a guarantee that every split effective in the window is already known: the underlying stock_splits table has no created_at column, so when a row first appeared is unmeasurable, and a split announced later is simply missing. The result is \"scheduled as of now\", not \"all\" reverse splits. A scheduled split can also be postponed or cancelled after it is announced. capUnknownCount is a withholding count, not a zero: it counts rows that passed every other filter and were deliberately excluded because Signal8 has no measured market cap for them (typically real OTC microcaps). It does not mean those companies have no dilution, no split or no cap; the cap was not measured, so they cannot be asserted to sit under the stated ceiling, and with capUnknownCount above zero the list is not complete for an \"under $Xm\" framing. Funds, ETFs and sub-1.5x fractional ratio adjustments are already removed server-side, and the ratio is the vendor's. An empty splits array is a normal, common result: most single weekdays have no sub-cap reverse split scheduled at all. It is not an error, not a failure and not evidence that reverse-split activity has stopped. includeLifecycle=true adds Signal8's SEC-filing lifecycle tracker: top-level lifecycleAvailable, and per row `lifecycle` = the tracked episode (state, ratio, ratioRange, meetingDate, the issuer-stated effectiveDate, effectiveCondition, verification, asOf, sourceUrl). lifecycle: null means no episode tracked, not \"no split\" and not a contradiction of the calendar row; a row with no lifecycle key could not be matched to an SEC registrant (not measured). lifecycleAvailable: false means the tracker is switched off or unreadable, so the response carries no lifecycle information. verification \"provisional\" = one source, not cross-checked. Scope: this is the vendor market calendar only. The merged list the Signal8 Reverse Splits page shows (the calendar union the SEC-filing tracker, one row per security, with the stage, approval route, authority terms, source filings and the Approved-no-date / Vote-pending tabs) is a separate cross-company list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fromOffset": {
+      "type": "integer",
+      "minimum": -30,
+      "maximum": 30,
+      "default": 1,
+      "description": "Window start as a day offset from the US market day (default 1 = tomorrow). Must be <= toOffset; an inverted window is rejected rather than silently returning an empty list."
+     },
+     "toOffset": {
+      "type": "integer",
+      "minimum": -30,
+      "maximum": 30,
+      "default": 1,
+      "description": "Window end, inclusive, as a day offset from the US market day (default 1). Use 7 with fromOffset 1 for the week ahead. Send it whenever fromOffset is above 1: it defaults to 1, and a fromOffset beyond toOffset is rejected."
+     },
+     "includeLifecycle": {
+      "type": "boolean",
+      "description": "Attach the tracked SEC-filing lifecycle episode to each row (default false). null = no episode tracked, never \"no split\"; a missing key = not matched to a registrant (not measured)."
+     },
+     "maxMarketCap": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 300000000,
+      "description": "Exclusive market-cap ceiling in USD (default 300000000). Rows with NO measured market cap are excluded and counted in capUnknownCount, never assumed to be under the ceiling."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "lookup_accession_number",
+   "title": "Lookup Accession Number",
+   "description": "Look up a filing or exhibit by its SEC accession number. Supports both dashed format (e.g., \"0001193125-22-010026\") and compact 18-digit format. Returns filing metadata including company name, form type, filing date, exhibit count and `filingId` (the internal id of the stored filing). If the filing is held in Signal8's archive (isInDatabase: true) its content is readable through that filingId; if it is only found on SEC EDGAR the response has isInDatabase: false and basic metadata only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accessionNumber": {
+      "type": "string",
+      "description": "SEC accession number in dashed (e.g., \"0001193125-22-010026\") or compact 18-digit format"
+     }
+    },
+    "required": [
+     "accessionNumber"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_companies",
+   "title": "Search Companies",
+   "description": "Search for companies by name, ticker symbol or SEC CIK in the Signal8 database. Returns matching companies with their ticker, name, CIK, and exchange. A numeric query is matched as a CIK (`matchedBy: \"cik\"`). A ticker no company holds today is matched as a FORMER symbol of a renamed or delisted company (`matchedBy: \"former_symbol\"`, e.g. \"MIGI\" finds Big Digital Energy, now BGDE); a delisted company has `currentSymbol: null` and empty `tickers`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Search query - company name, ticker symbol or CIK (e.g., \"Tesla\", \"TSLA\", \"1318605\"); 1-200 characters"
+     },
+     "limit": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Maximum results to return (default: 10, max: 50)"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_filing_text",
+   "title": "Search Filing Text",
+   "description": "Full-text search across SEC filing content that returns the matching passage: one match per filing, with the exhibit it was found in (`exhibit_id`, `exhibit_type`) and a snippet with context. Query syntax: unquoted words all have to appear (any order, any distance); \"quoted phrase\" = exact wording; OR between alternatives (merger OR acquisition); -word or -\"phrase\" to exclude; w1 NEAR/10 w2 (also NEAR(10), or bare NEAR = within 10) = words close together; word* = prefix of 4+ letters (dilut* matches dilution, dilutive); $AAPL or a capitalised ticker scopes to that company; a form code (8-K, 10-Q, S-1), \"item 5.02\" / \"8-K 1.05\" and a bare year (2024) scope to that form / 8-K item / year. Quoted multi-word phrases match as phrases; the archive's reading of the query is in meta.understanding. Suited to locating specific clauses (\"change of control\", \"anti-dilution\", \"right of first refusal\") and to the excerpt of a known filing (accessionNumber or filingId). It has no filing-level paging, totals, date ranges, 8-K item, excluded-form or company filters. Filters: CIK, filing, accession number, form type, section (risk_factors, mdna, ex99 …; applied only when meta.sections confirms it, otherwise meta.unsupported says the whole filing was searched) and exhibitTypes (EX-10 …). Coverage: Signal8's SEC EDGAR archive, updated through the day, in its held range (see `archiveFrom` in each response; currently from late 2021, expanding back to 2016 as the history backfill fills in). Before archiveFrom it holds only a scatter, so absence before archiveFrom is not evidence a filing was never filed; SEC EDGAR itself covers earlier periods. Record-only rows (bodyStored: false) have no stored body; the document is at its sec.gov URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pattern": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2000,
+      "description": "THE SEARCH PHRASE (required: pass it here, or as q / query, which are aliases of this field). Minimum 2 characters: \"exact phrase\", OR, -exclude, w1 NEAR/n w2, word*, $TICKER. A CIK/filing-scoped search whose text is not indexed yet falls back to a literal case-insensitive substring match (response engine: \"substring\"); there each \"quoted phrase\" and bare word must appear (quotes stripped), and meta.substringTerms lists the terms matched. OR, NEAR, -exclude and word* are not applied on that path."
+     },
+     "q": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2000,
+      "description": "Alias of pattern (the search phrase), for callers used to search_sec_filings.q. Use one of pattern / q / query."
+     },
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2000,
+      "description": "Alias of pattern (the search phrase). Use one of pattern / q / query."
+     },
+     "cik": {
+      "type": "string",
+      "description": "Filter to a specific company by CIK number"
+     },
+     "filingId": {
+      "type": "string",
+      "description": "Filter to a specific filing by internal ID"
+     },
+     "accessionNumber": {
+      "type": "string",
+      "description": "Filter to a specific filing by SEC accession number"
+     },
+     "formType": {
+      "type": "string",
+      "description": "Filter by form type (e.g., \"10-K\", \"S-1\")"
+     },
+     "limit": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Max results (default: 20, max: 100)"
+     },
+     "snippetLength": {
+      "type": "number",
+      "minimum": 50,
+      "maximum": 1000,
+      "description": "Characters of context around each match (default: 200)"
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "newest",
+       "relevance"
+      ],
+      "description": "Result order: newest (default) or relevance (best match first)"
+     },
+     "match": {
+      "type": "string",
+      "enum": [
+       "exact",
+       "stemmed"
+      ],
+      "description": "Word matching. exact = a word matches only itself (\"split\" does not match \"splits\"), which is EDGAR full-text search's behaviour; stemmed = English word variations also match. Default when omitted: stemmed. The mode actually applied is reported in the response's meta.matchMode."
+     },
+     "understand": {
+      "type": "boolean",
+      "description": "Query understanding (default true): tickers/$TICKER, company names, form codes, \"item N.NN\" and synonym expansion, reported in meta.understanding. false = match the words literally."
+     },
+     "facets": {
+      "type": "boolean",
+      "description": "true = also return `facets` { forms, years, items }: [{ value, count }] over the whole match set. Absent when not measured (not zero). Default false."
+     },
+     "section": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "Restricts matching to sections (comma-separated): business, risk_factors, cybersecurity, legal_proceedings, mdna, market_risk, controls (10-K/10-Q/20-F narrative items, by meaning: mdna is 10-K Item 7, 10-Q Part I Item 2 and 20-F Item 5), ex99 (press-release / EX-99.x exhibit text) and item_X_YY (the text under an 8-K item, e.g. item_5_02). Aliases: mda, risk, legal, cyber, press_release, 5.02. Unknown names are a 400. Requires q. Applied only when the response's meta.sections names it; otherwise meta.unsupported says why (e.g. the archive index does not have sections yet) and matches may come from anywhere in the filing."
+     },
+     "exhibitTypes": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "Keeps only filings carrying any of these exhibit types (comma-separated): a family such as EX-10 (material contracts) matches every member (EX-10.1, EX-10.2…); an exact type such as EX-99.1 (usually the press release) only itself. Others: EX-97 clawback policy, EX-3 charter/bylaws, EX-4 instruments/warrants, EX-21 subsidiaries, EX-23 consents. \"10.1\" is accepted for EX-10.1. Listed in appliedFilters when the rows prove it; otherwise in ignoredFilters / meta.unsupported, and the rows are then unfiltered."
+     },
+     "matchedSections": {
+      "type": "boolean",
+      "description": "Per-row `matchedSections` (default true): the sections the text matched in. Absent on a row means not measured (index without sections), not \"matched nowhere\"."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_learn_guides",
+   "title": "Search Signal8 Academy Guides",
+   "description": "Free: works without an API key or Pro plan (the hosted server only needs a signed-in account). Searches the Signal8 Academy (signal8.ai/learn): plain-English guides that explain dilution (ATMs, warrants, convertibles, baby shelf, cash runway), how to read SEC filings (8-K items, Form 4 codes, 13D/13G, 424B5, S-1/S-3), market structure (halts, short interest, float, reverse splits, STOCK Act disclosures) and how Signal8 works. Returns matching guides with title, description, track, section, reading time, lastVerified date, the public url and the signal8:// resource uri, without bodies. Keyword match: every query word must appear somewhere in the guide; title hits rank highest. An empty query lists every guide (optionally one track) in reading order. An empty result means no guide matched the words given (fewer or broader words match more guides, e.g. \"warrant\" rather than \"warrant inducement repricing\"), not that the topic is unimportant.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "default": "",
+      "description": "Words to search for, e.g. \"baby shelf\", \"form 4\", \"reverse split\". Empty string lists every guide."
+     },
+     "track": {
+      "type": "string",
+      "enum": [
+       "dilution",
+       "filings",
+       "market-structure",
+       "signal8"
+      ],
+      "description": "Optional. Restrict to one Academy track: \"dilution\" (dilution & toxic financing), \"filings\" (reading SEC filings), \"market-structure\" (halts, short interest, float, splits, congressional trading), or \"signal8\" (using Signal8, its API and this MCP server)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Maximum guides to return (1-50, default 10)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_sec_filings",
+   "title": "Search SEC Filings",
+   "description": "Search and list SEC filings by company (CIK), form type, date range, 8-K item codes and excluded forms, optionally with a full-text query over filing bodies and by company facts (market cap, float, price, sector, industry, exchange, company type, foreign issuer, recent IPO). Rows carry `id` (the internal filingId used by the filing-document and exhibit tools), cik, company_name, accession_number, form_type, filing_date, acceptedAt, primaryDocument, bodyStored and itemNumbers (plus `rank` and `snippet` with `q`); `pagination` has `total`, `totalRelation` (\"eq\" exact; \"gte\" a lower bound cut at 10,000, when `totalEstimate` is \"about N\"), `hasMore` and `nextCursor`. The `ciks` filter matches the filing's own CIK: a Form 4 filed under the reporting owner's CIK is not returned for the issuer's CIK. Coverage: Signal8's SEC EDGAR archive, updated through the day, in its held range (see `archiveFrom` in each response; currently from late 2021, expanding back to 2016 as the history backfill fills in). Before archiveFrom it holds only a scatter, so absence before archiveFrom is not evidence a filing was never filed; SEC EDGAR itself covers earlier periods. Record-only rows (bodyStored: false) have no stored body; the document is at its sec.gov URL. Every response carries `archiveFrom` and `rangeStartsBeforeArchive`: a range with no dateFrom or starting before archiveFrom is not definitive (`searchIndex.complete: false`, `reason: \"outside_held_range\"`, `heldFrom`): an empty result then means the archive holds no match from archiveFrom onward, not that no such filing exists. An empty text result is definitive only when `searchIndex.complete` is true. Full-text `q`: Query syntax: unquoted words all have to appear (any order, any distance); \"quoted phrase\" = exact wording; OR between alternatives (merger OR acquisition); -word or -\"phrase\" to exclude; w1 NEAR/10 w2 (also NEAR(10), or bare NEAR = within 10) = words close together; word* = prefix of 4+ letters (dilut* matches dilution, dilutive); $AAPL or a capitalised ticker scopes to that company; a form code (8-K, 10-Q, S-1), \"item 5.02\" / \"8-K 1.05\" and a bare year (2024) scope to that form / 8-K item / year. The archive's reading of the query is in `meta.understanding` (understand=false searches the words literally). facets=true adds `facets` per form / year / 8-K item over the whole result set (absent = not measured, never zero). sort=relevance caps page 1 per company; meta.diversity {maxPerCompany, hidden} names who has more (page with nextCursor or filter by CIK). section / exhibitTypes filters apply only when meta.sections / appliedFilters confirm them; otherwise meta.unsupported says why and the whole filing was searched. Company filters (minMarketCap … recentIpo): only issuer-filed forms are searched (third-party Form 4 / 144 / 13D/G go to `companyFilter.droppedForms` unless `companyFilter.subjectMatch` is true; with no formTypes the default is 10-K, 10-Q, 8-K, S-1, S-3, DEF 14A, 20-F, 40-F, 6-K); companies with no measured value are excluded, never assumed (`companyFilter.unknown` counts them); an unknown value is a 400 listing allowed names; when the archive cannot answer, the call fails with COMPANY_FILTER_NOT_APPLIED and never returns unfiltered rows; results are cursor-paged, cannot combine with acceptedFrom/acceptedTo/bodyStored, and carry no snippet. Results are filings, not a company list or count.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ciks": {
+      "type": "string",
+      "description": "Comma-separated CIK numbers to filter by (e.g., \"320193,1018724\"; zero-padded also accepted)"
+     },
+     "q": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Full-text query over filing bodies. Query syntax: unquoted words all have to appear (any order, any distance); \"quoted phrase\" = exact wording; OR between alternatives (merger OR acquisition); -word or -\"phrase\" to exclude; w1 NEAR/10 w2 (also NEAR(10), or bare NEAR = within 10) = words close together; word* = prefix of 4+ letters (dilut* matches dilution, dilutive); $AAPL or a capitalised ticker scopes to that company; a form code (8-K, 10-Q, S-1), \"item 5.02\" / \"8-K 1.05\" and a bare year (2024) scope to that form / 8-K item / year. Example: '$AAPL \"share repurchase\" -\"no longer\"', 'cyber* NEAR/10 incident', 'item 5.02 resign*'."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "newest",
+       "relevance"
+      ],
+      "description": "newest (by acceptance time, default) or relevance (requires q; best match first)"
+     },
+     "match": {
+      "type": "string",
+      "enum": [
+       "exact",
+       "stemmed"
+      ],
+      "description": "Word matching for q. exact = a word matches only itself (\"split\" does not match \"splits\" or \"splitting\"), which is EDGAR full-text search's own behaviour; stemmed = English word variations also match. Default when omitted: stemmed. The mode actually applied is in the response's meta.matchMode (with meta.matchModeFallbackReason when it differs from the one asked for); meta.engine names the search engine. Ignored without q."
+     },
+     "facets": {
+      "type": "boolean",
+      "description": "true = also return `facets`: { forms, years, items }, each a list of { value, count } over the whole result set (not just this page). Present only when the archive measured them (its OpenSearch engine); absent means not measured, not zero. Default false."
+     },
+     "understand": {
+      "type": "boolean",
+      "description": "Query understanding (default true): the archive recognises tickers/$TICKER, company names, form codes, \"item N.NN\" and expands synonyms, reporting what it applied in meta.understanding. false = search the words literally (also disables synonym expansion). Ignored without q."
+     },
+     "section": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "Restricts matching to sections (comma-separated): business, risk_factors, cybersecurity, legal_proceedings, mdna, market_risk, controls (10-K/10-Q/20-F narrative items, by meaning: mdna is 10-K Item 7, 10-Q Part I Item 2 and 20-F Item 5), ex99 (press-release / EX-99.x exhibit text) and item_X_YY (the text under an 8-K item, e.g. item_5_02). Aliases: mda, risk, legal, cyber, press_release, 5.02. Unknown names are a 400. Requires q. Applied only when the response's meta.sections names it; otherwise meta.unsupported says why (e.g. the archive index does not have sections yet) and matches may come from anywhere in the filing."
+     },
+     "exhibitTypes": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "Keeps only filings carrying any of these exhibit types (comma-separated): a family such as EX-10 (material contracts) matches every member (EX-10.1, EX-10.2…); an exact type such as EX-99.1 (usually the press release) only itself. Others: EX-97 clawback policy, EX-3 charter/bylaws, EX-4 instruments/warrants, EX-21 subsidiaries, EX-23 consents. \"10.1\" is accepted for EX-10.1. Listed in appliedFilters when the rows prove it; otherwise in ignoredFilters / meta.unsupported, and the rows are then unfiltered."
+     },
+     "matchedSections": {
+      "type": "boolean",
+      "description": "Per-row `matchedSections` (default true): the sections the text matched in. Absent on a row means not measured (index without sections), not \"matched nowhere\". Ignored without q."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Opaque keyset cursor from a previous response's pagination.nextCursor. Stable for deep paging while new filings arrive (page is not). Required for page 2+ of a company-filtered search."
+     },
+     "page": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Page number (1-indexed, default: 1). Ignored when cursor is set; not allowed with company filters."
+     },
+     "pageSize": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Results per page (default: 25, max: 100)"
+     },
+     "formTypes": {
+      "type": "string",
+      "description": "Comma-separated form types (e.g., \"10-K,10-Q,8-K,S-1,S-3,424B5\"). Exact match; amendments (e.g. \"10-K/A\") match only when listed. (With company filters, amendments are added automatically.)"
+     },
+     "excludeForms": {
+      "type": "string",
+      "description": "Comma-separated form types to exclude (e.g., \"4,13F-HR\"). Exact match."
+     },
+     "items": {
+      "type": "string",
+      "description": "Comma-separated 8-K item codes, all required (e.g., \"2.02,9.01\" = results + financial statements; \"5.02\" = officer/director changes; \"1.01\" = material agreements; \"3.01\" = delisting notice)."
+     },
+     "dateFrom": {
+      "type": "string",
+      "description": "Start filing date (YYYY-MM-DD). The archive only holds filings from its `archiveFrom` date (stated in every response; currently late 2021, expanding back to 2016): omitting dateFrom, or starting earlier, makes an empty result non-definitive."
+     },
+     "dateTo": {
+      "type": "string",
+      "description": "End filing date (YYYY-MM-DD)"
+     },
+     "minMarketCap": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Company filter. Minimum market cap in USD (price × shares outstanding), e.g. 50000000 for $50M"
+     },
+     "maxMarketCap": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Company filter. Maximum market cap in USD, e.g. 300000000 for under $300M"
+     },
+     "minFloat": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Company filter. Minimum public float, in shares"
+     },
+     "maxFloat": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Company filter. Maximum public float, in shares"
+     },
+     "minPrice": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Company filter. Minimum latest share price in USD"
+     },
+     "maxPrice": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Company filter. Maximum latest share price in USD"
+     },
+     "sectors": {
+      "type": "string",
+      "description": "Company filter. Sector names separated by \"|\" (or a bare comma), exact and case-sensitive (e.g. \"Healthcare|Technology\"). An unknown name returns a 400 listing every valid sector."
+     },
+     "industries": {
+      "type": "string",
+      "description": "Company filter. Industry names separated by \"|\", exact and case-sensitive (e.g. \"Biotechnology|Airlines, Airports & Air Services\"; some names contain \", \", so \"|\" is the safe separator; a bare comma with no space after it also separates). An unknown name returns a 400 listing every valid industry."
+     },
+     "exchanges": {
+      "type": "string",
+      "description": "Company filter. Comma-separated listing venues: NASDAQ, NYSE, AMEX (= NYSE American), OTC"
+     },
+     "companyTypes": {
+      "type": "string",
+      "description": "Company filter. Comma-separated: operating, fund (registered funds/ETFs; adds N-CSR, N-CEN, N-PX, 485BPOS, 497/497K to the default forms), spac (blank-check companies)"
+     },
+     "foreignIssuer": {
+      "type": "boolean",
+      "description": "Company filter. true = companies with foreign-issuer evidence (a 20-F, 40-F or 6-K seen, or an ADR listing); false = none seen since the evidence log began (companyFilter.foreignEvidenceSince)"
+     },
+     "recentIpo": {
+      "type": "boolean",
+      "description": "Company filter. true = first listed within the last 365 days, with no evidence of earlier public status (renames and relistings are excluded). false is the same as omitting it."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

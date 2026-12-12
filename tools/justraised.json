@@ -1,0 +1,918 @@
+{
+ "server": "JustRaised",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "find_contacts_by_department",
+   "description": "Cross-company department contact discovery: find Marketing, Sales, Engineering, Security, or other department leads across freshly funded startups matching stage, industry, country, minimum raise, recency, or buying-intent filters in ONE call (0 credits). Returns names, titles, departments, seniority, LinkedIn URLs, and company funding context. Follow up with `unlock_decision_maker_contact` or `unlock_company_department_contacts` to verify work emails.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "department": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "marketing",
+       "sales",
+       "product",
+       "design",
+       "security",
+       "finance",
+       "talent",
+       "operations",
+       "legal",
+       "executive"
+      ],
+      "description": "Target department across funded startups (default: 'marketing')."
+     },
+     "role": {
+      "type": "string",
+      "description": "Optional job title filter, e.g. 'Demand Gen', 'SEO', 'VP Marketing', 'CMO'."
+     },
+     "seniority": {
+      "type": "string",
+      "enum": [
+       "c_suite",
+       "vp",
+       "head",
+       "director",
+       "manager",
+       "ic"
+      ],
+      "description": "Optional seniority filter: c_suite, vp, head, director, manager, or ic."
+     },
+     "q": {
+      "type": "string",
+      "description": "Optional keyword filter across contact name, title, or location."
+     },
+     "stage": {
+      "type": "string",
+      "description": "Optional funding stage filter (e.g. 'Pre-Seed', 'Seed', 'Series A', 'Series B', 'Series C+')."
+     },
+     "industry": {
+      "type": "string",
+      "description": "Optional company industry filter (e.g. 'SaaS', 'AI', 'Fintech')."
+     },
+     "country": {
+      "type": "string",
+      "description": "Optional company country filter (e.g. 'United States')."
+     },
+     "min_raise": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional minimum funding amount in USD (e.g. 2000000)."
+     },
+     "days_back": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "description": "Optional recency window in days (e.g. 30 or 90)."
+     },
+     "tag": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "hiring",
+       "design",
+       "branding",
+       "digital-marketing",
+       "seo",
+       "sales",
+       "app-development",
+       "cybersecurity",
+       "finance",
+       "legal-international"
+      ],
+      "description": "Optional buying-intent outsource tag filter (e.g. 'digital-marketing', 'seo', 'design')."
+     },
+     "quiet": {
+      "type": "boolean",
+      "description": "If true, restrict to unannounced SEC Form D quiet raises."
+     },
+     "hiring": {
+      "type": "boolean",
+      "description": "If true, restrict to companies with active open job postings."
+     },
+     "companies_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Max recently funded companies with domains to scan (default: 5, max: 10)."
+     },
+     "contacts_per_company": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Max matching contacts to return per company (default: 5, max: 10)."
+     },
+     "include_unlocked": {
+      "type": "boolean",
+      "description": "Paid keys with `contacts` scope only: include previously unlocked emails at 0 credits."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_account_status",
+   "description": "Inspect your authenticated JustRaised API key tier (free, starter, pro, dfy), granted scopes, whether verified contact unlocks are enabled, per-minute rate limit, monthly API request usage/remaining quota, and remaining monthly email unlock credits.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_buying_triggers",
+   "description": "Retrieve a real-time chronological feed of evidence-backed buying triggers across Companies, People/Exec Moves, and VC Firms (24 trigger types: SEC Form D quiet raises, round extensions, open offerings, hiring surges, first department hires, stalled/reposted roles, tech changes, ad pixel launches, pricing pivots, security posture updates, next-round readiness, hygiene gaps, news/FDA/gov milestones, executive moves, repeat founders, founder media spikes, paid social intent signals, VC new funds, VC deployment surges, and VC partner hires).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "entity_type": {
+      "type": "string",
+      "enum": [
+       "company",
+       "person",
+       "investor"
+      ],
+      "description": "Filter triggers by entity pillar: 'company', 'person', or 'investor'."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "quiet_raise",
+       "round_extended",
+       "still_raising",
+       "hiring_surge",
+       "first_dept_hire",
+       "stalled_req",
+       "tech_added",
+       "tech_removed",
+       "ad_pixel_launched",
+       "pricing_pivot",
+       "security_posture_added",
+       "likely_to_raise_next",
+       "hygiene_gap",
+       "news_milestone",
+       "gov_bio_milestone",
+       "new_exec_hired",
+       "exec_departed",
+       "leadership_transition",
+       "serial_founder_new_venture",
+       "founder_media_spike",
+       "social_intent_signal",
+       "vc_new_fund_filed",
+       "vc_deployment_surge",
+       "vc_new_partner_hire"
+      ],
+      "description": "Filter by specific buying trigger type."
+     },
+     "tag": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "hiring",
+       "design",
+       "branding",
+       "digital-marketing",
+       "seo",
+       "sales",
+       "app-development",
+       "cybersecurity",
+       "finance",
+       "legal-international"
+      ],
+      "description": "Filter by matched outsource category slug."
+     },
+     "stage": {
+      "type": "string",
+      "description": "Funding stage, e.g. 'Seed', 'Series A'."
+     },
+     "min_raise": {
+      "type": "number",
+      "description": "Minimum company funding amount in USD."
+     },
+     "quiet": {
+      "type": "boolean",
+      "description": "Only triggers for SEC Form D quiet raises."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword filter matching company name, person name, investor name, trigger headline, or evidence."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Page number (default: 1)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Results per page (default: 25, max: 100)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_company_intel",
+   "description": "Get the complete public intelligence briefing for one funded startup by its slug: SEC Form D filings, funding rounds, investors, sales brief, recommended decision-maker role, evidence-backed outsource tags, buying triggers, open jobs, tech stack, DNS/DMARC/Lighthouse hygiene, and public leadership. Set include_contacts=true only on paid keys with `contacts` scope to include previously unlocked contacts (0 credits).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "slug"
+    ],
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Company URL slug (e.g. 'acme-robotics'), returned by search_funded_startups or get_buying_triggers."
+     },
+     "include_contacts": {
+      "type": "boolean",
+      "description": "Paid keys with `contacts` scope only: include decision-maker contacts you previously unlocked (0 credits)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_person_dossier",
+   "description": "Get the complete Person Dossier for one founder or executive slug: verified social links (LinkedIn, X, GitHub, personal site), reachability signals, SEC Form D pedigree badges & affiliations, press mentions, podcasts/YouTube/HN/USPTO media dossier, executive moves, company buying triggers, and outsource tags. Paid keys also receive social post intent summaries, and paid keys with `contacts` scope may pass include_contacts=true to include previously unlocked contacts (0 credits).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "slug"
+    ],
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Person URL slug (e.g. 'jane-doe-7'), returned by search_people_and_execs or get_buying_triggers."
+     },
+     "include_contacts": {
+      "type": "boolean",
+      "description": "Paid keys with `contacts` scope only: include previously unlocked verified contacts for this person's company (0 credits)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_vc_dry_powder",
+   "description": "Query fresh VC Dry Powder: recent SEC Form D Venture Capital Fund filings (`vc_funds`) with offering size, amount sold, remaining allocation, still-raising status, linked VC firm profile, and aggregate capital stats. Strictly zero personal emails.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "min_fund_usd": {
+      "type": "number",
+      "description": "Minimum fund offering/sold size in USD (e.g. 50000000 for $50M+)."
+     },
+     "still_raising": {
+      "type": "boolean",
+      "description": "Only VC funds currently open with remaining unsold allocation."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1095,
+      "description": "Lookback window in days (default: 180, max: 1095)."
+     },
+     "state": {
+      "type": "string",
+      "description": "Two-letter US state code filter, e.g. 'CA', 'NY', 'MA'."
+     },
+     "q": {
+      "type": "string",
+      "description": "Search fund name, linked VC firm name, or city."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Page number (default: 1)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Results per page (default: 25, max: 60)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_vc_portfolio_intel",
+   "description": "Get the complete VC Firm Portfolio Intelligence briefing for one investor slug: thesis & social links, SEC Form ADV firm record (AUM, funds, headcount), fresh SEC Form D dry-powder fund filings, GPs/partners/platform/talent team (zero emails), deployment velocity heat map, portfolio hiring & buying triggers, firm news, and recent deals with lead partners.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "slug"
+    ],
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Investor URL slug (e.g. 'sequoia-capital'), returned by search_vc_firms or get_vc_dry_powder."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "match_icp",
+   "description": "Find recently funded startups that best match a service provider's ICP. Pass `website` (a URL to analyze), structured ICP criteria (`offering`, `ideal_customer`, `target_industries`, `target_outsource_tags`, `keywords`), and/or up to 5 `existing_client_domains` for Client-VC warm-proof matching (boosting startups backed by the same VCs or co-investor syndicates as your existing clients). Returns ranked startups with specific match reasons, client VC proof, and outsource-intent evidence.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "website": {
+      "type": "string",
+      "description": "Agency or B2B vendor website URL to analyze (e.g. 'https://exampleagency.com')."
+     },
+     "offering": {
+      "type": "string",
+      "description": "Short description of what you sell (used when website is omitted)."
+     },
+     "ideal_customer": {
+      "type": "string",
+      "description": "Description of your ideal recently funded customer."
+     },
+     "target_industries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Target industries, e.g. ['AI', 'Fintech', 'Healthcare']."
+     },
+     "target_outsource_tags": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "engineering",
+        "hiring",
+        "design",
+        "branding",
+        "digital-marketing",
+        "seo",
+        "sales",
+        "app-development",
+        "cybersecurity",
+        "finance",
+        "legal-international"
+       ]
+      },
+      "description": "Canonical outsource-intent tags matching your service."
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Additional keywords to match against company headlines and summaries."
+     },
+     "existing_client_domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "description": "Optional list of up to 5 existing startup client domains or names (e.g. ['linear.app', 'vercel.com']) to boost recently funded startups backed by the same VCs or frequent co-investors."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Max matches to return (default: 25, max: 50)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_company_contacts",
+   "description": "Search contacts at a specific funded startup by department (e.g. 'marketing', 'sales', 'engineering', 'security', 'design', 'finance', 'talent', 'product', 'operations', 'legal', 'executive'), job title/role (e.g. 'VP of Marketing', 'Head of Growth', 'Demand Gen'), keyword, or seniority. Combines JustRaised's leadership graph with live zero-cost domain contact discovery (0 credits). Returns names, titles, departments, seniority, and LinkedIn URLs (never personal emails on free keys; paid keys with `contacts` scope can set include_unlocked=true for emails already unlocked). Follow up with `unlock_decision_maker_contact` using `first_name` + `last_name` to get a contact's verified work email.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "slug"
+    ],
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Company URL slug (e.g. 'acme-robotics'), returned by search_funded_startups or match_icp."
+     },
+     "department": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "marketing",
+       "sales",
+       "product",
+       "design",
+       "security",
+       "finance",
+       "talent",
+       "operations",
+       "legal",
+       "executive"
+      ],
+      "description": "Filter contacts by department, e.g. 'marketing', 'sales', 'engineering', 'security'."
+     },
+     "role": {
+      "type": "string",
+      "description": "Optional job title or role filter, e.g. 'VP of Marketing', 'Demand Gen', 'Head of Growth'."
+     },
+     "q": {
+      "type": "string",
+      "description": "Optional keyword filter across contact name, title, department, or location."
+     },
+     "seniority": {
+      "type": "string",
+      "enum": [
+       "c_suite",
+       "vp",
+       "head",
+       "director",
+       "manager",
+       "ic"
+      ],
+      "description": "Optional seniority filter: c_suite, vp, head, director, manager, or ic."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Max contacts to return (default: 20, max: 50)."
+     },
+     "include_unlocked": {
+      "type": "boolean",
+      "description": "Paid keys with `contacts` scope only: include email addresses you already unlocked at this company (0 credits)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_funded_startups",
+   "description": "Search and filter 4,500+ recently funded startups in JustRaised by keyword, funding stage, country, minimum raise (USD), outsource-intent tag, SEC Form D quiet raises, still-raising offerings, active hiring, or YC batch. Returns public directory data, signals, and outsource tags (never personal emails).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Free-text search across company name, headline, industry, city, or summary."
+     },
+     "stage": {
+      "type": "string",
+      "description": "Funding stage, e.g. 'Pre-Seed', 'Seed', 'Series A', 'Series B'."
+     },
+     "country": {
+      "type": "string",
+      "description": "Country filter, e.g. 'United States', 'United Kingdom'."
+     },
+     "min_raise": {
+      "type": "number",
+      "description": "Minimum funding amount in USD (e.g. 2000000 for $2M+)."
+     },
+     "tag": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "hiring",
+       "design",
+       "branding",
+       "digital-marketing",
+       "seo",
+       "sales",
+       "app-development",
+       "cybersecurity",
+       "finance",
+       "legal-international"
+      ],
+      "description": "Filter by evidence-backed 'Likely to Outsource' category slug."
+     },
+     "quiet": {
+      "type": "boolean",
+      "description": "Only SEC Form D quiet raises with zero press coverage."
+     },
+     "still_raising": {
+      "type": "boolean",
+      "description": "Only companies with an active open Form D offering."
+     },
+     "hiring": {
+      "type": "boolean",
+      "description": "Only startups with active open roles."
+     },
+     "yc": {
+      "type": "boolean",
+      "description": "Only Y Combinator companies."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "newest",
+       "largest",
+       "hiring"
+      ],
+      "description": "Sort order (default: newest)."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Page number (default: 1)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Results per page (default: 25, max: 60)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_people_and_execs",
+   "description": "Search funded founders, C-suite executives, department heads, and board members across JustRaised by keyword, role category, canonical department (engineering, marketing, sales, product, design, security, finance, talent, operations, legal, executive), repeat-founder status, detected executive moves, industry, stage, recency window, SEC quiet raise, or verified X/LinkedIn availability. Returns public professional metadata and social URLs (never personal emails).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Free-text search across person name, title, company name, or industry."
+     },
+     "role_category": {
+      "type": "string",
+      "enum": [
+       "founder",
+       "c_suite",
+       "dept_head",
+       "board_member"
+      ],
+      "description": "Filter by normalized leadership role category."
+     },
+     "department": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "marketing",
+       "sales",
+       "product",
+       "design",
+       "security",
+       "finance",
+       "talent",
+       "operations",
+       "legal",
+       "executive"
+      ],
+      "description": "Filter by canonical buying-committee department tag (e.g. 'marketing', 'engineering', 'sales', 'security')."
+     },
+     "repeat_founder": {
+      "type": "boolean",
+      "description": "Only repeat founders backed across 2+ operating companies."
+     },
+     "has_exec_move": {
+      "type": "boolean",
+      "description": "Only people with a detected executive move (new hire, promotion, transition, new venture)."
+     },
+     "industry": {
+      "type": "string",
+      "description": "Company industry filter, e.g. 'AI', 'Fintech'."
+     },
+     "stage": {
+      "type": "string",
+      "description": "Company funding stage, e.g. 'Seed', 'Series A'."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Limit to people at companies that raised within the last N days."
+     },
+     "quiet_raise": {
+      "type": "boolean",
+      "description": "Only people at SEC Form D quiet-raise startups."
+     },
+     "has_x": {
+      "type": "boolean",
+      "description": "Only people with a verified X/Twitter profile URL."
+     },
+     "has_linkedin": {
+      "type": "boolean",
+      "description": "Only people with a verified LinkedIn profile URL."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Page number (default: 1)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Results per page (default: 25, max: 60)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_vc_firms",
+   "description": "Search and filter VC firms and institutional investors across JustRaised by keyword, stage, industry, recent deployment activity, fresh SEC Form D dry powder, minimum deal count, or sort order (`deals`, `active_90d`, `hiring`). Returns deployment velocity, AUM, dry powder, HQ, and top stages/industries (never personal emails).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Free-text search across VC firm name or domain."
+     },
+     "stage": {
+      "type": "string",
+      "description": "Filter by investment stage, e.g. 'Seed', 'Series A'."
+     },
+     "industry": {
+      "type": "string",
+      "description": "Filter by sector/industry, e.g. 'AI', 'Healthcare'."
+     },
+     "active_only": {
+      "type": "boolean",
+      "description": "Only actively deploying VC firms (deals in last 90-180d or active enrichment flag)."
+     },
+     "has_dry_powder": {
+      "type": "boolean",
+      "description": "Only VC firms with fresh SEC Form D dry powder funds on record."
+     },
+     "min_deals": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Minimum deal count."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "deals",
+       "active_90d",
+       "hiring"
+      ],
+      "description": "Sort order (default: deals)."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Page number (default: 1)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Results per page (default: 25, max: 60)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "unlock_company_department_contacts",
+   "description": "PAID KEYS WITH `contacts` SCOPE ONLY. Discover and batch-unlock up to 5 verified work emails in a specific department (e.g. 'marketing', 'sales', 'engineering') or role at a funded startup in ONE call, automatically enriched with `outreach_intel` (corroborated podcast episodes/quotes with links + X/HN/press social mentions for personalized cold emails). Already-unlocked contacts return at 0 credits; newly verified emails charge 1 credit each (0 credits for misses).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "slug"
+    ],
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Company URL slug (e.g. 'acme-robotics')."
+     },
+     "department": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "marketing",
+       "sales",
+       "product",
+       "design",
+       "security",
+       "finance",
+       "talent",
+       "operations",
+       "legal",
+       "executive"
+      ],
+      "description": "Target department to unlock (e.g. 'marketing', 'sales', 'engineering')."
+     },
+     "role": {
+      "type": "string",
+      "description": "Optional title filter within the department (e.g. 'Growth', 'Demand Gen', 'SEO')."
+     },
+     "q": {
+      "type": "string",
+      "description": "Optional keyword filter across contact name or title."
+     },
+     "seniority": {
+      "type": "string",
+      "enum": [
+       "c_suite",
+       "vp",
+       "head",
+       "director",
+       "manager",
+       "ic"
+      ],
+      "description": "Optional seniority filter: c_suite, vp, head, director, manager, or ic."
+     },
+     "max_contacts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Max contacts to unlock in this batch (default: 3, max: 5)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "unlock_decision_maker_contact",
+   "description": "PAID KEYS WITH `contacts` SCOPE ONLY. Unlock a verified work email at a funded startup, automatically enriched with `outreach_intel` (corroborated podcast episodes & verbatim transcript quotes with episode links + social/press mentions on X, LinkedIn, HN, and news to help draft personalized cold emails). Target a specific person returned by `search_company_contacts` (`first_name` + `last_name` + optional `title`/`linkedin_url`), a `department`, a `target_role`, a `founder_id`, or omit all to use `recommended_contact_role`. Set `strict_role=true` to prevent falling back to CEO/Founder. Consumes 1 monthly credit on a verified hit; 0 credits if previously unlocked or not found.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "slug"
+    ],
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Company URL slug."
+     },
+     "department": {
+      "type": "string",
+      "enum": [
+       "engineering",
+       "marketing",
+       "sales",
+       "product",
+       "design",
+       "security",
+       "finance",
+       "talent",
+       "operations",
+       "legal",
+       "executive"
+      ],
+      "description": "Target department to resolve & unlock (e.g. 'marketing', 'sales', 'engineering', 'security')."
+     },
+     "target_role": {
+      "type": "string",
+      "description": "Optional target role override (e.g. 'VP Engineering', 'Head of Marketing', 'CMO', 'CEO')."
+     },
+     "founder_id": {
+      "type": "integer",
+      "description": "Optional specific leadership person ID from get_company_intel or search_company_contacts."
+     },
+     "first_name": {
+      "type": "string",
+      "description": "Optional exact contact first name (from search_company_contacts) to unlock directly."
+     },
+     "last_name": {
+      "type": "string",
+      "description": "Optional exact contact last name (from search_company_contacts) to unlock directly."
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional exact contact title (from search_company_contacts)."
+     },
+     "linkedin_url": {
+      "type": "string",
+      "description": "Optional contact LinkedIn profile URL (improves email match rate)."
+     },
+     "strict_role": {
+      "type": "boolean",
+      "description": "If true, return an error (0 credits charged) instead of falling back to CEO/Founder when no contact matches the requested department or target_role."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "justraised://schema/enums",
+   "name": "JustRaised Canonical Enums",
+   "description": "Canonical lists of departments, seniorities, outsource-intent tags, trigger entity types, and all 24 buying trigger types.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "justraised://docs/quickstart",
+   "name": "JustRaised MCP Workflow Guide",
+   "description": "Quickstart guide for chaining JustRaised MCP tools efficiently while conserving email unlock credits.",
+   "mimeType": "text/markdown"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "find_department_contacts",
+   "description": "Find recently funded startups matching an offering, discover contacts inside a specific department (e.g. marketing, sales, security), and unlock verified work emails for the best-fit buyers."
+  },
+  {
+   "name": "quiet_raise_prospecting",
+   "description": "Build a low-competition outbound list of SEC Form D quiet-raise startups with buying triggers and evidence-backed outreach hooks."
+  },
+  {
+   "name": "client_vc_warm_outreach",
+   "description": "Find newly funded startups backed by the exact same VCs or co-investor syndicates as your existing clients for warm-proof outreach."
+  },
+  {
+   "name": "company_sales_brief",
+   "description": "Generate a complete pre-call or cold-email sales brief for a funded startup including funding forensics, hiring gaps, tech/hygiene signals, and target department contacts."
+  }
+ ]
+}

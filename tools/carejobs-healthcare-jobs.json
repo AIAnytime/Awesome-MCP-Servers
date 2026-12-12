@@ -1,0 +1,580 @@
+{
+ "server": "CareJobs.Now Healthcare Jobs",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "calculate_gsa_blended_rate",
+   "title": "Calculate 36hr vs 48hr GSA stipend, blended rate, and staff W-2 equivalent",
+   "description": "45-second travel nursing and allied health pay calculator across 15 high-pay specialties (ICU, Cath Lab, OR, L&D, NICU, ER/Trauma, Telemetry, Med-Surg, Home Health, Dialysis, Surgical Tech, MRI/CT/Rad Tech, Respiratory Therapist, Travel PT, Travel SLP). Returns exact taxable hourly base, 1.5x overtime on 48hr schedules, federal GSA tax-free housing & M&IE stipends, blended hourly rate, weekly net take-home, side-by-side 36hr vs 48hr comparison, and illustrative staff W-2 equivalent vs local BLS medians.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "specialty": {
+      "type": "string",
+      "description": "Specialty slug or name: 'icu-travel-rn', 'cath-lab-rn', 'operating-room-rn', 'labor-and-delivery-rn', 'nicu-rn', 'er-trauma-rn', 'telemetry-rn', 'med-surg-rn', 'home-health-rn', 'dialysis-rn', 'surgical-tech', 'mri-ct-radiologic-tech', 'respiratory-therapist', 'travel-physical-therapist', or 'speech-language-pathologist'."
+     },
+     "metro": {
+      "type": "string",
+      "description": "Target US metro or GSA destination (e.g. 'San Francisco', 'Boston', 'Seattle', 'Austin', or 'standard' for standard US counties)."
+     },
+     "state": {
+      "type": "string",
+      "description": "A US state: its two-letter code (e.g. 'TX', 'NY') or its name ('Texas')."
+     },
+     "contract_hours": {
+      "type": "integer",
+      "enum": [
+       36,
+       48
+      ],
+      "default": 36,
+      "description": "Contract schedule: 36 (3x12) or 48 (4x12 with 8 OT hours at 1.5x)."
+     },
+     "taxable_hourly_usd": {
+      "type": "number",
+      "minimum": 15,
+      "maximum": 200,
+      "description": "Optional taxable base hourly rate in US dollars (defaults to the specialty's 2027 baseline)."
+     },
+     "month": {
+      "type": "string",
+      "description": "Optional assignment month name (e.g. 'January', 'July') or YYYY-MM."
+     }
+    },
+    "required": [
+     "specialty"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "calculate_travel_stipend",
+   "title": "Calculate travel nurse and clinical GSA stipends",
+   "description": "Calculates federal GSA tax-free housing and meals (M&IE) weekly stipend ceilings, weekly taxable gross, total weekly package, blended hourly rate, and illustrative W-2 staff equivalent hourly wage for US travel clinicians (Travel RN, PT, OT, SLP, MRI, CT, Ultrasound, and LPN) by US state, city/county, month, taxable hourly rate, and weekly hours, compared against local BLS staff medians.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "A US state: its two-letter code (e.g. 'TX', 'NY') or its name ('Texas')."
+     },
+     "city": {
+      "type": "string",
+      "description": "Optional US destination city or county name (e.g. 'San Francisco', 'Austin', 'Seattle', or 'standard' for standard counties)."
+     },
+     "month": {
+      "type": "string",
+      "description": "Optional assignment month name (e.g. 'January', 'July') or YYYY-MM. Defaults to the current month."
+     },
+     "taxable_hourly_usd": {
+      "type": "number",
+      "minimum": 15,
+      "maximum": 180,
+      "description": "Taxable base hourly rate in US dollars (defaults to a typical specialty baseline)."
+     },
+     "hours_per_week": {
+      "type": "integer",
+      "minimum": 24,
+      "maximum": 60,
+      "description": "Contracted weekly hours, e.g. 36 or 40."
+     },
+     "specialty": {
+      "type": "string",
+      "description": "Clinical travel specialty, e.g. 'travel-rn', 'travel-pt', 'travel-ot', 'travel-slp', 'travel-mri', 'travel-ct', 'travel-sonographer', or 'travel-lpn'."
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_employer_visa_record",
+   "title": "US employer visa sponsorship record",
+   "description": "Looks up a US employer by name in the US Labor Department's certified green card (PERM) and H-1B applications for healthcare jobs: how many it had certified, for which jobs, the hourly wage it offered and where. Use it when someone asks whether an employer sponsors visas or has a job offer from one. A record shows the employer has sponsored that kind of job, not that a particular offer is genuine.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "employer": {
+      "type": "string",
+      "description": "The employer's name as the job offer or posting gives it, e.g. 'Presbyterian Healthcare Services'."
+     }
+    },
+    "required": [
+     "employer"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "compare_clinical_pay_by_state",
+   "title": "Compare clinical therapy, imaging, and nursing pay by state",
+   "description": "Compares verified US Bureau of Labor Statistics (BLS OEWS) hourly, weekly, and annual wages, interstate licensure compact status, and optional sign-on bonus first-year pay across US states for Physical Therapists (PT), Occupational Therapists (OT), Speech-Language Pathologists (SLP), PTAs, Radiologic Technologists, MRI Techs, CT Techs, Sonographers, LPNs, and Registered Nurses (RN).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "occupation": {
+      "type": "string",
+      "description": "Clinical specialty to compare: 'pt', 'ot', 'slp', 'pta', 'rad-tech', 'mri-tech', 'ct-tech', 'sonographer', 'lpn', or 'rn' (full names also accepted)."
+     },
+     "states": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 15,
+      "description": "Optional list of US state codes or names to compare (e.g. ['CA', 'TX', 'NY']). Omit to return the top 15 highest-paying US states."
+     },
+     "hours_per_week": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 60,
+      "description": "Weekly schedule hours for weekly and annual estimates (defaults to 40 for therapy/imaging or 36 for nursing)."
+     },
+     "sign_on_bonus_usd": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Optional sign-on bonus in US dollars to include in Year 1 total compensation."
+     }
+    },
+    "required": [
+     "occupation"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "compare_nlc_compact_rn_pay",
+   "title": "Compare Nurse Licensure Compact (NLC) vs non-compact RN and LPN pay",
+   "description": "Compares US Registered Nurse (RN) and LPN/LVN state median wages (BLS OEWS), federal GSA peak weekly travel stipend ceilings, Nurse Licensure Compact (NLC) multistate eligibility from a chosen home license state, and official Board of Nursing endorsement fees and payback weeks.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "home_state": {
+      "type": "string",
+      "description": "Nurse's Primary State of Residence (home license state), e.g. 'TX', 'FL', 'CA', or 'Texas'. Defaults to 'TX'."
+     },
+     "license_type": {
+      "type": "string",
+      "enum": [
+       "rn",
+       "lpn"
+      ],
+      "default": "rn",
+      "description": "'rn' for Registered Nurse or 'lpn' for LPN / LVN."
+     },
+     "hours_per_week": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 60,
+      "default": 36,
+      "description": "Weekly schedule hours for weekly and annual estimates (default 36)."
+     },
+     "filter": {
+      "type": "string",
+      "enum": [
+       "all",
+       "compact",
+       "non-compact"
+      ],
+      "default": "all",
+      "description": "Filter target states to 'all', 'compact' (active NLC members), or 'non-compact' (endorsement states)."
+     },
+     "target_states": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 15,
+      "description": "Optional list of US state codes or names to compare (e.g. ['CA', 'WA', 'OR', 'NY'])."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 51,
+      "default": 15,
+      "description": "How many top-paying states to return (1 to 51)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_2027_clinical_pay_hubs",
+   "title": "2027 US clinical specialty, travel RN, CRNA, NP, and remote clinical AI pay hubs",
+   "description": "Lists CareJobs.Now's structured 2027 US clinical pay, travel RN specialty (ICU, ER, OR, L&D, NICU, PICU, Cath Lab, PACU, Telemetry, Med-Surg, Oncology, Dialysis, CA/TX/FL/NY), CRNA locum, Psychiatric NP (PMHNP), FNP, PA-C, Surgical Tech, Respiratory Therapist, imaging, sign-on bonus, and remote clinical AI trainer ($60-$150/hr) hubs with verified BLS OEWS wages and direct-apply links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "family": {
+      "type": "string",
+      "enum": [
+       "all",
+       "metro-q1-2027",
+       "q1-2027-starts",
+       "travel-rn-specialty",
+       "advanced-practice-allied",
+       "clinical-ai",
+       "travel-therapy",
+       "imaging-pay",
+       "nursing-bonus",
+       "new-grad-clinical"
+      ],
+      "default": "all",
+      "description": "Optional hub family filter."
+     },
+     "query": {
+      "type": "string",
+      "description": "Optional metro, specialty, credential, or state keyword such as 'New York', 'Seattle', 'ICU', 'CRNA', 'PMHNP', 'California', 'Surgical Tech', or 'AI'."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 105,
+      "default": 15,
+      "description": "Maximum number of hubs to return (1 to 105)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_healthcare_employer",
+   "title": "Healthcare employer",
+   "description": "One employer (or AI-training program or job board): what it is, where it hires, its open jobs right now by kind of job, the pay its jobs post, its newest and best-paid open jobs, and links to its page and every open job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "employer": {
+      "type": "string",
+      "description": "An employer (or AI-training program or job board): its slug, e.g. 'kaiser-permanente', 'cvs-health', or its name. list_healthcare_employers finds the slugs."
+     }
+    },
+    "required": [
+     "employer"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_healthcare_job_market",
+   "title": "Healthcare job market",
+   "description": "How many healthcare jobs are open right now, how many were first listed in the last 7 days and how many are listed per week, with the open jobs by kind of job, by US state and by employer (with each employer's slug for the other tools).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_healthcare_jobs_by_state",
+   "title": "Healthcare jobs by state",
+   "description": "With no state, every US state's open healthcare jobs and employers. With a state, its open jobs by kind of job, the hourly pay its jobs post, the towns and employers with the most jobs and its newest jobs. With a state and a kind of job, the same for that job in that state (e.g. CNA jobs in Ohio).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "A US state: its two-letter code (e.g. 'TX', 'NY') or its name ('Texas')."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "nurses",
+       "nurse-practitioners",
+       "physicians",
+       "nursing-assistants",
+       "caregivers",
+       "therapy-rehab",
+       "mental-health",
+       "pharmacy",
+       "imaging",
+       "lab",
+       "surgical-techs",
+       "emts-paramedics",
+       "medical-assistants",
+       "dental",
+       "admin",
+       "allied-health",
+       "ai-training"
+      ],
+      "description": "With a state: one kind of job, one of: 'nurses' (Nurses), 'nurse-practitioners' (NPs & PAs), 'physicians' (Doctors), 'nursing-assistants' (CNAs & PCTs), 'caregivers' (Caregivers), 'therapy-rehab' (Therapy & rehab), 'mental-health' (Mental health), 'pharmacy' (Pharmacy), 'imaging' (Imaging), 'lab' (Lab), 'surgical-techs' (Surgical), 'emts-paramedics' (EMS), 'medical-assistants' (Medical assistants), 'dental' (Dental), 'admin' (Front desk & admin), 'allied-health' (Allied health), 'ai-training' (AI training)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10,
+      "description": "How many of the newest jobs to return for a state (1 to 25)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_healthcare_pay",
+   "title": "Healthcare pay by kind of job and employer",
+   "description": "What healthcare jobs post as pay today, measured from the hourly rates open jobs state (before shift differentials and bonuses): with no arguments, the median and typical range for every kind of job (a market rate only where at least three employers post one); with a kind of job, that job's pay and the employers that post the most for it; with an employer, its pay overall and by kind of job; with both, that employer's pay for that job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "nurses",
+       "nurse-practitioners",
+       "physicians",
+       "nursing-assistants",
+       "caregivers",
+       "therapy-rehab",
+       "mental-health",
+       "pharmacy",
+       "imaging",
+       "lab",
+       "surgical-techs",
+       "emts-paramedics",
+       "medical-assistants",
+       "dental",
+       "admin",
+       "allied-health",
+       "ai-training"
+      ],
+      "description": "Kind of job, one of: 'nurses' (Nurses), 'nurse-practitioners' (NPs & PAs), 'physicians' (Doctors), 'nursing-assistants' (CNAs & PCTs), 'caregivers' (Caregivers), 'therapy-rehab' (Therapy & rehab), 'mental-health' (Mental health), 'pharmacy' (Pharmacy), 'imaging' (Imaging), 'lab' (Lab), 'surgical-techs' (Surgical), 'emts-paramedics' (EMS), 'medical-assistants' (Medical assistants), 'dental' (Dental), 'admin' (Front desk & admin), 'allied-health' (Allied health), 'ai-training' (AI training)."
+     },
+     "employer": {
+      "type": "string",
+      "description": "An employer (or AI-training program or job board): its slug, e.g. 'kaiser-permanente', 'cvs-health', or its name. list_healthcare_employers finds the slugs."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_healthcare_employers",
+   "title": "Find healthcare employers",
+   "description": "The hospitals, health systems, clinic groups and care companies whose jobs CareJobs.Now reads, most open jobs first, with where each hires, its open jobs and its posted pay. Filter by name, kind of care, US state (employers with open jobs there) or kind of job (employers with open jobs of it). Also lists the AI-training programs and the job boards read, as such.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Part of the name, e.g. 'Kaiser', 'children', 'dialysis'."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "employer",
+       "ai-program",
+       "job-board"
+      ],
+      "description": "'employer' (hospitals, clinics and care companies; the default without a query), 'ai-program' (programs paying health professionals for remote AI work) or 'job-board' (sources of other employers' jobs)."
+     },
+     "care": {
+      "type": "string",
+      "enum": [
+       "health-system",
+       "childrens-hospital",
+       "outpatient",
+       "specialty-care",
+       "behavioral-health",
+       "autism-care",
+       "home-care",
+       "senior-care",
+       "rehab",
+       "dental",
+       "pharmacy-retail",
+       "kidney-care",
+       "labs-imaging",
+       "telehealth",
+       "staffing",
+       "ai-training",
+       "job-boards"
+      ],
+      "description": "Kind of care, one of: 'health-system' (Hospitals & health systems), 'childrens-hospital' (Children's hospitals), 'outpatient' (Clinics, primary & urgent care), 'specialty-care' (Specialty & physician practices), 'behavioral-health' (Mental health care), 'autism-care' (Autism & ABA therapy), 'home-care' (Home health & hospice), 'senior-care' (Senior living), 'rehab' (Physical therapy & rehab), 'dental' (Dental), 'pharmacy-retail' (Pharmacy & retail health), 'kidney-care' (Dialysis & kidney care), 'labs-imaging' (Labs & imaging), 'telehealth' (Virtual care), 'staffing' (Travel nursing & staffing agencies), 'ai-training' (AI training programs), 'job-boards' (Job boards we also read)."
+     },
+     "state": {
+      "type": "string",
+      "description": "A US state: its two-letter code (e.g. 'TX', 'NY') or its name ('Texas')."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "nurses",
+       "nurse-practitioners",
+       "physicians",
+       "nursing-assistants",
+       "caregivers",
+       "therapy-rehab",
+       "mental-health",
+       "pharmacy",
+       "imaging",
+       "lab",
+       "surgical-techs",
+       "emts-paramedics",
+       "medical-assistants",
+       "dental",
+       "admin",
+       "allied-health",
+       "ai-training"
+      ],
+      "description": "Kind of job, one of: 'nurses' (Nurses), 'nurse-practitioners' (NPs & PAs), 'physicians' (Doctors), 'nursing-assistants' (CNAs & PCTs), 'caregivers' (Caregivers), 'therapy-rehab' (Therapy & rehab), 'mental-health' (Mental health), 'pharmacy' (Pharmacy), 'imaging' (Imaging), 'lab' (Lab), 'surgical-techs' (Surgical), 'emts-paramedics' (EMS), 'medical-assistants' (Medical assistants), 'dental' (Dental), 'admin' (Front desk & admin), 'allied-health' (Allied health), 'ai-training' (AI training)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20,
+      "description": "How many to return (1 to 100)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_healthcare_jobs",
+   "title": "Search healthcare jobs",
+   "description": "Search the open healthcare jobs at thousands of US hospitals, health systems, clinic groups and care companies (nurses, CNAs, doctors, NPs and PAs, therapists, techs, pharmacy, caregivers, front office and more), plus the listings of the job boards the site reads, each naming its employer. Returns each job's title, employer, kind of job, posted pay, shift where the posting states it, place, and a link to its page on CareJobs.Now, where the user applies. All filters are optional.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Words every job must carry in its title, place, department or schedule, e.g. 'ICU', 'night', 'travel', 'pediatric', 'Houston'."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "nurses",
+       "nurse-practitioners",
+       "physicians",
+       "nursing-assistants",
+       "caregivers",
+       "therapy-rehab",
+       "mental-health",
+       "pharmacy",
+       "imaging",
+       "lab",
+       "surgical-techs",
+       "emts-paramedics",
+       "medical-assistants",
+       "dental",
+       "admin",
+       "allied-health",
+       "ai-training"
+      ],
+      "description": "Kind of job, one of: 'nurses' (Nurses), 'nurse-practitioners' (NPs & PAs), 'physicians' (Doctors), 'nursing-assistants' (CNAs & PCTs), 'caregivers' (Caregivers), 'therapy-rehab' (Therapy & rehab), 'mental-health' (Mental health), 'pharmacy' (Pharmacy), 'imaging' (Imaging), 'lab' (Lab), 'surgical-techs' (Surgical), 'emts-paramedics' (EMS), 'medical-assistants' (Medical assistants), 'dental' (Dental), 'admin' (Front desk & admin), 'allied-health' (Allied health), 'ai-training' (AI training)."
+     },
+     "employer": {
+      "type": "string",
+      "description": "An employer (or AI-training program or job board): its slug, e.g. 'kaiser-permanente', 'cvs-health', or its name. list_healthcare_employers finds the slugs."
+     },
+     "state": {
+      "type": "string",
+      "description": "A US state: its two-letter code (e.g. 'TX', 'NY') or its name ('Texas')."
+     },
+     "remote": {
+      "type": "boolean",
+      "description": "Only remote (work-from-home) jobs, such as telehealth, case management, coding and billing."
+     },
+     "min_hourly_usd": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Only jobs whose posted hourly ceiling reaches this many US dollars."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "mixed",
+       "newest",
+       "highest_pay"
+      ],
+      "default": "mixed",
+      "description": "'mixed' (the board's order, employers interleaved), 'newest' or 'highest_pay'."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10,
+      "description": "How many jobs to return (1 to 25)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

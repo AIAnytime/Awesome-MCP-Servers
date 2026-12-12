@@ -1,0 +1,357 @@
+{
+ "server": "SimpleVerifier",
+ "checked": "2026-12-12",
+ "tools": [
+  {
+   "name": "check_domain",
+   "title": "Check an email domain",
+   "description": "Check a domain (or an email address's domain) for email: MX records (can it receive mail), SPF and DMARC records (pass, warn, fail or lookup_failed with detail), whether it is a known disposable provider, and whether it is catch-all (accepts mail for any address, so individual mailboxes there cannot be confirmed). The catch-all probe sends one SMTP check for a random address we generate; set check_catch_all to false to skip it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 320,
+      "description": "A domain such as example.com, or an email address at that domain"
+     },
+     "check_catch_all": {
+      "default": true,
+      "description": "Run the catch-all probe (one mailbox check on a random address). Default true",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "domain"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_phone_format",
+   "title": "Check a phone number's format",
+   "description": "Check a phone number against its country's numbering plan. Returns format_valid, the E.164, international and national forms, the country, and the line type the number range is allocated for (mobile, landline, VoIP, toll-free...). This is a format check only: it contacts no network, so it never shows whether the number is in service, who owns it, or whether it is on WhatsApp or any other app. in_service is always null.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "phone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "The number as written, e.g. +44 7911 123456 or (415) 555-2671"
+     },
+     "country": {
+      "default": "US",
+      "description": "Two-letter country code used for numbers written without a leading +; default US",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2
+     }
+    },
+    "required": [
+     "phone"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "clear_list",
+   "title": "Clear a list: split addresses into send, hold and suppress",
+   "description": "Verify up to 100 email addresses and get back three arrays, send, hold and suppress, each address with status, reason, reason_code, agent_action_reason and retry_after (set on holds that mean \"check again later\"), plus counts (send + hold + suppress = total distinct addresses; duplicates, case-insensitive, are checked once). It runs the same list job as verify_emails and is billed exactly like it. Pass emails to start; if done is false, call clear_list again later with the returned job_id (and no emails) to get the split. What to do: send the send list; never send the suppress list and remove it from sequences and CRMs; for the hold list, verify again after retry_after where it is set, otherwise ask a human. Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "emails": {
+      "description": "The addresses to check, one per item, at most 100. Leave out when passing job_id",
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 320
+      }
+     },
+     "job_id": {
+      "description": "A job_id from an earlier clear_list or verify_emails call that returned done: false. Leave out when passing emails",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "Seconds to wait for the results before returning a job_id, 0 to 45; default 45",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 45
+     },
+     "policy": {
+      "default": "balanced",
+      "description": "Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+      "type": "string",
+      "enum": [
+       "strict",
+       "balanced",
+       "aggressive"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_leads",
+   "title": "Find verified local business leads",
+   "description": "Find local US business leads whose email address already passed a mail-server check, in one of 17 niches: tree (Tree care), hvac (HVAC), insulation (Insulation), roofing (Roofing), plumbing (Plumbing), dentist (Dentists), med_spa (Med spas), electrician (Electricians), law_firm (Law firms), cleaning (Cleaning), chiropractor (Chiropractors), hair_salon (Hair salons), auto_repair (Auto repair), gym (Gyms), pest_control (Pest control), veterinarian (Veterinarians), agency (Marketing agencies). Filter by US state (two-letter code or name), optionally a city in that state, and optionally only businesses with no website listed. count is how many leads to claim, 1 to 100 per call. Leave count out to only see how many match: nothing is claimed without a count. When the signed-in account has leads left (a monthly allowance that comes with some SimpleVerifier plans, or a leads top-up), this claims up to count leads from that balance and returns full rows: company, email, owner_name, phone, website, city, state and checked_on, the date the email last passed the check, plus the leads still left. Claimed leads stay on the account and can be downloaded again at no cost. One lead goes to at most 3 accounts, so it is not exclusive. Without leads left, when not signed in, without a count, or with preview_only true, nothing is claimed or used: it returns how many leads match, up to 5 sample rows with the email masked, and how to get the full rows. Ask the person before claiming a large count, because claimed leads come out of their balance.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "niche": {
+      "type": "string",
+      "enum": [
+       "tree",
+       "hvac",
+       "insulation",
+       "roofing",
+       "plumbing",
+       "dentist",
+       "med_spa",
+       "electrician",
+       "law_firm",
+       "cleaning",
+       "chiropractor",
+       "hair_salon",
+       "auto_repair",
+       "gym",
+       "pest_control",
+       "veterinarian",
+       "agency"
+      ],
+      "description": "The niche key, one of: tree, hvac, insulation, roofing, plumbing, dentist, med_spa, electrician, law_firm, cleaning, chiropractor, hair_salon, auto_repair, gym, pest_control, veterinarian, agency. Plumbers = plumbing, dentists = dentist, lawyers = law_firm"
+     },
+     "state": {
+      "description": "US state as a two-letter code (OH) or name (Ohio). Leave out to search the whole US",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+     },
+     "city": {
+      "description": "A city in that state, e.g. Columbus. Needs state",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+     },
+     "count": {
+      "description": "Leads to claim, 1 to 100. Only pass it when the person asked to get leads; leave it out for \"how many\" questions",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "only_no_website": {
+      "default": false,
+      "description": "Only businesses with no website listed",
+      "type": "boolean"
+     },
+     "preview_only": {
+      "default": false,
+      "description": "Show the count and masked samples only; claims nothing and uses no leads",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "niche"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_job_results",
+   "title": "Read a verify_emails job",
+   "description": "Progress and per-address results of a job started by verify_emails. Returns done, counts by status and, once done, rows with email, status (valid, risky or invalid), reason, send_advice, action, risk, likely_invented, reason_code, mailbox_confirmed, meaning and the catch-all fields (catch_all_confidence, catch_all_reasons as one string, catch_all_signals), score and score_basis (null score when not checked), smtp_reply, checked_at, previous_status, provider and gateway. Paged: pass offset and limit (at most 500) and follow next_offset until it is null. Set partial to true to read the rows checked so far while the job is still running. Every row carries agent_action (rows not checked yet are hold). Act on agent_action, one of send, hold or suppress: send = the mailbox was confirmed, OK to send; hold = do not send now: if retry_after is set, verify the address again after that time, otherwise ask a human before sending; suppress = never send to it, remove it from sequences and CRMs. agent_action_reason is one plain sentence you can show a person. Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "The job_id returned by verify_emails"
+     },
+     "filter": {
+      "default": "all",
+      "description": "Which rows to return; risky_invalid = risky and invalid; safe = confirmed mailboxes; safe_likely = safe plus higher-likelihood catch-alls; safe_not_lower = safe plus every catch-all not ranked lower (both still unconfirmed); care = domain takes mail but mailbox unconfirmed (catch-all, role, hidden); retry = the server would not answer",
+      "type": "string",
+      "enum": [
+       "all",
+       "valid",
+       "risky",
+       "invalid",
+       "risky_invalid",
+       "safe",
+       "safe_likely",
+       "safe_not_lower",
+       "care",
+       "retry"
+      ]
+     },
+     "offset": {
+      "default": 0,
+      "description": "Index of the first row to return",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "limit": {
+      "default": 100,
+      "description": "Rows to return, at most 500",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "partial": {
+      "default": false,
+      "description": "Return the rows checked so far if the job has not finished",
+      "type": "boolean"
+     },
+     "policy": {
+      "default": "balanced",
+      "description": "Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+      "type": "string",
+      "enum": [
+       "strict",
+       "balanced",
+       "aggressive"
+      ]
+     }
+    },
+    "required": [
+     "job_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_usage",
+   "title": "Show plan and usage",
+   "description": "Your SimpleVerifier plan and what is left: whether email checks are metered, this month's API calls against the plan's included calls, this month's live phone lookups (phone add-on or Email + Phone; check_phone_format never uses them), any prepaid email credits, whether mailbox checks are available right now or paused until the daily reset, and the per-key rate limit. Spends no checks.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "verify_email",
+   "title": "Verify an email address",
+   "description": "Check one email address for syntax, domain, disposable provider and a live mailbox (SMTP) check. Returns status valid (the mail server confirmed the mailbox), risky (not confirmed, may bounce) or invalid (do not send), a reason, mailbox_confirmed, a plain-English meaning, and the decision fields action (send, send_with_care, retry_later or do_not_send), risk (low, medium or high), likely_invented (boolean) and reason_code (stable machine code such as mailbox_not_found, catch_all, role, disposable, no_mx). Only valid gives action send. Catch-all rows (reason \"Accepts all addresses\") also carry catch_all_confidence (higher, medium or lower likelihood), catch_all_reasons and catch_all_signals; they stay risky. Only valid is confirmed. Every row also carries score (0-100 deliverability score, or null when the mailbox could not be checked) and score_basis (confirmed only for a mailbox the server confirmed, 90-100; predicted otherwise; catch-alls never above 70). Results also carry smtp_reply (the mail server's own reply, short and with addresses removed, e.g. \"550 5.1.1 The email account that you tried to reach does not exist\"; null when no server was asked), checked_at (when the answer was given; a reused answer keeps its original time) and previous_status (the earlier status when this check changed it, else null). It also returns provider (the mailbox provider from the domain's MX record: Google Workspace, Gmail, Microsoft 365, Outlook.com/Hotmail, Yahoo, Zoho, iCloud, Proton, GMX/Web.de, Yandex, Other/self-hosted, Unknown (behind gateway) or No mail server) and gateway (a security filter in front of the mailbox such as Mimecast, Proofpoint, Barracuda, Cisco IronPort, Sophos, Trend Micro, Forcepoint or Hornetsecurity, or none); both null when the domain could not be looked up. Use them to send Google, Microsoft and gateway-protected leads from separate campaigns. Can take up to 30 seconds when a mail server is slow. Act on agent_action, one of send, hold or suppress: send = the mailbox was confirmed, OK to send; hold = do not send now: if retry_after is set, verify the address again after that time, otherwise ask a human before sending; suppress = never send to it, remove it from sequences and CRMs. agent_action_reason is one plain sentence you can show a person. Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 320,
+      "description": "The email address to check, e.g. jane@company.com"
+     },
+     "policy": {
+      "default": "balanced",
+      "description": "Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+      "type": "string",
+      "enum": [
+       "strict",
+       "balanced",
+       "aggressive"
+      ]
+     }
+    },
+    "required": [
+     "email"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "verify_emails",
+   "title": "Verify a small batch of email addresses",
+   "description": "Check up to 100 email addresses in one call. Duplicates (case-insensitive) are checked once. The batch runs as a list job on your account, exactly like a CSV upload, and this tool waits up to 45 seconds (wait_seconds sets less): if it finishes, every address comes back with status, reason, send_advice, action, risk, likely_invented, reason_code, mailbox_confirmed, meaning and, for catch-all rows (reason \"Accepts all addresses\"), catch_all_confidence (higher, medium or lower likelihood; a ranking, never a confirmation), catch_all_reasons and catch_all_signals; if not, it returns done: false and a job_id to pass to get_job_results later. Finished rows also carries score (0-100 deliverability score, or null when the mailbox could not be checked) and score_basis (confirmed only for a mailbox the server confirmed, 90-100; predicted otherwise; catch-alls never above 70). Results also carry smtp_reply (the mail server's own reply, short and with addresses removed, e.g. \"550 5.1.1 The email account that you tried to reach does not exist\"; null when no server was asked), checked_at (when the answer was given; a reused answer keeps its original time) and previous_status (the earlier status when this check changed it, else null), plus provider and gateway (the mailbox provider and any security gateway from the domain's MX record, as in verify_email; null until the list download carries them). For bigger lists, upload a CSV at https://simpleverifier.com/verify. Act on agent_action, one of send, hold or suppress: send = the mailbox was confirmed, OK to send; hold = do not send now: if retry_after is set, verify the address again after that time, otherwise ask a human before sending; suppress = never send to it, remove it from sequences and CRMs. agent_action_reason is one plain sentence you can show a person. To get the addresses already split into send, hold and suppress, use clear_list instead. Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "emails": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 320
+      },
+      "description": "The addresses to check, one per item, at most 100"
+     },
+     "wait_seconds": {
+      "default": 45,
+      "description": "Seconds to wait for the results before returning a job_id, 0 to 45; default 45. Lower it on platforms with a short step limit, such as Zapier",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 45
+     },
+     "policy": {
+      "default": "balanced",
+      "description": "Optional policy (default balanced) changes only catch-all and role-inbox rows (domain takes mail, mailbox not confirmed): strict = suppress, balanced = hold, aggressive = send (still hold when likely_invented). Confirmed rows are always send, invalid rows always suppress, could-not-check rows always hold with retry_after, and Microsoft consumer rows (Outlook.com, Hotmail, Live, MSN; not probed) always hold.",
+      "type": "string",
+      "enum": [
+       "strict",
+       "balanced",
+       "aggressive"
+      ]
+     }
+    },
+    "required": [
+     "emails"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}
