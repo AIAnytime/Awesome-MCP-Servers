@@ -533,6 +533,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Sunglasses](https://github.com/sunglasses-dev/sunglasses)** `stdio` — Scans text and files locally for prompt injection, credential leaks and data exfiltration; runs as a CLI, a Python API or an MCP server. Install: `pip install sunglasses` · Run: `python -m sunglasses.mcp` · [Website](https://sunglasses.dev)
 - **[usb-rea](https://github.com/emirmrkaljevic/usb-rea)** `stdio` — CLI and MCP server that infers a USB device protocol from a labelled vendor-app capture and writes a pyusb driver. Install: `pip install usb-rea`.
 - **[Vulnerability Exposure](https://github.com/MRFrazer25/Vulnerability-Exposure-MCP)** `stdio` — Checks public IPs, domains, CVE IDs and software versions for confirmed vulnerabilities (NVD version ranges, CISA KEV, EPSS, distro backports, Shodan); every API key is optional. Install: `uvx vulnerability-exposure-mcp`
+- **[Webin Studio x402 Intelligence Gateway](https://github.com/webinstudio-plugins/webin-x402-mcp-gateway)** `http` — Cloudflare Workers Streamable HTTP MCP gateway (19 tools, 39 keyless APIs) for <1ms prompt-injection/Unicode firewall, PII/SQL/JWT/MCP config audits, OSV CVEs, DNS/SSRF checks, DeFi risk, and B2B intel; free catalog and live previews, paid calls $0.001-$0.04 Base USDC via x402 or MCPize Stripe (Free 50/mo). Endpoint: `https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/mcp` · [MCPize](https://mcpize.com/mcp/webin-intelligence-security-suite)
 
 ### Finance & markets
 
