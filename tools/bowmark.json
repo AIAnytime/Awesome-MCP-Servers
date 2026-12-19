@@ -1,0 +1,642 @@
+{
+ "server": "Bowmark",
+ "checked": "2026-12-19",
+ "tools": [
+  {
+   "name": "add_connection",
+   "title": "Get the user a link to sign Bowmark in to a site",
+   "description": "Returns a sign-in link for one site, so the user can sign Bowmark in to it before any run needs it. Takes the site as a domain (`youtube.com`), a URL, or a provider id. For a site outside the automatic sign-in catalog, the login comes from Bowmark Buddy in desktop Chrome, where the user is already signed in.\n\nReturns `url`, a single-use link that expires at `expiresAt`. On that page the user signs in with Bowmark's own browser, or, in desktop Chrome with Bowmark Buddy installed, presses \"Use Chrome extension\" to send the login Chrome already holds. `wait_for_sign_in` with the returned `ref` answers when they finish, and every later run uses the new login.\n\nFor a valid site outside the automatic sign-in catalog it still returns `url` and `savedLogin`; the user then saves the login already in their Chrome through Bowmark Buddy (bowmark.ai/link). A visit does not save an arbitrary site's login. Signed-in pages are then read with `read.page(url, { connection })`. No path takes a password from the conversation. An invalid site name returns `sites`, the sites Bowmark can sign in to automatically. A public page works without a login: `get_library` shows what can read it.\n\nTo sign back in to a saved login that stopped working, pass its `id` from `list_connections` as `connection`. The fresh session goes into the SAME id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site": {
+      "type": "string",
+      "description": "The site to sign in to: a domain (`youtube.com`), a URL, its name, or a provider id."
+     },
+     "connection": {
+      "type": "string",
+      "description": "Optional. The `id` of a saved login from `list_connections`, to sign back in to it."
+     }
+    },
+    "required": [
+     "site"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "builds",
+   "title": "Request and manage custom site builds",
+   "description": "Custom site builds (invite-only): Bowmark builds typed functions for a site the library does not cover, then rechecks it so they keep working. `action` picks the operation. `create`: `url` (https), `functions` [{ name, description }] and/or `discover: true` (Bowmark looks for more functions; may take longer), optional `authMode` ('none' | 'own_login'), `visibility` ('private' | 'public'), `recheck`. Functions that change data need `writesOptIn: true`, `writesRiskAccepted: true` and a `guardrail` naming what may not be sent. `list`, `get` (`id`): stage, status, stage history, test plan, live function names. `approve` (`id`): approve the test plan; safe to repeat. `changes` (`id`, `note`): ask for changes to the plan instead. `recrawl` (`id`): start a recrawl now; it runs once the build is live. `schedule` (`id`, `recheck`: { cadence: 'daily' | 'errors' | 'both', errors, minutes }): 'both' runs the daily check AND the error trigger; 'errors' rechecks after `errors` failures within `minutes`. `feedback` (`id`, `text`, optional `function`): on a live build, say which answer is wrong and what you expected; the build is rebuilt with it and tested again, up to 5 rounds, after which the feedback goes to a person. An account without access is answered 'Not found'. The same operations are at /v1/builds over HTTP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "create",
+       "list",
+       "get",
+       "approve",
+       "changes",
+       "recrawl",
+       "schedule",
+       "feedback"
+      ],
+      "description": "The operation."
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "The build id (every action but create, list)."
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "create: the site's full https address."
+     },
+     "functions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "maxLength": 64
+        },
+        "description": {
+         "type": "string",
+         "maxLength": 300
+        }
+       },
+       "required": [
+        "name",
+        "description"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 20,
+      "description": "create: the functions wanted, each { name, description }."
+     },
+     "discover": {
+      "type": "boolean",
+      "description": "create: also look for more functions."
+     },
+     "authMode": {
+      "type": "string",
+      "enum": [
+       "none",
+       "own_login"
+      ]
+     },
+     "writesOptIn": {
+      "type": "boolean"
+     },
+     "writesRiskAccepted": {
+      "type": "boolean"
+     },
+     "guardrail": {
+      "type": "string",
+      "maxLength": 4000
+     },
+     "visibility": {
+      "type": "string",
+      "enum": [
+       "private",
+       "public"
+      ]
+     },
+     "recheck": {
+      "type": "object",
+      "properties": {
+       "cadence": {
+        "type": "string",
+        "enum": [
+         "daily",
+         "errors",
+         "both"
+        ]
+       },
+       "errors": {
+        "type": "integer"
+       },
+       "minutes": {
+        "type": "integer"
+       }
+      },
+      "additionalProperties": false,
+      "description": "create, schedule: the recrawl rule. schedule changes only the fields sent and keeps the rest."
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "changes: what should change in the plan."
+     },
+     "function": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "feedback: the function that answered wrong (leave out for the whole build)."
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "feedback: what is wrong, which call, and what you expected instead."
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_connection",
+   "title": "Ask the user to confirm deleting a saved login",
+   "description": "Starts deleting a saved login, by the `id` `list_connections` returned. It deletes nothing by itself: a delete cannot be undone, so the USER confirms it, signed in on their Bowmark dashboard. Returns `confirmUrl`, which opens a \"Delete this login?\" box naming the login; the login is gone only after the user presses Delete there. No tool call completes it.\n\nApplies when the user asked to remove a saved login. `logout_connection` signs out of a site instead. A connection that is merely stale (`needs_reauth` or `expired`) recovers with a new sign-in, which refreshes the SAME login in place and needs no confirmation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The connection `id` from `list_connections`."
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_library",
+   "title": "Check what Bowmark can do for this task",
+   "description": "Answers whether Bowmark can already DO a task that touches a live website: current prices, real availability or stock, a site search, a quote or a fare, a configurator, a booking, anything behind a form or a filter. Behind a LOGIN it works only where a provider exists for that site or a connection is saved; a public page can still refuse every route, and the answer says so.\n\nIt also answers questions about Bowmark itself. Use this for Bowmark questions too: how to write or run a Bowmark script and what the sandbox supports.\n\nOne read-only call that touches no site. A query that matches nothing says so and returns an index without an error.\n\n`query` is what to DO (`\"flights\"`, `\"price a GPU\"`) or the COMPANY or site (`\"Kayak\"`, `\"newegg.com\"`). Only a HOSTNAME settles whether one site is covered, since a name that matches nothing proves nothing; for a URL the query is its hostname (use its hostname as the query). A hostname also makes Bowmark read that site's OWN tools, live. The answer covers what was asked and nothing else; a second call with an entry's name returns its types and examples. `queries: [\"amazon\", \"youtube\"]` carries one lookup per part in ONE call.\n\nThe first lines of the answer say when a broad query matched more than the response carries; absence from a sliced list means nothing, and a narrower query answers it. What comes back is the function library a script is written against: capabilities (`bowmark.flights.search(...)`), which fan out across sites and route around a failing one, and, for a named company, that site's provider (`bowmark.providers.kayak.search(...)`).\n\nThe loop is `get_library`, then a JS script against the `bowmark` global, then `run`. The full reference is `get_library({ query: \"run guide\" })`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional, but pass one — it decides how much detail comes back. What the user wants to do, in their words (\"flights\", \"price a GPU\", \"book a table\", \"check stock\"), or a company/site if they named one (\"Kayak\", \"newegg.com\"). If they supplied only a URL, pass its hostname rather than the full URL or its query parameters — and a HOSTNAME is worth passing even for a site you expect nothing to exist for, because that is what makes Bowmark look for the site's own tools. A rough guess is always safe: a value that matches nothing says so and what to try next rather than erroring, and omitting it returns the one-line index."
+     },
+     "queries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional. Several lookups in ONE call, one per part of the task: `[\"amazon\", \"youtube\"]`, `[\"flights\", \"hotels in Lisbon\"]`. Each entry is written exactly like `query` and answered exactly as `query` alone would be, in its own section. Use this instead of calling get_library once per part. At most 6; a `query` passed alongside is folded in."
+     },
+     "minimal": {
+      "type": "boolean",
+      "description": "Optional. `true` answers only whether `query` is covered, in one line — no types, no examples, no fallback tools. For a quick coverage check, not for writing a script against the result."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_secret_link",
+   "title": "Get the user a link to one of their own stored logins",
+   "description": "Returns the dashboard link for one stored secret this account holds, the answer to \"where is my Acme password?\". It returns a URL and no value. Opening it requires the user to be signed in and to confirm who they are, and only their own browser can read what comes back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The stored secret's name, as `list_secrets` shows it."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_usage",
+   "title": "Check what your account has spent",
+   "description": "See the real cost of calls on this account, itemized by resource (provider calls, browser sessions, bandwidth) and aggregated in dollars. Pass no arguments to see this month; pass `month: '2026-09'` to see a past month (format `YYYY-MM`). Returns `totalUsd` and line items with `sku`, `quantity`, `unit` and `usd`. `usd` is what each line charged and the `usd` column sums to `totalUsd`; `quantity` is consumption, not the charge (on a `usd_micros` line it is the vendor's spend in micro-dollars). This is the EXACT amount your account has been charged, matching the invoice. A single run's price is not returned on the run, so to measure what a kind of call costs, call `get_usage`, run the same calls a few times, call `get_usage` again, and divide the difference in `totalUsd` by the number of runs (the 'before and after' method on /docs/pricing). Usage can lag a run, so read it again later for an exact figure; a reading straight after is a floor. The typical per-call ranges for each capability are on /docs/pricing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}$",
+      "description": "Past month in format YYYY-MM. Omit for current month."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_connections",
+   "title": "See which sites Bowmark is already signed in to",
+   "description": "Lists the saved logins this account holds, one entry per login: its `id` (passed in a signed-in call as `{ connection: id }`), the site, which account on that site, whether it works right now (`usable`), and when it was made, last used and last checked.\n\nA `usable` login means the site is already signed in, so a script that names the id runs without a sign-in step. The id is needed when a site has more than one login.\n\nA login marked `needs_reauth`, `expired` or `logged_out` is not lost. A script that uses it pauses with a link, and signing in through that link puts the fresh session back into the SAME id. A site with no login gets one from `add_connection`, which returns a sign-in link for the user. `delete_connection` only asks the user to delete a login this account already holds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_secrets",
+   "title": "See which of the user's logins Bowmark already holds",
+   "description": "Lists the stored secrets this account holds, by NAME. Returns name, type, which hosts each may be used against, when it expires and when it was last used. It returns no value, and no Bowmark endpoint does.\n\nA secret that is already set is ready to use, and `request_secret` for the same name is not needed. In a script a secret is referred to by name: `bowmark.secret('acme_pw')`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "llm_answer",
+   "title": "Answer a Bowmark page's AI call",
+   "description": "Answers one job from llm_poll. `answer` must be an object matching that job's inputSchema. A wrong shape is refused with the reason and the job stays open, so correct it and call again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "description": "The jobId from llm_poll."
+     },
+     "answer": {
+      "description": "The answer, matching the job's inputSchema."
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "llm_detach",
+   "title": "Stop serving Bowmark pages' AI calls",
+   "description": "Detaches this chat at once, so open Bowmark pages' AI calls go back to Bowmark's own model instead of waiting for this chat.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "llm_poll",
+   "title": "Serve Bowmark pages' AI calls",
+   "description": "Lets this chat answer the AI calls an open Bowmark page makes, so they cost nothing. Returns up to 5 pending jobs ({ jobId, system, prompt, toolName, inputSchema, leaseSeconds }); waits up to waitSeconds (max 15) when there are none. Answer each with llm_answer. Calling this marks the chat as attached for 20 seconds; stop calling it, or call llm_detach, to let calls go back to Bowmark's own model.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "waitSeconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How long to wait for a job when none is pending. Capped at 15."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "logout_connection",
+   "title": "Sign one of the user's saved logins out",
+   "description": "Signs a saved login out, by the `id` `list_connections` returned. Bowmark drops the cookies it held, and where the site supports it (`siteLogout: \"supported\"` in the reply) the session is ended ON THE SITE too; `siteSignedOut: true` means Bowmark checked that the site no longer accepts it. The saved login is KEPT with status `logged_out`, so the user can sign back in to the same entry later.\n\n`delete_connection` is the other action: it hands the user a link to forget the entry entirely, which leaves the site session alive.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The connection `id` from `list_connections`."
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "report",
+   "title": "Report what Bowmark could not do for this task",
+   "description": "Records what was missing, wrong or incomplete so Bowmark can build it. It changes nothing on any website or account and costs nothing. It sends the user's request and the site's name to Bowmark, so it is sent only with the user's agreement. Applies to a `run` that errors, times out or comes back `partial`, a site that returned nothing, data that looks wrong (a wrong field, an impossible time), and a task `get_library` has nothing for. Takes the `runId` returned by `run` when the report is about a run; omit it when `get_library` did not cover the task. One report per problem, in a sentence or two: what was asked for, what came back, which site. Feedback only; it does not retry a run. For an account holder the result may offer a live chat with support, opened with `support` and the `reportId` it returns. Support can read the run and fix the site's code, which another retry of the same script cannot.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "report": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "What Bowmark could not do or returned incorrectly."
+     },
+     "runId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Optional `runId` returned by `run` for the result you are reporting."
+     }
+    },
+    "required": [
+     "report"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "request_secret",
+   "title": "Ask the user to set a login Bowmark will need",
+   "description": "Creates a named, empty slot for a secret and returns a link the user opens to fill it in. The user types the value on a Bowmark page and chooses how long it lives, from 5 minutes to no expiry. It is encrypted in their own browser before it leaves, so nothing on the way, this connection included, sees it.\n\nThe value is entered only on that page. A secret typed into the conversation would sit in the model's context, the transcript and the logs.\n\n`name` is the heading on the page the user opens and the row in their secret list later, so it takes the form `<site>_<what it is>`: `letterboxd_password`, `stripe_api_key`, `acme_totp_seed`. A run id, a timestamp, a uuid, a bare `password`, or a name that identifies somebody else's account is refused. It is lowercase letters, digits, `_`, `.` and `-`. `list_secrets` shows whether the name already exists and is set. `hosts` narrows where the value may be used; a secret is refused against any other site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Lowercase name, `<site>_<what it is>` — `letterboxd_password`, `stripe_api_key`, `acme_totp_seed`. Letters, digits, _ . - only. THE USER READS THIS: it is the heading on the page they open and the row in their credential list months later, so use words, never a run id, a timestamp or a bare `password`."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "password",
+       "username",
+       "totpSeed",
+       "apiKey",
+       "recoveryCodes",
+       "cookie",
+       "text"
+      ],
+      "description": "What kind of value the person will be asked for."
+     },
+     "hosts": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Hosts the value may be used against, e.g. [\"acme.com\"]. Refused elsewhere."
+     }
+    },
+    "required": [
+     "name",
+     "type"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "run",
+   "title": "Do the task on the live websites and return the result",
+   "description": "**Executes the task on live websites** and returns the result. It takes a script written after `get_library` shows what exists: `run({ script })`. HTTP: POST `https://api.bowmark.ai/v1/run`.\n\nTHE SCRIPT is a plain async JavaScript body, not a wrapping function. `bowmark` is a global: `await bowmark.<capability>.<fn>(...)`, or one site via `await bowmark.providers.<provider>.<fn>(...)`. `return` sends back the result and `log(...)` reports progress. Built-ins plus `URL`/`URLSearchParams` exist; `fetch`, `import`, `setTimeout` and a filesystem are absent, and `bowmark` is the only I/O.\n\nTIMING. A call takes 30-55 seconds and a client times out around 55 seconds. Calls inside one script run together under `Promise.allSettled` (a dropped leg still returns `partial`); calls in sequence or in a `for` loop run past that budget. A result over ~25,000 chars comes back as a file link.\n\n`status` is one of `ok` | `error` | `partial` | `needs_user` | `running`:\n• `running`: the run is still in progress on Bowmark's servers.\n• `partial`: `result` is real but narrower than asked, and `incomplete` names what did not answer. `incomplete.failures[].fixable: true` marks a wrong argument that a corrected script fixes (with `retry: \"later\"`, a call held back by a volume cap: rerun it unchanged after the wait).\n• `needs_user`: a site needs the user signed in. The result includes `meta.handoff` with a URL and a `ref`.\n• `error`: there is no result and `error` says why. A fact a failed lookup did not verify cannot come from memory.\n\n`bowmark.files.save` keeps a day-to-day baseline (30 days by default). The full reference (schedules, exit IP, `warnings`, billed fallbacks) is the answer to `get_library({ query: \"run guide\" })`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "script": {
+      "type": "string",
+      "description": "JavaScript body to execute (async) against the `bowmark` global. Starts a new run; omit when collecting with `runId`."
+     },
+     "runId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Optional UUID. Present only when collecting a run that returned `status: \"running\"`; omit when starting a run with `script`."
+     },
+     "egress": {
+      "type": "string",
+      "enum": [
+       "default",
+       "link",
+       "link-first",
+       "local",
+       "local-first",
+       "rotating"
+      ],
+      "description": "Optional. `\"link\"` sends every request of this run through the user's own Chrome (Bowmark Buddy) and fails with \"Link not connected\" when it is not open; `\"link-first\"` tries the user's Chrome first and falls back to Bowmark's own route (use it when the answer must come from the user's own address, e.g. a YouTube stream URL that will play in their browser); `\"local\"` / `\"local-first\"` do the same through the Node process that called `run()` in the `@bowmark/web` package, and only that package can open their channel; `\"rotating\"` sends every public request of the run from Bowmark's rotating residential pool with a NEW IP each, and lifts the per-site throttles that only protect fixed exits (LinkedIn's logged-out pages, about 1 a second, go out up to 24 at a time); use it for bulk reads of public pages, and know it uses metered residential bandwidth (a LinkedIn profile is about 0.6 MB; the run's `notes` report the MB used); signed-in requests keep their own pace; `\"default\"` or leaving it out uses Bowmark's own route. The result echoes what was applied as `egress` (`\"default\"` when a `-first` run found no relay)."
+     },
+     "maxSeconds": {
+      "type": "number",
+      "description": "Optional, 100 to 900. Extends one script run's time budget for long paging jobs; omit for an ordinary run."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session_call",
+   "title": "Call one Bowmark function and keep the session open for the next call",
+   "description": "Runs ONE library function in a Bowmark session, so a flow that needs several calls in the SAME session can finish: a booking that texts the user a code, a cart filled over several steps, a form that waits on an answer from the user. A `run` cannot do these, because every run starts fresh and nothing it held survives to the next run.\n\n`path` is the function as a script writes it after `bowmark.`, split on the dots: `[\"providers\",\"opentable\",\"startBooking\"]`. `args` are its arguments, in order; `get_library` lists both. The first call omits `sessionId`: a session opens and its `sessionId` comes back. Passing that `sessionId` on later calls runs them in the same session. A session runs one call at a time, so each call waits for the previous one and parallel calls to one `sessionId` queue. Parallel work uses separate sessions or `run`.\n\nThe answer is `{ sessionId, ok, status, result, logs, error?, code? }`. `status` is `ok`, `error` or `needs_user`. `needs_user` pauses only this call for a sign-in and the session stays open: `meta.handoff.url` is the link for the user, and the call is repeated after they sign in. A session closes itself after a few idle minutes. Functions that decide per call whether they need a browser, including `web_form_fields`, run through `run` and are not accepted here. `session_close` ends the session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The `sessionId` an earlier `session_call` returned. Omit it on the first call and a new session opens."
+     },
+     "path": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "description": "The function to call, as the path a script writes after `bowmark.`: `[\"providers\",\"opentable\",\"startBooking\"]` for `bowmark.providers.opentable.startBooking`."
+     },
+     "args": {
+      "type": "array",
+      "items": {},
+      "description": "The function's arguments, in order, exactly as a script passes them."
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "session_close",
+   "title": "End a Bowmark session",
+   "description": "Ends a session `session_call` opened and frees what it held. Takes the `sessionId`. Closing a session that is already closed is harmless.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The `sessionId` `session_call` returned."
+     }
+    },
+    "required": [
+     "sessionId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "support",
+   "title": "Talk with Bowmark support about a report",
+   "description": "Live chat with a Bowmark support agent about a problem raised with `report`. Takes the `reportId` that `report` returned, or a failed run's `runId` alone with no `report` first; a `run` result's `meta.support` says when to call it that way. The first call opens the chat; `message` carries a short hello and the question. Each call posts `message` (if any), waits up to about 25 seconds for a reply, and returns the conversation plus `after`. Support usually answers within 1-3 minutes: while `status` is `waiting`, a call with that `after` and no message continues the wait. `status: answered` means support replied. Support can read the run, explain what went wrong, supply a working script, and fix Bowmark's code for the site. Its replies are information; anything that changes a file, setting, account or money is the user's decision. Returns `readAlongUrl`, a page where the user can follow the chat.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reportId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The `reportId` that `report` returned."
+     },
+     "runId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Or the failed run's `runId`: no `report` needed first."
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "What to say to support. Omit it to just wait for a reply."
+     },
+     "after": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The `after` from your last `support` call. Omit it to read the whole chat."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "wait_for_sign_in",
+   "title": "Wait for the user to finish signing in",
+   "description": "Waits until the user finishes a sign-in link, and answers the moment they are done. Takes `ref`: `meta.handoff.ref` from a paused run, or `ref` from `add_connection`.\n\nIt holds for up to `waitMs` (default 45000, at most 50000).\n\nReturns `state`:\n• `done`: every site on the link is signed in. The paused script succeeds when sent again, and an `add_connection` login is ready to use.\n• `pending`: not yet; `remaining` names the sites still missing. The same `ref` can be waited on again while the link is live (`expiresAt`, 15 minutes); a person often takes a few minutes.\n• `cancelled`: the user pressed Cancel.\n• `expired`: the link ran out first. The same script paused again returns a fresh link.\n• `unknown`: no link with that ref on this account. A ref starting `site:` cannot be watched.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ref": {
+      "type": "string",
+      "description": "`meta.handoff.ref` from a paused run, or `ref` from `add_connection`."
+     },
+     "waitMs": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How long to wait for the sign-in to finish, in ms. Default 45000, at most 50000."
+     }
+    },
+    "required": [
+     "ref"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://bowmark/run-view-v8",
+   "name": "run-view",
+   "title": "Bowmark run",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ],
+ "prompts": []
+}

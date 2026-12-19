@@ -1,0 +1,191 @@
+{
+ "server": "Kugu",
+ "checked": "2026-12-19",
+ "tools": [
+  {
+   "name": "kugu_download",
+   "title": "Download Generated Screenshots",
+   "description": "Return completed 1320 × 2868 PNG screenshots inline. Works for jobs created by this key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$",
+      "description": "32-character hexadecimal job ID returned by kugu_generate or kugu_jobs."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "kugu_estimate",
+   "title": "Estimate Screenshot Cost",
+   "description": "Quote live prices ($0.97/image) in US cents without uploading or spending.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "num_images": {
+      "default": 3,
+      "description": "Number of output screenshots to design, from 1 to 6. Defaults to 3.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kugu_generate",
+   "title": "Generate App Store Screenshots",
+   "description": "Start an App Store screenshot design job using either an Apple App Store URL (app_store_url) or three inline base64/data-URL portrait captures (PNG, JPEG or WebP, max 8 MB each). Live jobs cost $0.97/image; pass approved_live_cents after confirming with the user. Reuse the same idempotency_key when retrying.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "app_name": {
+      "description": "App name to use in the design. Required when supplying your own captures. Defaults to the App Store name for a listing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 65
+     },
+     "app_store_url": {
+      "description": "Apple App Store URL or numeric app ID to fetch screenshots automatically. Omit when supplying captures.",
+      "type": "string",
+      "maxLength": 512
+     },
+     "num_images": {
+      "default": 3,
+      "description": "Number of output screenshots to design, from 1 to 6. Defaults to 3.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+     },
+     "brief": {
+      "description": "Design guidance, such as audience, features to highlight, visual style and preferred wording.",
+      "type": "string",
+      "maxLength": 800
+     },
+     "idempotency_key": {
+      "type": "string",
+      "pattern": "^[\\w.:-]{1,128}$",
+      "description": "Unique identifier for this generation request. Reuse it only when retrying the same job to prevent duplicate charges."
+     },
+     "approved_live_cents": {
+      "default": 0,
+      "description": "Exact total in US cents from kugu_estimate for this image count. Confirm the amount with the user before spending.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "callback_url": {
+      "description": "Public HTTPS endpoint to receive a signed webhook when the job finishes.",
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https:\\/\\/"
+     },
+     "images": {
+      "description": "Three ordered portrait captures as base64 strings or data URLs (PNG, JPEG or WebP, up to 8 MB each). Required when app_store_url is omitted.",
+      "minItems": 3,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "required": [
+     "idempotency_key"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "kugu_jobs",
+   "title": "List Recent Generations",
+   "description": "List this key's recent screenshot generation jobs, newest first.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "default": 20,
+      "description": "Maximum number of recent jobs to return, from 1 to 50. Defaults to 20.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kugu_status",
+   "title": "Check Generation Status",
+   "description": "Check a generation job status and output image URLs. Wait a few seconds between polls.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$",
+      "description": "32-character hexadecimal job ID returned by kugu_generate or kugu_jobs."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "kugu_usage",
+   "title": "Check Account & Credit Balance",
+   "description": "Get key mode, USD credit balance, remaining images and auto top-up status.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

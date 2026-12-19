@@ -1,0 +1,1260 @@
+{
+ "server": "PackOpt",
+ "checked": "2026-12-19",
+ "tools": [
+  {
+   "name": "audit_order_batch",
+   "description": "Audit a merchant order CSV to quantify modeled net shipping savings, invoice variance, DIM traps eliminated, Scope 3 CO2e & cardboard ESG impact, EU PPWR empty-space compliance, and optimal K-box stock fleet across US, EU, CA, AU, or Global Custom DIM & Locker-Slot Mode (up to 100 orders free/free_dev, 2500 Pro, 50000 Fleet).",
+   "inputSchema": {
+    "properties": {
+     "cartons": {
+      "description": "Optional custom CartonSpec[] override",
+      "type": "array"
+     },
+     "csv": {
+      "description": "Order CSV with order_id, sku, qty, length_in/mm, width, height, weight_oz/g",
+      "type": "string"
+     },
+     "custom_carrier": {
+      "description": "Optional Global / Custom DIM, Locker-Slot & Edge-Sum carrier formula (when region=\"global\"). Supports Nova Poshta DIM-4000 (UAH), InPost Paczkomat Locker Slots A/B/C (PLN), Yamato Takkyubin Edge-Sum 60-160 (JPY), DHL Express DIM-5000, local couriers worldwide, or $0 freight Pure Geometry / Box+Fill Only mode.",
+      "properties": {
+       "base_fee_cents": {
+        "default": 500,
+        "description": "Flat base fee per parcel in minor units (0 = Pure Geometry / Box+Fill Only mode)",
+        "type": "integer"
+       },
+       "carrier_name": {
+        "default": "Custom DIM Carrier",
+        "type": "string"
+       },
+       "currency": {
+        "default": "USD",
+        "description": "3-letter ISO currency code (e.g. USD, EUR, UAH, PLN, GBP, BRL, INR, JPY, KRW)",
+        "type": "string"
+       },
+       "edge_sum_tiers": {
+        "description": "Optional L+W+H edge-sum tiers (e.g. Yamato Takkyubin 60/80/100/120/140/160 cm).",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_sum_mm": {
+           "maximum": 6000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "locker_tiers": {
+        "description": "Optional parcel-locker slot tiers (e.g. InPost Paczkomat Gabaryt A/B/C, DHL Packstation, PostNL). Sorted 3D outer dimensions are matched against the cheapest fitting slot.",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_h_mm": {
+           "maximum": 2500,
+           "minimum": 10,
+           "type": "integer"
+          },
+          "max_l_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_w_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "max_side_mm": {
+        "default": 1200,
+        "maximum": 2500,
+        "minimum": 200,
+        "type": "integer"
+       },
+       "max_weight_g": {
+        "default": 30000,
+        "maximum": 1500000,
+        "minimum": 500,
+        "type": "integer"
+       },
+       "oversize_fee_cents": {
+        "default": 0,
+        "maximum": 500000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "oversize_sum_mm": {
+        "maximum": 6000,
+        "minimum": 300,
+        "type": "integer"
+       },
+       "per_kg_cents": {
+        "default": 150,
+        "description": "Rate per billable kg in minor units (0 = flat or Box+Fill Only)",
+        "type": "integer"
+       },
+       "volumetric_divisor_cm3_per_kg": {
+        "default": 5000,
+        "description": "Volumetric divisor in cm^3/kg (e.g. 4000 Nova Poshta, 5000 DHL, 6000 InPost; 0 = actual weight only)",
+        "type": "integer"
+       },
+       "weight_step_g": {
+        "default": 500,
+        "maximum": 5000,
+        "minimum": 100,
+        "type": "integer"
+       },
+       "zone_step_bps": {
+        "default": 1000,
+        "maximum": 5000,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "monthly_order_volume": {
+      "default": 2000,
+      "maximum": 50000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "rate_card": {
+      "description": "Optional negotiated RateCardOverride",
+      "type": "object"
+     },
+     "region": {
+      "default": "us",
+      "description": "Tariff market: us, eu, uk (Royal Mail GBP), pl (InPost Paczkomat PLN), ua (Nova Poshta UAH), ca, au, global, or custom",
+      "enum": [
+       "us",
+       "eu",
+       "ca",
+       "au",
+       "global",
+       "custom",
+       "uk",
+       "pl",
+       "ua"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "csv"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "audit_ppwr_compliance",
+   "description": "Audit EU PPWR (Packaging & Packaging Waste Regulation Art. 24(3)) <=50% empty-space ratio compliance on a single order or merchant CSV, quantifying per-parcel raw-product void %, non-compliant order counts, and compliant K-box stock plans.",
+   "inputSchema": {
+    "properties": {
+     "cartons": {
+      "description": "Optional custom CartonSpec[] override",
+      "type": "array"
+     },
+     "csv": {
+      "description": "Optional merchant order CSV to audit for EU PPWR Art. 24(3) <=50% empty-space compliance",
+      "type": "string"
+     },
+     "custom_carrier": {
+      "description": "Optional Global / Custom DIM, Locker-Slot & Edge-Sum carrier formula (when region=\"global\"). Supports Nova Poshta DIM-4000 (UAH), InPost Paczkomat Locker Slots A/B/C (PLN), Yamato Takkyubin Edge-Sum 60-160 (JPY), DHL Express DIM-5000, local couriers worldwide, or $0 freight Pure Geometry / Box+Fill Only mode.",
+      "properties": {
+       "base_fee_cents": {
+        "default": 500,
+        "description": "Flat base fee per parcel in minor units (0 = Pure Geometry / Box+Fill Only mode)",
+        "type": "integer"
+       },
+       "carrier_name": {
+        "default": "Custom DIM Carrier",
+        "type": "string"
+       },
+       "currency": {
+        "default": "USD",
+        "description": "3-letter ISO currency code (e.g. USD, EUR, UAH, PLN, GBP, BRL, INR, JPY, KRW)",
+        "type": "string"
+       },
+       "edge_sum_tiers": {
+        "description": "Optional L+W+H edge-sum tiers (e.g. Yamato Takkyubin 60/80/100/120/140/160 cm).",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_sum_mm": {
+           "maximum": 6000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "locker_tiers": {
+        "description": "Optional parcel-locker slot tiers (e.g. InPost Paczkomat Gabaryt A/B/C, DHL Packstation, PostNL). Sorted 3D outer dimensions are matched against the cheapest fitting slot.",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_h_mm": {
+           "maximum": 2500,
+           "minimum": 10,
+           "type": "integer"
+          },
+          "max_l_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_w_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "max_side_mm": {
+        "default": 1200,
+        "maximum": 2500,
+        "minimum": 200,
+        "type": "integer"
+       },
+       "max_weight_g": {
+        "default": 30000,
+        "maximum": 1500000,
+        "minimum": 500,
+        "type": "integer"
+       },
+       "oversize_fee_cents": {
+        "default": 0,
+        "maximum": 500000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "oversize_sum_mm": {
+        "maximum": 6000,
+        "minimum": 300,
+        "type": "integer"
+       },
+       "per_kg_cents": {
+        "default": 150,
+        "description": "Rate per billable kg in minor units (0 = flat or Box+Fill Only)",
+        "type": "integer"
+       },
+       "volumetric_divisor_cm3_per_kg": {
+        "default": 5000,
+        "description": "Volumetric divisor in cm^3/kg (e.g. 4000 Nova Poshta, 5000 DHL, 6000 InPost; 0 = actual weight only)",
+        "type": "integer"
+       },
+       "weight_step_g": {
+        "default": 500,
+        "maximum": 5000,
+        "minimum": 100,
+        "type": "integer"
+       },
+       "zone_step_bps": {
+        "default": 1000,
+        "maximum": 5000,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "monthly_order_volume": {
+      "default": 2000,
+      "maximum": 50000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "order": {
+      "description": "Optional single OrderInput to audit for per-parcel PPWR compliance",
+      "type": "object"
+     },
+     "rate_card": {
+      "description": "Optional negotiated RateCardOverride",
+      "type": "object"
+     },
+     "region": {
+      "default": "eu",
+      "description": "Tariff market: eu (default), us, uk, pl, ua, ca, au, global, or custom",
+      "enum": [
+       "us",
+       "eu",
+       "ca",
+       "au",
+       "global",
+       "custom",
+       "uk",
+       "pl",
+       "ua"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_pallet_tihi",
+   "description": "Calculate exact zero-overhang 2D pallet Ti-Hi layer layout (Pure Grid, 2-Block Guillotine, 5-Block Pinwheel), height/weight ceilings, vertical center of gravity, and pallets required for US GMA, Euro EPAL, UK ISO, or custom pallets.",
+   "inputSchema": {
+    "properties": {
+     "carrier_discount_pct": {
+      "default": 0,
+      "maximum": 85,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "carton_gross_weight_g": {
+      "description": "Gross weight per carton in grams",
+      "maximum": 500000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "carton_h_mm": {
+      "description": "Outer carton height in mm",
+      "maximum": 2400,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "carton_l_mm": {
+      "description": "Outer carton length in mm",
+      "maximum": 2400,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "carton_w_mm": {
+      "description": "Outer carton width in mm",
+      "maximum": 2400,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "custom_pallet_l_mm": {
+      "maximum": 3000,
+      "minimum": 200,
+      "type": "integer"
+     },
+     "custom_pallet_w_mm": {
+      "maximum": 3000,
+      "minimum": 200,
+      "type": "integer"
+     },
+     "max_height_mm": {
+      "default": 1828,
+      "maximum": 4000,
+      "minimum": 200,
+      "type": "integer"
+     },
+     "max_weight_g": {
+      "default": 1134000,
+      "maximum": 5000000,
+      "minimum": 1000,
+      "type": "integer"
+     },
+     "rate_card": {
+      "description": "Optional negotiated 3PL LTL RateCardOverride",
+      "type": "object"
+     },
+     "region": {
+      "default": "us",
+      "description": "Tariff market: us, eu, uk (Royal Mail GBP), pl (InPost Paczkomat PLN), ua (Nova Poshta UAH), ca, au, global, or custom",
+      "enum": [
+       "us",
+       "eu",
+       "ca",
+       "au",
+       "global",
+       "custom",
+       "uk",
+       "pl",
+       "ua"
+      ],
+      "type": "string"
+     },
+     "residential": {
+      "default": false,
+      "type": "boolean"
+     },
+     "standard": {
+      "default": "us_gma",
+      "enum": [
+       "us_gma",
+       "euro_epal",
+       "uk_iso",
+       "custom"
+      ],
+      "type": "string"
+     },
+     "total_cartons_needed": {
+      "maximum": 1000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "upright_only": {
+      "default": true,
+      "type": "boolean"
+     },
+     "zone": {
+      "maximum": 8,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "carton_l_mm",
+     "carton_w_mm",
+     "carton_h_mm",
+     "carton_gross_weight_g"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_carrier_dim",
+   "description": "Compare exact US (USPS Cubic/Ground/Soft-Pack, UPS Ground DIM-139 + AHS, FedEx Home, US LTL Freight NMFC 50-500), EU/UK (DHL/DPD/GLS + optional Royal Mail UK via include_uk), Canada (Canada Post, Purolator Ground, Canada LTL Freight >150 lb), Australia Post eParcel, or Global Custom DIM / Locker-Slot / Edge-Sum quotes and surcharge cliffs for a single carton, heavy freight box, or poly mailer.",
+   "inputSchema": {
+    "properties": {
+     "carrier_discount_pct": {
+      "default": 0,
+      "description": "Optional commercial 3PL carrier discount % off base rate (0..=85)",
+      "maximum": 85,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "carriers": {
+      "description": "Optional explicit carrier filter list (e.g. [\"purolator_ground\",\"ca_ltl_freight\"] or [\"us_ltl_freight\"])",
+      "items": {
+       "enum": [
+        "usps_cubic",
+        "usps_ground_cubic",
+        "usps_ground",
+        "ups_ground",
+        "fedex_home",
+        "us_ltl_freight",
+        "dhl_eu",
+        "dpd_eu",
+        "gls_eu",
+        "royal_mail_uk",
+        "canada_post_expedited",
+        "purolator_ground",
+        "ca_ltl_freight",
+        "aus_post_parcel",
+        "custom_dim"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "custom_carrier": {
+      "description": "Optional Global / Custom DIM, Locker-Slot & Edge-Sum carrier formula (when region=\"global\"). Supports Nova Poshta DIM-4000 (UAH), InPost Paczkomat Locker Slots A/B/C (PLN), Yamato Takkyubin Edge-Sum 60-160 (JPY), DHL Express DIM-5000, local couriers worldwide, or $0 freight Pure Geometry / Box+Fill Only mode.",
+      "properties": {
+       "base_fee_cents": {
+        "default": 500,
+        "description": "Flat base fee per parcel in minor units (0 = Pure Geometry / Box+Fill Only mode)",
+        "type": "integer"
+       },
+       "carrier_name": {
+        "default": "Custom DIM Carrier",
+        "type": "string"
+       },
+       "currency": {
+        "default": "USD",
+        "description": "3-letter ISO currency code (e.g. USD, EUR, UAH, PLN, GBP, BRL, INR, JPY, KRW)",
+        "type": "string"
+       },
+       "edge_sum_tiers": {
+        "description": "Optional L+W+H edge-sum tiers (e.g. Yamato Takkyubin 60/80/100/120/140/160 cm).",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_sum_mm": {
+           "maximum": 6000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "locker_tiers": {
+        "description": "Optional parcel-locker slot tiers (e.g. InPost Paczkomat Gabaryt A/B/C, DHL Packstation, PostNL). Sorted 3D outer dimensions are matched against the cheapest fitting slot.",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_h_mm": {
+           "maximum": 2500,
+           "minimum": 10,
+           "type": "integer"
+          },
+          "max_l_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_w_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "max_side_mm": {
+        "default": 1200,
+        "maximum": 2500,
+        "minimum": 200,
+        "type": "integer"
+       },
+       "max_weight_g": {
+        "default": 30000,
+        "maximum": 1500000,
+        "minimum": 500,
+        "type": "integer"
+       },
+       "oversize_fee_cents": {
+        "default": 0,
+        "maximum": 500000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "oversize_sum_mm": {
+        "maximum": 6000,
+        "minimum": 300,
+        "type": "integer"
+       },
+       "per_kg_cents": {
+        "default": 150,
+        "description": "Rate per billable kg in minor units (0 = flat or Box+Fill Only)",
+        "type": "integer"
+       },
+       "volumetric_divisor_cm3_per_kg": {
+        "default": 5000,
+        "description": "Volumetric divisor in cm^3/kg (e.g. 4000 Nova Poshta, 5000 DHL, 6000 InPost; 0 = actual weight only)",
+        "type": "integer"
+       },
+       "weight_step_g": {
+        "default": 500,
+        "maximum": 5000,
+        "minimum": 100,
+        "type": "integer"
+       },
+       "zone_step_bps": {
+        "default": 1000,
+        "maximum": 5000,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "dim_divisor_override": {
+      "description": "Optional negotiated UPS/FedEx/Purolator DIM divisor override (e.g. 166 or 194)",
+      "maximum": 250,
+      "minimum": 100,
+      "type": "integer"
+     },
+     "gross_weight_g": {
+      "maximum": 1500000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "include_uk": {
+      "default": false,
+      "description": "When true on region=\"eu\" and carriers is empty, includes Royal Mail Tracked UK alongside DHL/DPD/GLS",
+      "type": "boolean"
+     },
+     "is_rigid": {
+      "default": true,
+      "description": "True for rigid corrugated box; false for poly/padded mailer (enables USPS Soft-Pack Cubic)",
+      "type": "boolean"
+     },
+     "outer_h_mm": {
+      "maximum": 3000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "outer_l_mm": {
+      "maximum": 3000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "outer_w_mm": {
+      "maximum": 3000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "rate_card": {
+      "description": "Optional negotiated 3PL RateCardOverride (discounts + private carrier_tables)",
+      "type": "object"
+     },
+     "region": {
+      "default": "us",
+      "description": "Tariff market: us, eu, uk (Royal Mail GBP), pl (InPost Paczkomat PLN), ua (Nova Poshta UAH), ca, au, global, or custom",
+      "enum": [
+       "us",
+       "eu",
+       "ca",
+       "au",
+       "global",
+       "custom",
+       "uk",
+       "pl",
+       "ua"
+      ],
+      "type": "string"
+     },
+     "residential": {
+      "default": true,
+      "description": "True for residential delivery; false for commercial address",
+      "type": "boolean"
+     },
+     "zone": {
+      "description": "Shipping zone (region default: US 5, EU 2, CA/AU 3, Global 1; max: US 8, EU 4, CA/AU/Global 6)",
+      "maximum": 8,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "outer_l_mm",
+     "outer_w_mm",
+     "outer_h_mm",
+     "gross_weight_g"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "lookup_sku_dimensions",
+   "description": "Look up exact workspace SKU Vault entry first, falling back to curated median retail packaging dimensions (mm, g, upright lock, fragile padding) for a product keyword.",
+   "inputSchema": {
+    "properties": {
+     "query": {
+      "description": "SKU code, product name, or category, e.g. 'vitamin c serum' or 'soy candle'",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "optimize_box_fleet",
+   "description": "Compute optimal K=2..7 stock box-fleet Pareto curve + standard US/EU/CA/AU/Global metric corrugated carton catalog over a supplied order CSV (or benchmark merchant sample if omitted).",
+   "inputSchema": {
+    "properties": {
+     "cartons": {
+      "description": "Optional custom CartonSpec[] override",
+      "type": "array"
+     },
+     "csv": {
+      "description": "Optional merchant order CSV to optimize box fleet over",
+      "type": "string"
+     },
+     "custom_carrier": {
+      "description": "Optional Global / Custom DIM, Locker-Slot & Edge-Sum carrier formula (when region=\"global\"). Supports Nova Poshta DIM-4000 (UAH), InPost Paczkomat Locker Slots A/B/C (PLN), Yamato Takkyubin Edge-Sum 60-160 (JPY), DHL Express DIM-5000, local couriers worldwide, or $0 freight Pure Geometry / Box+Fill Only mode.",
+      "properties": {
+       "base_fee_cents": {
+        "default": 500,
+        "description": "Flat base fee per parcel in minor units (0 = Pure Geometry / Box+Fill Only mode)",
+        "type": "integer"
+       },
+       "carrier_name": {
+        "default": "Custom DIM Carrier",
+        "type": "string"
+       },
+       "currency": {
+        "default": "USD",
+        "description": "3-letter ISO currency code (e.g. USD, EUR, UAH, PLN, GBP, BRL, INR, JPY, KRW)",
+        "type": "string"
+       },
+       "edge_sum_tiers": {
+        "description": "Optional L+W+H edge-sum tiers (e.g. Yamato Takkyubin 60/80/100/120/140/160 cm).",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_sum_mm": {
+           "maximum": 6000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "locker_tiers": {
+        "description": "Optional parcel-locker slot tiers (e.g. InPost Paczkomat Gabaryt A/B/C, DHL Packstation, PostNL). Sorted 3D outer dimensions are matched against the cheapest fitting slot.",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_h_mm": {
+           "maximum": 2500,
+           "minimum": 10,
+           "type": "integer"
+          },
+          "max_l_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_w_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "max_side_mm": {
+        "default": 1200,
+        "maximum": 2500,
+        "minimum": 200,
+        "type": "integer"
+       },
+       "max_weight_g": {
+        "default": 30000,
+        "maximum": 1500000,
+        "minimum": 500,
+        "type": "integer"
+       },
+       "oversize_fee_cents": {
+        "default": 0,
+        "maximum": 500000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "oversize_sum_mm": {
+        "maximum": 6000,
+        "minimum": 300,
+        "type": "integer"
+       },
+       "per_kg_cents": {
+        "default": 150,
+        "description": "Rate per billable kg in minor units (0 = flat or Box+Fill Only)",
+        "type": "integer"
+       },
+       "volumetric_divisor_cm3_per_kg": {
+        "default": 5000,
+        "description": "Volumetric divisor in cm^3/kg (e.g. 4000 Nova Poshta, 5000 DHL, 6000 InPost; 0 = actual weight only)",
+        "type": "integer"
+       },
+       "weight_step_g": {
+        "default": 500,
+        "maximum": 5000,
+        "minimum": 100,
+        "type": "integer"
+       },
+       "zone_step_bps": {
+        "default": 1000,
+        "maximum": 5000,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "monthly_order_volume": {
+      "default": 2000,
+      "maximum": 50000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "rate_card": {
+      "description": "Optional negotiated RateCardOverride",
+      "type": "object"
+     },
+     "region": {
+      "default": "us",
+      "description": "Tariff market: us, eu, uk (Royal Mail GBP), pl (InPost Paczkomat PLN), ua (Nova Poshta UAH), ca, au, global, or custom",
+      "enum": [
+       "us",
+       "eu",
+       "ca",
+       "au",
+       "global",
+       "custom",
+       "uk",
+       "pl",
+       "ua"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "pack_mixed_pallet",
+   "description": "Compute exact 3D mixed-SKU palletization and ocean container / highway trailer load plans (US GMA, Euro EPAL, UK ISO, 20ft/40ft/40ft HC containers, 53ft trailer, or custom) with gravity support, cumulative crush limits, CoG centering, front/rear & left/right axle weight distribution %, and 6-invariant physics verification.",
+   "inputSchema": {
+    "properties": {
+     "cartons": {
+      "description": "Heterogeneous cartons/crates to pack (total <= 120 units, line quantity 1..=60)",
+      "items": {
+       "properties": {
+        "color": {
+         "type": "string"
+        },
+        "height_mm": {
+         "maximum": 16000,
+         "minimum": 20,
+         "type": "integer"
+        },
+        "length_mm": {
+         "maximum": 16000,
+         "minimum": 20,
+         "type": "integer"
+        },
+        "max_load_above_g": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        },
+        "no_stack_on_top": {
+         "default": false,
+         "type": "boolean"
+        },
+        "quantity": {
+         "default": 1,
+         "maximum": 60,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "sku": {
+         "type": "string"
+        },
+        "upright_only": {
+         "default": false,
+         "type": "boolean"
+        },
+        "weight_g": {
+         "maximum": 28600000,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "width_mm": {
+         "maximum": 16000,
+         "minimum": 20,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "sku",
+        "length_mm",
+        "width_mm",
+        "height_mm",
+        "weight_g"
+       ],
+       "type": "object"
+      },
+      "maxItems": 120,
+      "minItems": 1,
+      "type": "array"
+     },
+     "custom_h_mm": {
+      "maximum": 5000,
+      "minimum": 200,
+      "type": "integer"
+     },
+     "custom_l_mm": {
+      "maximum": 20000,
+      "minimum": 200,
+      "type": "integer"
+     },
+     "custom_max_weight_g": {
+      "maximum": 50000000,
+      "minimum": 1000,
+      "type": "integer"
+     },
+     "custom_w_mm": {
+      "maximum": 20000,
+      "minimum": 200,
+      "type": "integer"
+     },
+     "max_containers": {
+      "default": 4,
+      "maximum": 8,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "preset": {
+      "default": "us_gma",
+      "description": "Target pallet, ocean container, or trailer preset (also accepts aliases like container_20ft, container_40ft, 40ft_hc, trailer_53ft)",
+      "enum": [
+       "us_gma",
+       "euro_epal",
+       "uk_iso",
+       "container20ft",
+       "container40ft",
+       "container40ft_hc",
+       "trailer53ft",
+       "custom"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "cartons"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "pack_order",
+   "description": "Compute exact 3D bin-packing witness (x,y,z,dx,dy,dz), multi-box split arbitrage, 11 physics/accounting invariants, Scope 3 CO2e & cardboard ESG impact, and net landed cost (carrier freight + carton + dunnage + labor) for a multi-SKU order across US, EU, UK, CA, AU, or Global Custom DIM & Locker-Slot Mode (Nova Poshta 4000, InPost Paczkomat A/B/C, Yamato Edge-Sum, Pure Geometry Box+Fill Only, or any country/currency worldwide).",
+   "inputSchema": {
+    "properties": {
+     "carrier_discount_pct": {
+      "default": 0,
+      "description": "Optional negotiated 3PL carrier discount % (0..=85)",
+      "maximum": 85,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "carton_preset": {
+      "default": "standard",
+      "description": "Carton catalog preset: standard (incl. 28-48 in Big & Bulky), big_and_bulky (30-300 lb / 60 in), or amazon_fba (strict <=25 in side, <=50 lb gross)",
+      "enum": [
+       "standard",
+       "big_and_bulky",
+       "amazon_fba"
+      ],
+      "type": "string"
+     },
+     "cartons": {
+      "description": "Optional custom CartonSpec[] override",
+      "type": "array"
+     },
+     "custom_carrier": {
+      "description": "Optional Global / Custom DIM, Locker-Slot & Edge-Sum carrier formula (when region=\"global\"). Supports Nova Poshta DIM-4000 (UAH), InPost Paczkomat Locker Slots A/B/C (PLN), Yamato Takkyubin Edge-Sum 60-160 (JPY), DHL Express DIM-5000, local couriers worldwide, or $0 freight Pure Geometry / Box+Fill Only mode.",
+      "properties": {
+       "base_fee_cents": {
+        "default": 500,
+        "description": "Flat base fee per parcel in minor units (0 = Pure Geometry / Box+Fill Only mode)",
+        "type": "integer"
+       },
+       "carrier_name": {
+        "default": "Custom DIM Carrier",
+        "type": "string"
+       },
+       "currency": {
+        "default": "USD",
+        "description": "3-letter ISO currency code (e.g. USD, EUR, UAH, PLN, GBP, BRL, INR, JPY, KRW)",
+        "type": "string"
+       },
+       "edge_sum_tiers": {
+        "description": "Optional L+W+H edge-sum tiers (e.g. Yamato Takkyubin 60/80/100/120/140/160 cm).",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_sum_mm": {
+           "maximum": 6000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "locker_tiers": {
+        "description": "Optional parcel-locker slot tiers (e.g. InPost Paczkomat Gabaryt A/B/C, DHL Packstation, PostNL). Sorted 3D outer dimensions are matched against the cheapest fitting slot.",
+        "items": {
+         "properties": {
+          "label": {
+           "type": "string"
+          },
+          "max_h_mm": {
+           "maximum": 2500,
+           "minimum": 10,
+           "type": "integer"
+          },
+          "max_l_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_w_mm": {
+           "maximum": 2500,
+           "minimum": 20,
+           "type": "integer"
+          },
+          "max_weight_g": {
+           "maximum": 150000,
+           "minimum": 100,
+           "type": "integer"
+          },
+          "price_cents": {
+           "maximum": 5000000,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "max_side_mm": {
+        "default": 1200,
+        "maximum": 2500,
+        "minimum": 200,
+        "type": "integer"
+       },
+       "max_weight_g": {
+        "default": 30000,
+        "maximum": 1500000,
+        "minimum": 500,
+        "type": "integer"
+       },
+       "oversize_fee_cents": {
+        "default": 0,
+        "maximum": 500000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "oversize_sum_mm": {
+        "maximum": 6000,
+        "minimum": 300,
+        "type": "integer"
+       },
+       "per_kg_cents": {
+        "default": 150,
+        "description": "Rate per billable kg in minor units (0 = flat or Box+Fill Only)",
+        "type": "integer"
+       },
+       "volumetric_divisor_cm3_per_kg": {
+        "default": 5000,
+        "description": "Volumetric divisor in cm^3/kg (e.g. 4000 Nova Poshta, 5000 DHL, 6000 InPost; 0 = actual weight only)",
+        "type": "integer"
+       },
+       "weight_step_g": {
+        "default": 500,
+        "maximum": 5000,
+        "minimum": 100,
+        "type": "integer"
+       },
+       "zone_step_bps": {
+        "default": 1000,
+        "maximum": 5000,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "order": {
+      "description": "OrderInput with order_id and items[] (sku, name, length_mm, width_mm, height_mm, weight_g, quantity, upright_only, nested_height_mm, incompatible_group)",
+      "type": "object"
+     },
+     "rate_card": {
+      "description": "Optional negotiated 3PL RateCardOverride (discounts + private carrier_tables)",
+      "type": "object"
+     },
+     "region": {
+      "default": "us",
+      "description": "Tariff market: us, eu, uk (Royal Mail GBP), pl (InPost Paczkomat PLN), ua (Nova Poshta UAH), ca, au, global, or custom",
+      "enum": [
+       "us",
+       "eu",
+       "ca",
+       "au",
+       "global",
+       "custom",
+       "uk",
+       "pl",
+       "ua"
+      ],
+      "type": "string"
+     },
+     "zone": {
+      "description": "Shipping zone (region default: US 5, EU 2, CA/AU 3, Global 1; max: US 8, EU 4, CA/AU/Global 6)",
+      "maximum": 8,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "order"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

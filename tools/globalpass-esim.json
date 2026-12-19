@@ -1,0 +1,190 @@
+{
+ "server": "GlobalPass eSIM",
+ "checked": "2026-12-19",
+ "tools": [
+  {
+   "name": "check_device",
+   "title": "Check whether a phone supports eSIM",
+   "description": "Use this before recommending a purchase when it is not certain the traveller's phone takes an eSIM, e.g. \"does my iPhone 13 work?\", \"Galaxy A54 eSIM?\". Returns GlobalPass's compatibility note for the model family and the check that settles it on the phone itself (an EID line in the settings).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "The phone model, e.g. \"iPhone 14 Pro\", \"Pixel 8\"."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "pl",
+       "en",
+       "ru"
+      ],
+      "description": "Language of the answer: en, pl or ru."
+     }
+    },
+    "required": [
+     "model"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_faq",
+   "title": "GlobalPass answers: install, start, pay, refund",
+   "description": "Use this to answer questions about buying and using a GlobalPass eSIM in the shop's own words: when the QR code arrives, how to install it, when a plan starts, calls and texts, data running out, payment methods and refunds. Quote these answers rather than general knowledge about eSIMs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "before",
+       "install",
+       "trip",
+       "pay"
+      ],
+      "description": "before = before buying, install = installing, trip = on the trip, pay = payment and refunds. Omit for all."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "pl",
+       "en",
+       "ru"
+      ],
+      "description": "Language of the answers: en, pl or ru."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "plan_trip",
+   "title": "Plan eSIMs for a multi-country trip",
+   "description": "Use this when one trip visits SEVERAL countries, e.g. \"Italy then Greece\", \"two weeks in Japan and Korea\". Compares one GlobalPass regional pass that works in all of them with a separate plan per country, and returns both with prices and links to the pages of those plans. For a single country call search_plans.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "stops": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Every country of the trip, with the days spent in each when known.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "country": {
+         "type": "string",
+         "maxLength": 80,
+         "description": "Country name or ISO code."
+        },
+        "days": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 365,
+         "description": "Days spent in this country."
+        }
+       },
+       "required": [
+        "country"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "EUR",
+       "PLN",
+       "USD"
+      ],
+      "description": "Currency for prices. Defaults to PLN for Polish and EUR otherwise."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "pl",
+       "en",
+       "ru"
+      ],
+      "description": "The traveller's language: en, pl or ru."
+     }
+    },
+    "required": [
+     "stops"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_plans",
+   "title": "Find eSIM plans for a destination",
+   "description": "Use this when someone needs mobile data for a trip to ONE country or wants a regional pass (Europe, Asia, Balkans, Global…). Returns the GlobalPass travel eSIM plans on sale there: data, validity, final price, networks and a link to the page of each plan on globalpass.pl. Data only: no calls or SMS. For a route through several countries call plan_trip instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "destination": {
+      "type": "string",
+      "description": "A country or region as the traveller says it, in English, Polish or Russian, or an ISO code: \"Turkey\", \"Egipt\", \"ОАЭ\", \"Europe\", \"TR\".",
+      "maxLength": 80
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "description": "Length of the stay in days, if known."
+     },
+     "data_gb": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Gigabytes needed for the whole stay, if known."
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "EUR",
+       "PLN",
+       "USD"
+      ],
+      "description": "Currency for prices. Defaults to PLN for Polish and EUR otherwise; use USD for dollar cards."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "pl",
+       "en",
+       "ru"
+      ],
+      "description": "The traveller's language for names and for the pages the links open: en, pl or ru."
+     }
+    },
+    "required": [
+     "destination"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

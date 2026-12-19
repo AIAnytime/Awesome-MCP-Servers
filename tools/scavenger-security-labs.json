@@ -1,0 +1,302 @@
+{
+ "server": "Scavenger Security Labs",
+ "checked": "2026-12-19",
+ "tools": [
+  {
+   "name": "domain_dns_check",
+   "title": "Domain Takeover, DNS Posture & Expiry Risk Audit",
+   "description": "Inspects FQDN DNS posture via live pure-Python DoH (A/AAAA/CNAME/NS/MX/TXT/SPF/DMARC), dangling CNAME subdomain-takeover risks, live RDAP registration/expiry/transfer-lock status, and TLS certificate validity with deterministic 0-100 risk scoring (for HTTP content fetch, redirects, and prompt-injection checks on full URLs, use url_safety_check). ($0.01 USDC via x402 /audit/domain-dns-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "domain": {
+      "type": "string",
+      "maxLength": 253,
+      "description": "Target public FQDN or URL (aliases: host, hostname, target, url)",
+      "examples": [
+       "leanupjs.org"
+      ]
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "examples": [
+     {
+      "domain": "leanupjs.org"
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "evm_hook_check",
+   "title": "EVM & x402 Settlement Bytecode & Hook Security Scanner",
+   "description": "Disassembles EVM contract bytecode across Base (8453), BSC (56), Ethereum (1), and Arbitrum (42161) to detect EIP-1967/1167 proxies, EIP-3009 transferWithAuthorization support, blacklist/pause modifiers, and fee-on-transfer settlement hooks (for DEX liquidity and token trading metrics, use evm_token_check). ($0.02 USDC via x402 /audit/evm-hook-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "contract": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "Optional 0x contract address on Base, Ethereum, BSC, or Arbitrum (defaults to Base USDC)",
+      "default": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "examples": [
+       "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+      ]
+     },
+     "chain_id": {
+      "type": "integer",
+      "description": "EVM chain ID (8453 Base, 56 BSC, 1 Ethereum, 42161 Arbitrum)",
+      "default": 8453
+     }
+    },
+    "required": [],
+    "examples": [
+     {
+      "contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "chain_id": 8453
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "evm_token_check",
+   "title": "EVM Token Contract, Rug-Pull & DEX Liquidity Risk Scanner",
+   "description": "Audits ERC-20 token market and rug-pull risk across Base, Ethereum, Arbitrum, Optimism, and BSC using EVM RPC + DexScreener: owner/proxy status, dangerous selectors (mint, blacklist, pause, setFee, selfdestruct), DEX liquidity, 24h buy/sell flow, FDV, and 0-100 risk score (for EIP-3009 settlement hook bytecode disassembly, use evm_hook_check). ($0.03 USDC via x402 /audit/evm-token-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "0x EVM token contract address (aliases: contract, address)",
+      "examples": [
+       "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+      ]
+     },
+     "chain": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "EVM chain: base, ethereum, arbitrum, optimism, or bsc",
+      "default": "base"
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "examples": [
+     {
+      "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "chain": "base"
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "mcp_server_check",
+   "title": "MCP Server Security, Tool-Poisoning & SSRF/Discovery Scanner",
+   "description": "Live SSRF-hardened Model Context Protocol (MCP) server security audit probing JSON-RPC initialize and tools/list, .well-known MCP/OAuth/x402 discovery metadata, TLS/HSTS transport posture, tool-poisoning and hidden-Unicode obfuscation, and unauthenticated high-risk tool capabilities. ($0.01 USDC via x402 /audit/mcp-server-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 2048,
+      "description": "Target public http:// or https:// MCP endpoint URL (aliases: endpoint, mcp_url)",
+      "examples": [
+       "https://api.leanupjs.org/mcp"
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "examples": [
+     {
+      "url": "https://api.leanupjs.org/mcp"
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "package_supply_chain_check",
+   "title": "NPM & PyPI Package Supply-Chain, Lifecycle Hook & OSV Risk Scanner",
+   "description": "Live npm & PyPI package supply-chain security audit checking OSV.dev known vulnerabilities, npm install lifecycle hooks (preinstall/install/postinstall/prepare & suspicious shell/network payloads), PyPI sdist-only setup.py risk, package age, maintainer count, deprecated/yanked status, and repository metadata. ($0.01 USDC via x402 /audit/package-supply-chain-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "package": {
+      "type": "string",
+      "maxLength": 256,
+      "description": "Package name (aliases: name, pkg), e.g. express, @types/node, or requests",
+      "examples": [
+       "express"
+      ]
+     },
+     "ecosystem": {
+      "type": "string",
+      "maxLength": 16,
+      "description": "Package ecosystem: npm or pypi (default: npm)",
+      "default": "npm"
+     },
+     "version": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "Optional specific version to audit (defaults to latest)",
+      "default": ""
+     }
+    },
+    "required": [
+     "package"
+    ],
+    "examples": [
+     {
+      "package": "express",
+      "ecosystem": "npm"
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "solana_rug_check",
+   "title": "Solana SPL Token Rug-Pull & Concentration Risk Scanner",
+   "description": "Live on-chain Solana Mainnet RPC + DexScreener audit returning mint/freeze authority status, top-10 holder concentration, pool liquidity, FDV/liquidity skew, 24h buy/sell flow, and composite 0-100 risk score. ($0.02 USDC via x402 /audit/solana-rug-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "mint": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "Solana SPL token mint address (Base58)",
+      "examples": [
+       "So11111111111111111111111111111111111111112"
+      ]
+     }
+    },
+    "required": [
+     "mint"
+    ],
+    "examples": [
+     {
+      "mint": "So11111111111111111111111111111111111111112"
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "url_safety_check",
+   "title": "URL Safety, SSRF, TLS & Prompt-Injection Security Scanner",
+   "description": "Fetches and audits a full http:// or https:// URL via strict public-IP DNS pinning (blocking private/loopback/link-local/CGNAT targets), lexical/homograph checks, TLS certificate validation, safe redirect hopping (up to 3 hops), security headers, and HTML/markdown prompt-injection or phishing signals (for DNS records, RDAP expiry, and CNAME takeover without HTTP fetch, use domain_dns_check). ($0.01 USDC via x402 /audit/url-safety-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 2048,
+      "description": "Target http:// or https:// URL to scan (alias: target)",
+      "examples": [
+       "https://example.com"
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "examples": [
+     {
+      "url": "https://example.com"
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "wallet_risk_check",
+   "title": "Multi-Chain EVM & Solana Wallet / Address Risk Scanner",
+   "description": "Live on-chain wallet & address risk audit across Base, Ethereum, Arbitrum, Optimism, BSC, and Solana. Detects burn/null addresses, classifies EOA vs EIP-1967/1167 upgradeable/smart contract or Solana wallet/program/uninitialized account, checks native gas + canonical USDC balances, nonce or recent tx activity, and returns a deterministic 0-100 risk score. ($0.02 USDC via x402 /audit/wallet-risk-check).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "0x EVM address or Base58 Solana public key (aliases: wallet, account)",
+      "examples": [
+       "0xeBa13671A2f1993Ee26a4E286Db6e491FA5c99Bc"
+      ]
+     },
+     "chain": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "Target chain: base, ethereum, arbitrum, optimism, bsc, or solana (auto-detects solana for Base58, defaults to base for 0x)",
+      "default": "base"
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "examples": [
+     {
+      "address": "0xeBa13671A2f1993Ee26a4E286Db6e491FA5c99Bc",
+      "chain": "base"
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

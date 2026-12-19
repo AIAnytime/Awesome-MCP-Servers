@@ -1,0 +1,122 @@
+{
+ "server": "FeedMCP",
+ "checked": "2026-12-19",
+ "tools": [
+  {
+   "name": "account",
+   "title": "查账户 / Account",
+   "description": "查余额，以及当前这把 Key 已经花了多少。Balance, and what this key has spent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "call",
+   "title": "调用接口 / Call an endpoint",
+   "description": "调用一个接口取数据，成功才扣费，返回里写明扣了多少。Call an endpoint; charged only on success, and the answer says what it cost.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "description": "接口 ID"
+     },
+     "params": {
+      "type": "object",
+      "description": "接口参数，见 describe。翻页时传 cursor / Parameters, see describe; pass cursor for the next page",
+      "additionalProperties": true
+     },
+     "max_price": {
+      "type": "string",
+      "description": "可选，一般不传。只有用户明确说了单次最多花多少钱时才填，填用户说的数。不传时按 price_usd 收费；主线路失败、自动改走备用线路时，可能按 backup_tiers 里的价格收。填成 price_usd 就只按原价调用：主线路失败时不换加价的备用线路，直接报错、不扣费 / Optional; usually leave it out. Set it only when the user states a per-call budget, and use their amount. Without it the call costs price_usd, or a price from backup_tiers when automatic routing switches to a backup route. Setting it to price_usd keeps the call at the base price: if the primary route fails, no higher-priced backup route is tried, the call fails and nothing is charged"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "重试同一次调用时传同一个值，不会重复扣费 / Same value on a retry is never charged twice"
+     }
+    },
+    "required": [
+     "endpoint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "describe",
+   "title": "看接口说明 / Describe an endpoint",
+   "description": "看一个接口的参数、返回对象和价格。免费。Parameters, returned object and price of one endpoint. Free.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "description": "接口 ID，例如 douyin.videos.comments.list"
+     }
+    },
+    "required": [
+     "endpoint"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find",
+   "title": "找接口 / Find an endpoint",
+   "description": "按自然语言找合适的数据接口，返回接口 ID、说明和每次价格。免费。Find endpoints for what the user wants, with their IDs and prices. Free.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "用户想要的数据，例如「TikTok 视频评论」「小红书笔记评论」「X 趋势」/ What the user wants, e.g. \"tiktok comments\", \"youtube channel subscribers\""
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "tiktok",
+       "youtube",
+       "instagram",
+       "x",
+       "threads",
+       "telegram",
+       "reddit",
+       "linkedin",
+       "facebook",
+       "pinterest",
+       "meta",
+       "google",
+       "xiaohongshu",
+       "douyin",
+       "kuaishou",
+       "wechat_mp",
+       "wechat_channels",
+       "wechat",
+       "weibo",
+       "zhihu",
+       "bilibili"
+      ],
+      "description": "只在这个平台里找（可选）/ Limit to one platform"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}
