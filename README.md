@@ -606,6 +606,7 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Finance & markets
 
+- **[Acquill Canadian Tax](https://github.com/Etchedy/acquill-canadian-tax)** `http` — Read-only Canadian tax research: searches CRA guidance, reads Income Tax Act, Excise Tax Act and Regulations sections, finds court decisions, gives dated rates, and runs 12 calculators (corporate tax, salary vs dividend, CCA, instalments); no account or API key. Endpoint: `https://tax.acquill.com/mcp`
 - **[Ad Billing Reconciliation | HTF Agentic](https://apify.com/apifmcpfactory/ad-billing-reconciliation)** `http` — Review month-end ad billing across accounts from supplied exports: match receipts with ledger entries and flag duplicates, gaps and unexplained charges. Requires an Apify account; $0.045 per saved reconciliation.
 - **[Agent Payment Node](https://github.com/nuanu-ai/agent-payment-node)** `stdio` — Local CLI and stdio MCP payments on macOS; signing requires foreground owner approval. Install: `brew install nuanu-ai/tap/apn`; launch: `apn mcp serve`.
 - **[Agent Wallet Index](https://agentwalletindex.fyi/developers)** `http` — Read-only index of wallets and payment rails that let AI agents hold or spend money; no account or API key. Endpoint: `https://agentwalletindex.fyi/mcp`
