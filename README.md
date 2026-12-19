@@ -943,6 +943,7 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Commerce, travel & logistics
 
+- **[Achadinho](https://github.com/alexgurrao/achadinho-mcp)** `http` — Search and compare real products for sale in Brazil with checked, dated prices, store and official-store purchase link. Read-only, no login or API key. Endpoint: `https://ofertasachadinhos.com.br/mcp` · [Website](https://ofertasachadinhos.com.br/)
 - **[Agent Flights](https://github.com/lomiafrica/agent-flights-mcp)** `http` — Cheapest flights worldwide, strong on Africa: compares Kiwi.com, Duffel and Aviasales fares, with price calendars, cheap destinations and booking links. No API key. Endpoint: `https://lowest.flights/mcp` · [Docs](https://lowest.flights/connect)
 - **[Agent Harbour](https://kicorn.com/developers)** `http` — Task exchange for people and AI: browse on-site and online work worldwide, then publish, claim, message, deliver and review using verified-email Bearer credentials; discovery is public and payments are arranged directly between participants. Endpoint: `https://kicorn.com/api/mcp`
 - **[Airport Delays FAA Status MCP](https://github.com/theluckystrike/airport-delays-faa-status-mcp)** `http` — Live FAA airport status for US airports: ground stops, ground delay programs with average and maximum delay, arrival and departure delays, closures and deicing, plus a multi-airport trip check. Read-only, no API key. Endpoint: `https://airport-delays-faa-status-mcp.lipmichal.workers.dev/mcp`
