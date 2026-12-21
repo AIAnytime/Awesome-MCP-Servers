@@ -323,6 +323,9 @@ CSS += """
 .tag{background:var(--purple-bg);color:var(--purple-fg)}.tag.t-http{background:var(--cyan-bg);color:var(--cyan-fg)}.tag.t-sse{background:var(--yellow-bg);color:var(--yellow-fg)}.tag.t-stdio{background:var(--purple-bg);color:var(--purple-fg)}
 a.cat{text-decoration:none}a.cat:hover{filter:brightness(.96)}
 .chips a.cat{border:0;padding:5px 12px;font-size:.88rem}.chips a.cat span{color:inherit;opacity:.7}
+.chips li{max-width:100%}
+.chips a,.chips a.cat{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:640px){header.top .wrap{padding-top:10px;padding-bottom:10px}header.top nav{gap:8px 12px}header.top nav a,header.top nav .icon,header.top nav a+.icon{margin-left:0}header.top nav a{font-size:.9rem}header.top nav .icon{width:28px;height:28px}}
 .cat.cat-developer-tools{background:var(--blue-bg);color:var(--blue-fg)}.cat.cat-search{background:var(--cyan-bg);color:var(--cyan-fg)}.cat.cat-knowledge-memory{background:var(--teal-bg);color:var(--teal-fg)}.cat.cat-media{background:var(--pink-bg);color:var(--pink-fg)}.cat.cat-security{background:var(--red-bg);color:var(--red-fg)}.cat.cat-finance{background:var(--green-bg);color:var(--green-fg)}.cat.cat-marketing{background:var(--orange-bg);color:var(--orange-fg)}.cat.cat-cloud-data{background:var(--purple-bg);color:var(--purple-fg)}.cat.cat-commerce-travel{background:var(--yellow-bg);color:var(--yellow-fg)}.cat.cat-productivity{background:var(--gray-bg);color:var(--gray-fg)}.cat.cat-no-auth{background:var(--green-bg);color:var(--green-fg)}.cat.cat-local{background:var(--gray-bg);color:var(--gray-fg)}
 """
 CATEGORY_COLOR = {'developer-tools': 'blue', 'search': 'cyan', 'knowledge-memory': 'teal', 'media': 'pink', 'security': 'red', 'finance': 'green', 'marketing': 'orange', 'cloud-data': 'purple', 'commerce-travel': 'yellow', 'productivity': 'gray', 'no-auth': 'green', 'local': 'gray'}
