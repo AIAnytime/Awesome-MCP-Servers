@@ -551,8 +551,8 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
 </section>
 """
     return page(
-        "MCP Server Directory & List: Awesome MCP Servers, Checked Nightly",
-        f"{len(servers)} Model Context Protocol servers, with hosted endpoints connected to nightly: status, auth, tool count and context cost.",
+        "MCP Server Directory: A Tested List of MCP Servers",
+        "Search MCP servers by category and see which ones work, which need no account, what tools they have and what they cost in tokens. Checked every night.",
         body,
         "./",
         SITE_URL + "/",
