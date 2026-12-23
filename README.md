@@ -1303,6 +1303,7 @@ Once merged, your server gets its own page and a status badge you can embed:
 - [Model Context Protocol — documentation](https://modelcontextprotocol.io)
 - [MCP specification](https://modelcontextprotocol.io/specification)
 - [Official MCP registry](https://registry.modelcontextprotocol.io)
+- [MCPServers.sh](https://mcpservers.sh/) — A curated directory of the best MCP servers
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) · [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [AI Anytime on YouTube](https://www.youtube.com/@AIAnytime) — MCP tutorials and walkthroughs
 
