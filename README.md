@@ -1300,6 +1300,7 @@ Once merged, your server gets its own page and a status badge you can embed:
 
 ## 📚 Resources
 
+- [ChargebackDesk](https://github.com/dheerajitbhu/chargebackdesk-plugin) - Official remote MCP server (`https://app.thechargebackdesk.com/mcp`) for Stripe chargebacks and disputes: list disputes with deadlines, answer evidence questions, and review draft responses sent from the ChargebackDesk website.
 - [Model Context Protocol — documentation](https://modelcontextprotocol.io)
 - [MCP specification](https://modelcontextprotocol.io/specification)
 - [Official MCP registry](https://registry.modelcontextprotocol.io)
