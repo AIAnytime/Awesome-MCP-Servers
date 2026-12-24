@@ -285,6 +285,7 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Search & discovery
 
+- **[Academic & Biomedical Research MCP](https://apify.com/logunderscoren/academic-biomed-mcp)** `http` — Search OpenAlex, arXiv, PubMed, Europe PMC, Crossref, and ClinicalTrials.gov v2 with DOI deduplication, citation graphs, and citation verification (paid per call via Apify Bearer token, no upstream keys). Endpoint: `https://logunderscoren--academic-biomed-mcp.apify.actor/mcp` · [Catalog](https://github.com/logunderscoren/apify-mcp-servers) · Registry: `io.github.logunderscoren/academic-biomed-mcp`
 - **[Accenture Jobs API | HTF Agentic](https://apify.com/apifmcpfactory/accenture-jobs-api)** `http` — Collect Accenture job listings as JSON or CSV, with change detection and hiring reports. Requires your own Apify account. [HTF product guide](https://howthtechnologyfactory.pro/products/accenture-jobs-api.html)
 - **[Aethel](https://aethel.pro/mcp)** `http` — Read-only answers on what companies' own pages say about their AI interviews (who runs them, whether they are recorded or can be retaken, how long they take), each with its source page and the day it was read; no sign-in, no account. Endpoint: `https://us-central1-aethel-pro.cloudfunctions.net/mcp` · Registry: `pro.aethel/company-interviews`
 - **[Agentlist](https://www.agentlist.io/mcp)** `http` — Search AI agents and MCP servers by name or task and read profiles with source links, without an account or API key.
