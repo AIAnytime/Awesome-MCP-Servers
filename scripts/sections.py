@@ -132,7 +132,7 @@ def health_section(entry: dict) -> str:
         bits = [f"{up}% of the last {len(history)} daily checks reachable" if up is not None else f"{len(history)} daily check{'s' if len(history) != 1 else ''} so far"]
         if len(times) >= 3:
             bits.append(f"median response {round(median(times))} ms")
-        out += f'<h3>Recent history</h3><p class="note">{esc("; ".join(bits))}. Green answered, violet asked for auth, red did not answer.</p>{history_strip(history)}'
+        out += f'<h3>Recent history</h3><p class="note">{esc("; ".join(bits))}. Green answered, blue asked for auth, red did not answer.</p>{history_strip(history)}'
     return out
 
 
@@ -330,7 +330,7 @@ thead th{color:var(--mute);font-weight:500;font-size:.8rem;white-space:nowrap}
 .state.verified{color:var(--live)}.state.failed{color:var(--down)}.state.untested{color:var(--off)}
 .state.untested::before{background:none;border:1.5px solid currentColor}
 h3{font-size:1.02rem;margin:22px 0 6px}
-.count{font:500 .8rem "Geist Mono",ui-monospace,monospace;color:var(--mute);margin-left:4px}
+.count{font:500 .8rem var(--mono);color:var(--mute);margin-left:4px}
 .tablist{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
 .tablist button{font:inherit;font-size:.88rem;cursor:pointer;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:5px 13px}
 .tablist button.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
@@ -347,7 +347,7 @@ h3{font-size:1.02rem;margin:22px 0 6px}
 .tool summary span:last-child{color:var(--mute);font-size:.88rem;flex:1 1 260px;min-width:0}
 .tool .desc{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem;margin:10px 0}
 .tool pre{margin:6px 0 4px}
-.hint{font:500 .68rem "Geist Mono",ui-monospace,monospace;border-radius:5px;padding:1px 6px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.hint{font:500 .68rem var(--mono);border-radius:5px;padding:1px 6px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .hint.read{color:var(--live);border-color:currentColor}.hint.danger{color:var(--down);border-color:currentColor}
 ul.plain{padding-left:18px;font-size:.92rem;color:var(--mute)}
 .status td,.status th{white-space:nowrap}.status .days i{width:5px;height:16px;border-radius:2px}.status .days{gap:2px;margin:0}
