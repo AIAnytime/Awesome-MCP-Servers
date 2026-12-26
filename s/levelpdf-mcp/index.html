@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LevelPDF MCP MCP server: status, tools and setup</title>
+<meta name="description" content="LevelPDF MCP MCP server. Answered an MCP handshake without credentials and listed 14 tools. Validate, auto-fix, and convert European EN 16931 e-invoices (XRechnung 3.0, Factur-X PDF/A-3b, Peppol...">
+<meta name="keywords" content="MCP servers, Model Context Protocol, MCP directory, remote MCP servers, MCP server list, awesome mcp servers, AI agents, Claude, Cursor, AI Anytime">
+<meta name="author" content="AI Anytime">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="theme-color" content="#FBFDFE">
+<link rel="canonical" href="https://mcp.aianytime.net/s/levelpdf-mcp/">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/json" title="Directory data" href="../../api/servers.json">
+<link rel="alternate" type="text/plain" title="llms.txt" href="../../llms.txt">
+<meta property="og:site_name" content="Awesome MCP Servers by AI Anytime">
+<meta property="og:title" content="LevelPDF MCP MCP server: status, tools and setup">
+<meta property="og:description" content="LevelPDF MCP MCP server. Answered an MCP handshake without credentials and listed 14 tools. Validate, auto-fix, and convert European EN 16931 e-invoices (XRechnung 3.0, Factur-X PDF/A-3b, Peppol...">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mcp.aianytime.net/s/levelpdf-mcp/">
+<meta property="og:image" content="https://mcp.aianytime.net/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Awesome MCP Servers by AI Anytime: MCP servers we actually connect to, every night.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LevelPDF MCP MCP server: status, tools and setup">
+<meta name="twitter:description" content="LevelPDF MCP MCP server. Answered an MCP handshake without credentials and listed 14 tools. Validate, auto-fix, and convert European EN 16931 e-invoices (XRechnung 3.0, Factur-X PDF/A-3b, Peppol...">
+<meta name="twitter:image" content="https://mcp.aianytime.net/og.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://aianytime.net/#organization", "name": "AI Anytime", "url": "https://aianytime.net", "sameAs": ["https://www.youtube.com/@AIAnytime", "https://github.com/AIAnytime", "https://academy.aianytime.net"]}, {"@type": "SoftwareApplication", "name": "LevelPDF MCP", "description": "Validate, auto-fix, and convert European EN 16931 e-invoices (XRechnung 3.0, Factur-X PDF/A-3b, Peppol BIS 3.0, KSeF, FatturaPA, Facturae) and verify EU VAT, Peppol EAS, and SEPA IBANs free without an API key. Install: npx -y github:francis-lhj1994/levelpdf-mcp · Docs", "url": "https://mcp.aianytime.net/s/levelpdf-mcp/", "sameAs": "https://github.com/francis-lhj1994/levelpdf-mcp", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "MCP server (Finance & markets)", "operatingSystem": "Any", "isPartOf": {"@id": "https://mcp.aianytime.net/#website"}, "softwareVersion": "3.0.0", "featureList": ["batch_validate_and_render_einvoices", "bridge_stripe_to_einvoice", "build_sepa_epc_qr_payload", "calculate_eu_late_payment_dunning", "compute_german_leitweg_id", "convert_einvoice_format", "export_einvoice_to_datev_fec", "generate_einvoice_credit_note", "generate_sepa_pain001_batch_xml", "generate_sepa_pain008_direct_debit_xml", "reconcile_camt053_bank_statement", "summarize_eu_vat_and_gobd_manifest", "validate_einvoice_xml", "verify_eu_vat_and_peppol_id"], "dateModified": "2026-12-26T18:23:27Z"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Directory", "item": "https://mcp.aianytime.net/"}, {"@type": "ListItem", "position": 2, "name": "Finance & markets", "item": "https://mcp.aianytime.net/c/finance/"}, {"@type": "ListItem", "position": 3, "name": "LevelPDF MCP", "item": "https://mcp.aianytime.net/s/levelpdf-mcp/"}]}]}</script>
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+--bg:#FBFDFE;--card:#ffffff;--ink:#121118;--mute:#5f6470;--line:#e1e6ec;--accent:#5b3df5;--accent-soft:#ebe6ff;
+--lime:#d4f75e;--night:#0d0c12;--night-2:#17151f;--night-line:#2b2935;
+--live:#1a7f37;--auth:#2d6ae0;--down:#c0262d;--off:#8a8794;--code:#eef2f6}
+/* Dark: follows the system unless the visitor picked a theme with the header button. */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
+--accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#8db4ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}}
+:root[data-theme=dark]{--bg:#0d0c12;--card:#17151f;--ink:#FBFDFE;--mute:#a9a6b5;--line:#2b2935;
+--accent:#a594ff;--accent-soft:#241d4d;--live:#d4f75e;--auth:#8db4ff;--down:#ff8a80;--off:#7d7a89;--code:#211f2b}
+.icon .sun{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .icon .sun{display:block}:root:not([data-theme=light]) .icon .moon{display:none}}
+:root[data-theme=dark] .icon .sun{display:block}:root[data-theme=dark] .icon .moon{display:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;width:100%}
+a{color:var(--accent)}
+code{font:.86em var(--mono);background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+.brand{font-weight:700;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--mute);font-weight:500}
+nav a{margin-left:18px;color:var(--mute);text-decoration:none;font-size:.93rem}
+nav a:first-child{margin-left:0;color:var(--accent);font-weight:600}
+nav a:hover{color:var(--ink)}
+nav{display:flex;align-items:center;flex-wrap:wrap;row-gap:8px}
+.icon{display:inline-grid;place-items:center;width:34px;height:34px;margin-left:10px;padding:0;cursor:pointer;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px}
+nav a+.icon{margin-left:18px}
+.icon:hover{color:var(--accent);border-color:var(--accent)}
+.icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hero{padding:44px 0 18px}
+h1{font:600 clamp(1.85rem,4.2vw,2.55rem)/1.15 var(--sans);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+em,i{font-style:normal}em{font-weight:600}
+h1 em{color:inherit;font-weight:inherit}
+h1 .by{color:var(--mute);font-weight:500}
+.lede{font-size:1.1rem;color:var(--mute);max-width:64ch;margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:26px 0 8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-weight:600;font-size:1.6rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:.86rem}
+.note{color:var(--mute);font-size:.86rem;margin:6px 0 0}
+.controls{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.controls input,.controls select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.controls input{flex:1 1 240px}
+.controls select{flex:0 1 auto;max-width:100%}
+#count{color:var(--mute);font-size:.88rem;margin:12px 0}
+.list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card:hover{border-color:var(--accent)}
+.card h3{margin:0;font-size:1.05rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card h3 a{color:var(--ink);text-decoration:none}
+.card h3 a:hover{text-decoration:underline}
+.card p{margin:6px 0 0;color:var(--mute);font-size:.94rem;overflow-wrap:anywhere}
+.tag{font:500 .7rem var(--mono);background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 6px}
+.pill{font-size:.76rem;font-weight:600;white-space:nowrap}
+.pill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:currentColor}
+.live{color:var(--live)}.auth{color:var(--auth)}.down{color:var(--down)}.unprobed{color:var(--off)}
+.unprobed.pill::before{background:none;border:1.5px solid currentColor}
+.facts{margin:8px 0 0;font-size:.84rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
+.facts b{color:var(--ink);font-variant-numeric:tabular-nums}
+.cmd{display:flex;gap:8px;align-items:stretch;margin-top:10px}
+.cmd code{flex:1;min-width:0;padding:7px 10px;white-space:nowrap;overflow-x:auto;overflow-wrap:normal}
+button.copy{font:inherit;font-size:.82rem;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:0 12px}
+button.copy:hover{border-color:var(--accent);color:var(--accent)}
+.controls input:focus,.controls select:focus{outline:2px solid var(--accent);outline-offset:1px}
+section{padding:34px 0 0}
+h2{font-size:1.35rem;letter-spacing:-.02em;margin:0 0 10px}
+.learn{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding:0;list-style:none;margin:14px 0 0}
+.learn li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.93rem;color:var(--mute)}
+.learn a{font-weight:600}
+.fineprint{margin-top:44px;color:var(--mute);font-size:.86rem}
+footer{margin-top:22px;background:var(--night);color:#b9b6c6;font-size:.92rem;border-top:1px solid var(--night-line)}
+footer .wrap{padding-top:36px;padding-bottom:36px}
+footer a{color:#FBFDFE}
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;align-items:start}
+.foot h2{font:700 1.7rem/1.1 var(--sans);color:#FBFDFE;margin:0 0 8px;letter-spacing:-.02em}
+.foot p{margin:0 0 12px;max-width:46ch}
+.foot .links a{margin-right:16px;white-space:nowrap}
+.academy{background:var(--night-2);border:1px solid var(--night-line);border-radius:16px;padding:20px 22px}
+.academy .eyebrow{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
+.academy h3{font:700 1.3rem/1.2 var(--sans);letter-spacing:-.02em;color:#FBFDFE;margin:6px 0 8px}
+.academy a.cta{display:inline-block;background:var(--lime);color:#121118;font-weight:600;text-decoration:none;border-radius:999px;padding:9px 18px;margin-top:4px}
+.academy a.cta:hover{filter:brightness(1.06)}
+.support{margin-top:44px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:center}
+.support h2{font:700 1.8rem/1.1 var(--sans);margin:0 0 6px;letter-spacing:-.02em}
+.support p{margin:0;color:var(--mute);max-width:52ch}
+.yt{display:inline-flex;align-items:center;gap:8px;background:#e62117;color:#fff!important;font-weight:600;text-decoration:none;border-radius:999px;padding:10px 20px;margin-top:14px}
+.yt:hover{filter:brightness(1.08)}
+.yt svg{width:20px;height:20px;fill:currentColor}
+.btc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.btc .eyebrow{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#f7931a}
+.btc .cmd{margin-top:8px}
+.btc .cmd code{font-size:.8rem}
+nav a.ytnav{color:#e62117;font-weight:600}
+.crumbs{margin:26px 0 8px;font-size:.9rem}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:16px 0}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.days{display:flex;gap:3px;margin-top:6px}
+.days i{width:12px;height:22px;border-radius:3px;background:var(--off)}
+.days .u{background:var(--live)}.days .a{background:var(--auth)}.days .d{background:var(--down)}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:.86rem}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.tools{columns:220px;padding-left:18px;font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.chips a{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.88rem;text-decoration:none;color:var(--ink)}
+.chips a:hover{border-color:var(--accent);color:var(--accent)}
+.chips a span{color:var(--mute)}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:8px}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{margin:8px 0 0;color:var(--mute)}
+[hidden]{display:none!important}
+
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.checks th{font-weight:500}
+table.checks td:last-child{min-width:150px}
+table.params{min-width:560px}
+thead th{color:var(--mute);font-weight:500;font-size:.8rem;white-space:nowrap}
+.state{font-size:.78rem;font-weight:600;white-space:nowrap}
+.state::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:currentColor}
+.state.verified{color:var(--live)}.state.failed{color:var(--down)}.state.untested{color:var(--off)}
+.state.untested::before{background:none;border:1.5px solid currentColor}
+h3{font-size:1.02rem;margin:22px 0 6px}
+.count{font:500 .8rem var(--mono);color:var(--mute);margin-left:4px}
+.tablist{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.tablist button{font:inherit;font-size:.88rem;cursor:pointer;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:5px 13px}
+.tablist button.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.tabs.js .panel{display:none}.tabs.js .panel.on{display:block}.tabs.js .panel h3{display:none}
+.tabs:not(.js) .tablist{display:none}
+.panel{margin-top:6px}
+.snippet{position:relative}.snippet .copy{position:absolute;top:8px;right:8px;height:28px}
+.snippet pre{margin:8px 0;padding-right:76px}
+.btn{display:inline-block;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none;border-radius:999px;padding:7px 16px;font-size:.9rem}
+.tips{padding-left:18px;color:var(--mute);font-size:.92rem}.tips li{margin:4px 0}
+#toolq{font:inherit;width:100%;max-width:360px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0 10px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:6px}
+.tool summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.tool summary span:last-child{color:var(--mute);font-size:.88rem;flex:1 1 260px;min-width:0}
+.tool .desc{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem;margin:10px 0}
+.tool pre{margin:6px 0 4px}
+.hint{font:500 .68rem var(--mono);border-radius:5px;padding:1px 6px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.hint.read{color:var(--live);border-color:currentColor}.hint.danger{color:var(--down);border-color:currentColor}
+ul.plain{padding-left:18px;font-size:.92rem;color:var(--mute)}
+.status td,.status th{white-space:nowrap}.status .days i{width:5px;height:16px;border-radius:2px}.status .days{gap:2px;margin:0}
+
+.spotlight{margin:6px 0 22px}
+.spot-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.spot-head h2{margin:0;display:flex;gap:8px;align-items:center}
+.spot-head a{font-size:.9rem}
+.sponsored{font:500 .72rem/1.35 var(--sans);border-radius:999px;padding:2px 9px;background:var(--purple-bg);color:var(--purple-fg)}
+.spots{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.spot{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.spot:hover{border-color:var(--accent)}
+.spot-rank{font-weight:700;font-size:1.3rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.spot h3{margin:0;font-size:1rem;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.spot h3 a{color:var(--ink);text-decoration:none}
+.spot p{margin:6px 0 0;color:var(--mute);font-size:.9rem}
+.spot-paid{font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute);font-size:.88rem}
+.boost{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:22px}
+.boost h2{margin-top:0}
+.boost p{margin:4px 0 10px}
+.claim{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:640px;margin:8px 0 0}
+.claim select,.claim input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.claim .btn,.claim .note{grid-column:1/-1;justify-self:start}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.band{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 26px}
+.band-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.band-top>a{font-size:.9rem;white-space:nowrap}
+.band h2{margin:8px 0 2px;font-size:1.55rem;letter-spacing:-.01em}
+.band h2 .amt{font-variant-numeric:tabular-nums}
+.band .sub{margin:0;color:var(--mute);font-size:.92rem}
+.claimbar{display:flex;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
+.claimbar input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
+.claimbar>input{flex:1 1 260px}
+.claimbar .usd{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding-left:12px;flex:0 0 120px}
+.claimbar .usd span{color:var(--mute)}
+.claimbar .usd input{border:0;background:transparent;width:100%;padding-left:4px}
+.claimbar .btn{white-space:nowrap}
+.band #spot-where{margin:4px 0 12px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{display:grid;grid-template-columns:40px 40px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid transparent}
+.row+.row:not(.top){border-top-color:var(--line);border-radius:0}
+.row.top{background:color-mix(in srgb,var(--accent) 6%,var(--card));border-color:color-mix(in srgb,var(--accent) 14%,var(--line))}
+.row .rk{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);font-size:1.05rem}
+.row.top .rk{color:var(--accent)}
+.row .av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:1.05rem;padding:0}
+.row.open .av{border:1px dashed var(--line);color:var(--mute);background:transparent}
+.row .bd{min-width:0}
+.row .nm{font-weight:600;color:var(--ink);text-decoration:none}
+.row .bd p{margin:2px 0 0;color:var(--mute);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{display:flex;gap:8px;align-items:center;font-size:.8rem}
+.row .meta a{color:var(--mute)}
+.row .pr{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);text-decoration:none}
+.row.open .nm{color:var(--mute);font-weight:500}
+.row.open .pr{color:var(--accent);font-weight:600}
+.row.paused{opacity:.6}
+.topbar{background:#5b3df5;color:#fff;font-size:.84rem}
+.topbar .wrap{display:flex;gap:10px;align-items:center;padding-top:7px;padding-bottom:7px;white-space:nowrap;overflow:hidden}
+.topbar a{color:#fff}
+.tb-tag{font-weight:600;font-size:.72rem;letter-spacing:.02em;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 9px}
+.tb-name{font-weight:600;text-decoration:none}
+.tb-name:hover{text-decoration:underline}
+.tb-desc{opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tb-who{opacity:.7;font-size:.74rem}
+.tb-claim{margin-left:auto;font-weight:500;text-underline-offset:2px}
+@media (max-width:700px){.tb-desc,.tb-who{display:none}}
+@media (max-width:420px){.tb-tag{display:none}}
+.floater{position:fixed;right:18px;bottom:18px;z-index:50;width:min(340px,calc(100vw - 36px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(15,20,35,.12);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s}
+.floater.on{opacity:1;transform:none}
+.floater .fx{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--mute);font-size:1.15rem;line-height:1;cursor:pointer;padding:4px}
+.fl-top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.fl-k{font-size:.74rem;color:var(--mute)}
+.fl-main{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink)}
+.fl-main .av{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-weight:700;padding:0;flex:none}
+.fl-main b{display:block;font-size:.95rem}
+.fl-main small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:.8rem;line-height:1.35}
+.fl-claim{display:block;margin-top:8px;font-size:.82rem}
+.floater .ours{font:500 .72rem/1.35 var(--sans);border-radius:999px;padding:2px 9px;background:var(--gray-bg);color:var(--gray-fg)}
+@media (max-width:560px){.floater{right:10px;left:10px;bottom:10px;width:auto}}
+@media print{.floater{display:none}}
+.row.house{background:var(--card);border-color:var(--line)}
+.row.house .rk{color:var(--mute);font-size:1.1rem;text-align:center}
+.row .ours{font:500 .74rem/1.35 var(--sans);border-radius:999px;padding:3px 10px;background:var(--gray-bg);color:var(--gray-fg);white-space:nowrap}
+@media (max-width:560px){.row{grid-template-columns:32px 1fr auto}.row .av{display:none}.claimbar .usd{flex:1 1 100px}}
+tr.paused td{opacity:.6}
+
+.ads{margin:6px 0 22px}
+.ads-h{display:flex;justify-content:space-between;align-items:baseline;font-size:.78rem;color:var(--mute);margin:0 0 8px}
+.ads-h a{color:var(--mute)}
+.ads ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ad a{display:flex;flex-direction:column;gap:3px;height:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.ad a:hover{border-color:var(--accent)}
+.ad-d{color:var(--mute);font-size:.8rem}
+.ad-t{color:var(--mute);font-size:.88rem}
+.ad-plug{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;margin:6px 0 22px;padding:14px 18px;border:1.5px dashed var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--card));color:var(--ink);text-decoration:none}
+.ad-plug:hover{border-style:solid;background:color-mix(in srgb,var(--accent) 13%,var(--card))}
+.ad-plug-tag{font-size:.72rem;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ad-plug-main{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.ad-plug-main b{font-size:1.02rem}
+.ad-plug-main span{color:var(--mute);font-size:.88rem}
+.ad-plug-cta{font-weight:600;font-size:.92rem;background:var(--accent);color:var(--bg);border-radius:8px;padding:8px 14px;white-space:nowrap}
+.adtable{width:100%;border-collapse:collapse;font-size:.92rem;margin:6px 0 10px}
+.adtable th,.adtable td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.adtable th{color:var(--mute);font-weight:500;font-size:.82rem}
+.adcats{margin-top:8px}.adcats summary{cursor:pointer;color:var(--mute);font-size:.9rem}
+.adform{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;max-width:720px;margin-top:12px}
+.adform label{display:flex;flex-direction:column;gap:5px;font-size:.88rem;color:var(--mute)}
+.adform .wide,.adform button,.adform .note{grid-column:1/-1}
+.adform input,.adform select,.adform textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.adform input:focus,.adform select:focus,.adform textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.adform button{justify-self:start;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
+.adform button[disabled]{opacity:.6}
+.paybadge{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;margin:4px 0 8px;font-size:.84rem;color:#4a4f5a}
+.paybadge img{display:block;height:22px;width:auto}
+.adform .paybadge.inform{grid-column:1/-1;justify-self:start;margin:0}
+.adform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:640px){.adform{grid-template-columns:1fr}.adtable th:nth-child(2),.adtable td:nth-child(2){display:none}}
+
+/* Airtable-style select colours for tags, statuses and categories */
+:root{--blue-bg:#cfdfff;--blue-fg:#1d3a8a;--cyan-bg:#d0f0fd;--cyan-fg:#0b4f6c;--teal-bg:#c2f5e9;--teal-fg:#0d5546;--green-bg:#d1f7c4;--green-fg:#1f5a14;--yellow-bg:#ffeab6;--yellow-fg:#6e4800;--orange-bg:#fee2d5;--orange-fg:#8a3a12;--red-bg:#ffdce5;--red-fg:#9b1c3a;--pink-bg:#ffdaf6;--pink-fg:#8a1d6f;--purple-bg:#ede2fe;--purple-fg:#4b2a9a;--gray-bg:#eceef1;--gray-fg:#3d424b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--blue-bg:#1e3a6e;--blue-fg:#c4d8ff;--cyan-bg:#0f4a5c;--cyan-fg:#b8eafc;--teal-bg:#114d43;--teal-fg:#aef0df;--green-bg:#1f4d2b;--green-fg:#b7f0c1;--yellow-bg:#5a4410;--yellow-fg:#ffe3a0;--orange-bg:#5c2f16;--orange-fg:#fdd3bd;--red-bg:#5e1f2e;--red-fg:#ffc9d6;--pink-bg:#5a1d4f;--pink-fg:#ffcdf0;--purple-bg:#3f2a6b;--purple-fg:#e0d0ff;--gray-bg:#33363d;--gray-fg:#e2e4e9}}
+:root[data-theme=dark]{--blue-bg:#1e3a6e;--blue-fg:#c4d8ff;--cyan-bg:#0f4a5c;--cyan-fg:#b8eafc;--teal-bg:#114d43;--teal-fg:#aef0df;--green-bg:#1f4d2b;--green-fg:#b7f0c1;--yellow-bg:#5a4410;--yellow-fg:#ffe3a0;--orange-bg:#5c2f16;--orange-fg:#fdd3bd;--red-bg:#5e1f2e;--red-fg:#ffc9d6;--pink-bg:#5a1d4f;--pink-fg:#ffcdf0;--purple-bg:#3f2a6b;--purple-fg:#e0d0ff;--gray-bg:#33363d;--gray-fg:#e2e4e9}
+.pill,.state,.tag,.hint,.cat{display:inline-flex;align-items:center;border:0;border-radius:999px;padding:2px 9px;font:500 .74rem/1.35 var(--sans);letter-spacing:0;white-space:nowrap}
+.pill::before,.state::before{content:none!important}
+.pill.live,.state.verified,.hint.read{background:var(--green-bg);color:var(--green-fg)}
+.pill.auth{background:var(--blue-bg);color:var(--blue-fg)}
+.pill.down,.state.failed,.hint.danger{background:var(--red-bg);color:var(--red-fg)}
+.pill.unprobed,.state.untested,.hint{background:var(--gray-bg);color:var(--gray-fg)}
+.tag{background:var(--purple-bg);color:var(--purple-fg)}.tag.t-http{background:var(--cyan-bg);color:var(--cyan-fg)}.tag.t-sse{background:var(--yellow-bg);color:var(--yellow-fg)}.tag.t-stdio{background:var(--purple-bg);color:var(--purple-fg)}
+a.cat{text-decoration:none}a.cat:hover{filter:brightness(.96)}
+.chips a.cat{border:0;padding:5px 12px;font-size:.88rem}.chips a.cat span{color:inherit;opacity:.7}
+.chips li{max-width:100%}
+.chips a,.chips a.cat{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:640px){header.top .wrap{padding-top:10px;padding-bottom:10px}header.top nav{gap:8px 12px}header.top nav a,header.top nav .icon,header.top nav a+.icon{margin-left:0}header.top nav a{font-size:.9rem}header.top nav .icon{width:28px;height:28px}}
+.cat.cat-developer-tools{background:var(--blue-bg);color:var(--blue-fg)}.cat.cat-search{background:var(--cyan-bg);color:var(--cyan-fg)}.cat.cat-knowledge-memory{background:var(--teal-bg);color:var(--teal-fg)}.cat.cat-media{background:var(--pink-bg);color:var(--pink-fg)}.cat.cat-security{background:var(--red-bg);color:var(--red-fg)}.cat.cat-finance{background:var(--green-bg);color:var(--green-fg)}.cat.cat-marketing{background:var(--orange-bg);color:var(--orange-fg)}.cat.cat-cloud-data{background:var(--purple-bg);color:var(--purple-fg)}.cat.cat-commerce-travel{background:var(--yellow-bg);color:var(--yellow-fg)}.cat.cat-productivity{background:var(--gray-bg);color:var(--gray-fg)}.cat.cat-no-auth{background:var(--green-bg);color:var(--green-fg)}.cat.cat-local{background:var(--gray-bg);color:var(--gray-fg)}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+<nav><a href="../../#directory">Directory</a><a href="../../status/">Status</a><a href="../../budget/">Context budget</a><a href="../../#learn">Learn</a><a href="../../#agents">For agents</a><a href="../../advertise/">Advertise</a><a href="https://github.com/AIAnytime/Awesome-MCP-Servers">GitHub</a><a class="ytnav" href="https://www.youtube.com/@AIAnytime?sub_confirmation=1">YouTube</a>
+<button id="refresh" class="icon" type="button" title="Reload for the latest check results" aria-label="Reload page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+<button id="theme" class="icon" type="button" title="Switch between light and dark" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
+</div></header>
+<main class="wrap">
+
+<p class="crumbs"><a href="../../#directory">Directory</a> / <a href="../../c/finance/">Finance &amp; markets</a></p>
+<h1>LevelPDF MCP</h1>
+<p class="lede">Validate, auto-fix, and convert European EN 16931 e-invoices (XRechnung 3.0, Factur-X PDF/A-3b, Peppol BIS 3.0, KSeF, FatturaPA, Facturae) and verify EU VAT, Peppol EAS, and SEPA IBANs free without an API key. Install: <code>npx -y github:francis-lhj1994/levelpdf-mcp</code> · <a href="https://levelpdf.com/en/stateless-einvoice-rest-api" rel="nofollow noopener">Docs</a></p>
+<p style="margin-top:18px"><span class="pill live">Live</span> &nbsp;Answered an MCP handshake without credentials and listed 14 tools.</p>
+<dl><dt>Category</dt><dd><a class="cat cat-finance" href="../../c/finance/">Finance &amp; markets</a></dd><dt>Transport</dt><dd><code>http</code></dd><dt>Source</dt><dd><a href="https://github.com/francis-lhj1994/levelpdf-mcp" rel="nofollow noopener">https://github.com/francis-lhj1994/levelpdf-mcp</a></dd><dt>Endpoint</dt><dd><code>https://levelpdf.com/mcp</code></dd><dt>MCP Registry</dt><dd><code>io.github.francis-lhj1994/levelpdf-mcp</code></dd><dt>Reports itself as</dt><dd>levelpdf-mcp 3.0.0</dd><dt>Protocol</dt><dd>2025-06-18</dd><dt>Tools</dt><dd>14</dd><dt>Context cost</dt><dd>about 4,608 tokens for the tool definitions (estimated at four characters per token) · <a href="../../budget/?s=levelpdf-mcp">Add up your setup</a></dd><dt>Tool definitions last changed</dt><dd>2026-12-25</dd><dt>Handshake time</dt><dd>126 ms</dd><dt>Repository</dt><dd>0 stars · last push 2026-12-26 · MIT</dd><dt>Last checked</dt><dd>2026-12-26 18:23:27 UTC</dd><dt>Listed since</dt><dd>2026-12-21</dd></dl>
+<h2 id="health">Health and compatibility</h2><div class="scroll"><table class="checks"><tbody><tr><th scope='row'>Endpoint reachable</th><td><span class="state verified">Verified</span></td><td>Responded in 126 ms</td></tr><tr><th scope='row'>MCP handshake (initialize)</th><td><span class="state verified">Verified</span></td><td>Completed without credentials</td></tr><tr><th scope='row'>Tool discovery (tools/list)</th><td><span class="state verified">Verified</span></td><td>14 tools listed</td></tr><tr><th scope='row'>Authentication</th><td><span class="state verified">Verified</span></td><td>None needed to connect</td></tr><tr><th scope='row'>Protocol version</th><td><span class="state verified">Verified</span></td><td>2025-06-18</td></tr><tr><th scope='row'>Transport</th><td><span class="state verified">Verified</span></td><td>Streamable HTTP</td></tr><tr><th scope='row'>Capabilities declared</th><td><span class="state verified">Verified</span></td><td>tools</td></tr></tbody></table></div><p class="note">Last checked <time datetime="2026-12-26T18:23:27Z">2026-12-26 18:23:27 UTC</time>. Verified means the check saw it happen; it says nothing about whether the server is safe.</p><h3>Recent history</h3><p class="note">6 daily checks so far; median response 288 ms. Green answered, blue asked for auth, red did not answer.</p><div class="days"><i class='u'></i><i class='u'></i><i class='u'></i><i class='u'></i><i class='u'></i><i class='u'></i></div>
+<h2 id="setup">Set up in your client</h2><div class="tabs"><div class="tablist" role="tablist"><button type="button" role="tab" data-tab="claude-code" class=on>Claude Code</button><button type="button" role="tab" data-tab="claude-desktop">Claude Desktop</button><button type="button" role="tab" data-tab="cursor">Cursor</button><button type="button" role="tab" data-tab="vscode">VS Code</button><button type="button" role="tab" data-tab="windsurf">Windsurf</button><button type="button" role="tab" data-tab="other">Other clients</button></div><div class="panel" data-panel="claude-code"><h3>Claude Code</h3><p>Run this in a terminal:</p><div class="cmd"><code>claude mcp add --transport http levelpdf-mcp https://levelpdf.com/mcp</code><button class="copy" data-copy="claude mcp add --transport http levelpdf-mcp https://levelpdf.com/mcp">Copy</button></div></div><div class="panel" data-panel="claude-desktop"><h3>Claude Desktop</h3><p>Open <b>Settings → Connectors → Add custom connector</b> and paste this URL:</p><div class="cmd"><code>https://levelpdf.com/mcp</code><button class="copy" data-copy="https://levelpdf.com/mcp">Copy</button></div><p>Or bridge it through <code>mcp-remote</code> in <code>claude_desktop_config.json</code> (needs Node.js):</p><div class="snippet"><button class="copy" data-copy="{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [
+        &quot;-y&quot;,
+        &quot;mcp-remote&quot;,
+        &quot;https://levelpdf.com/mcp&quot;
+      ]
+    }
+  }
+}">Copy</button><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [
+        &quot;-y&quot;,
+        &quot;mcp-remote&quot;,
+        &quot;https://levelpdf.com/mcp&quot;
+      ]
+    }
+  }
+}</code></pre></div></div><div class="panel" data-panel="cursor"><h3>Cursor</h3><p><a class="btn" href="cursor://anysphere.cursor-deeplink/mcp/install?name=levelpdf-mcp&amp;config=eyJ1cmwiOiAiaHR0cHM6Ly9sZXZlbHBkZi5jb20vbWNwIn0%3D">Add to Cursor</a></p><p>Or add it to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project):</p><div class="snippet"><button class="copy" data-copy="{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}">Copy</button><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}</code></pre></div></div><div class="panel" data-panel="vscode"><h3>VS Code</h3><p><a class="btn" href="vscode:mcp/install?%7B%22name%22%3A%20%22levelpdf-mcp%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//levelpdf.com/mcp%22%7D">Add to VS Code</a></p><p>Or add it to <code>.vscode/mcp.json</code>:</p><div class="snippet"><button class="copy" data-copy="{
+  &quot;servers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}">Copy</button><pre><code>{
+  &quot;servers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}</code></pre></div><p>Or from a terminal:</p><div class="cmd"><code>code --add-mcp &#x27;{&quot;name&quot;: &quot;levelpdf-mcp&quot;, &quot;type&quot;: &quot;http&quot;, &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;}&#x27;</code><button class="copy" data-copy="code --add-mcp &#x27;{&quot;name&quot;: &quot;levelpdf-mcp&quot;, &quot;type&quot;: &quot;http&quot;, &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;}&#x27;">Copy</button></div></div><div class="panel" data-panel="windsurf"><h3>Windsurf</h3><p>Add it to <code>~/.codeium/windsurf/mcp_config.json</code>:</p><div class="snippet"><button class="copy" data-copy="{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;serverUrl&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}">Copy</button><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;serverUrl&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}</code></pre></div></div><div class="panel" data-panel="other"><h3>Other clients</h3><p>Most clients accept this shape. The endpoint is:</p><div class="cmd"><code>https://levelpdf.com/mcp</code><button class="copy" data-copy="https://levelpdf.com/mcp">Copy</button></div><div class="snippet"><button class="copy" data-copy="{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}">Copy</button><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;levelpdf-mcp&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://levelpdf.com/mcp&quot;
+    }
+  }
+}</code></pre></div></div></div><h3>If it does not connect</h3><ul class="tips"><li>Restart the client after editing a config file, and keep keys out of files you commit.</li><li>If the tools do not appear, open the client's MCP log: a 401 means the credentials were not accepted, and a timeout means the server did not answer.</li></ul>
+<h2 id="tools">Tools <span class="count">14</span></h2><p class="note">Names, descriptions and input schemas exactly as the server returned them on 2026-12-26. This is the server author's own text. Nothing is run from this page. Labels such as read-only are declared by the server and are not verified. <a href="../../api/tools/levelpdf-mcp.json">Raw JSON</a></p><input id="toolq" type="search" placeholder="Filter tools" aria-label="Filter tools"><div id="toollist"><details class="tool" data-text="batch_validate_and_render_einvoices batch-validate, auto-repair (en 16931 br-co-10..16 cent rounding, currency attributes, and german kosit br-de-18 #skonto# trailing newline syntax), and optionally render 1 to 100 european e-invoices (peppol bis 3.0 ubl, xrechnung 3.0.2, factur-x 1.07 / zugferd 2.4, ksef fa(3), fatturapa, facturae) into readable a4 pdfs (with sepa girocode qr) or archival iso 19005-3 pdf/a-3b hybrids packaged in a "><summary><code>batch_validate_and_render_einvoices</code><span class="hint read">read-only</span><span>Batch-validate, auto-repair (EN 16931 BR-CO-10..16 cent rounding, currency attributes, and German KoSIT …</span></summary><p class="desc">Batch-validate, auto-repair (EN 16931 BR-CO-10..16 cent rounding, currency attributes, and German KoSIT BR-DE-18 #SKONTO# trailing newline syntax), and optionally render 1 to 100 European e-invoices (Peppol BIS 3.0 UBL, XRechnung 3.0.2, Factur-X 1.07 / ZUGFeRD 2.4, KSeF FA(3), FatturaPA, Facturae) into readable A4 PDFs (with SEPA GiroCode QR) or archival ISO 19005-3 PDF/A-3b hybrids packaged in a single .ZIP with a signed Vector-QR Batch Compliance Certificate.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xmlList</code></td><td>string[]</td><td>required</td><td>Array of 1 to 100 raw UBL 2.1, UN/CEFACT CII, KSeF FA(3), FatturaPA, or Facturae XML strings.</td></tr><tr><td><code>autoFix</code></td><td>boolean</td><td>optional</td><td>Automatically repair deterministic cent-rounding drift and KoSIT BR-DE-18 #SKONTO# formatting.</td></tr><tr><td><code>mode</code></td><td>string</td><td>optional</td><td>Output packaging mode when includeZipBase64 is true. One of: readable-a4-pdf, facturx-pdfa3b-hybrid, repaired-xml-only</td></tr><tr><td><code>includeZipBase64</code></td><td>boolean</td><td>optional</td><td>Set true to return a base64-encoded .ZIP archive containing rendered PDFs, repaired XMLs, CSV summary, and Batch Compliance Certificate PDF.</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;batch_validate_and_render_einvoices&quot;,
+    &quot;arguments&quot;: {
+      &quot;xmlList&quot;: []
+    }
+  }
+}</code></pre></details><details class="tool" data-text="bridge_stripe_to_einvoice convert a stripe invoice json payload into a compliant european en 16931 e-invoice: german xrechnung 3.0 ubl, belgian peppol bis billing 3.0 ubl, french factur-x 1.07 cii xml, or base64-encoded iso 19005-3 pdf/a-3b hybrid factur-x pdf."><summary><code>bridge_stripe_to_einvoice</code><span class="hint read">read-only</span><span>Convert a Stripe Invoice JSON payload into a compliant European EN 16931 e-invoice: German XRechnung 3.0 UBL, …</span></summary><p class="desc">Convert a Stripe Invoice JSON payload into a compliant European EN 16931 e-invoice: German XRechnung 3.0 UBL, Belgian Peppol BIS Billing 3.0 UBL, French Factur-X 1.07 CII XML, or base64-encoded ISO 19005-3 PDF/A-3b hybrid Factur-X PDF.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>stripePayload</code></td><td>object</td><td>required</td><td>Stripe Invoice JSON object (number, currency, subtotal, tax, total, customer, lines, etc.).</td></tr><tr><td><code>outputFormat</code></td><td>string</td><td>optional</td><td>Desired output format (XML or hybrid ISO 19005-3 PDF/A-3b base64). One of: xrechnung-ubl, peppol-ubl, facturx-cii, facturx-pdf</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;bridge_stripe_to_einvoice&quot;,
+    &quot;arguments&quot;: {
+      &quot;stripePayload&quot;: {}
+    }
+  }
+}</code></pre></details><details class="tool" data-text="build_sepa_epc_qr_payload build and validate an official epc069-12 v002 utf-8 sepa credit transfer qr payload (german girocode / belgian &amp; dutch epc qr) with iso 13616 iban verification."><summary><code>build_sepa_epc_qr_payload</code><span class="hint read">read-only</span><span>Build and validate an official EPC069-12 v002 UTF-8 SEPA Credit Transfer QR payload (German GiroCode / …</span></summary><p class="desc">Build and validate an official EPC069-12 v002 UTF-8 SEPA Credit Transfer QR payload (German GiroCode / Belgian &amp; Dutch EPC QR) with ISO 13616 IBAN verification.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>beneficiaryName</code></td><td>string</td><td>required</td><td>Payee legal name (up to 70 chars).</td></tr><tr><td><code>iban</code></td><td>string</td><td>required</td><td>Payee SEPA IBAN.</td></tr><tr><td><code>bic</code></td><td>string</td><td>optional</td><td>Optional 8/11-char BIC/SWIFT.</td></tr><tr><td><code>amountEur</code></td><td>number</td><td>optional</td><td>Optional EUR transfer amount (0.01 to 999999999.99).</td></tr><tr><td><code>creditorReferenceRf</code></td><td>string</td><td>optional</td><td>Optional structured ISO 11649 RF Creditor Reference.</td></tr><tr><td><code>remittanceText</code></td><td>string</td><td>optional</td><td>Optional unstructured invoice reference (up to 140 chars).</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;build_sepa_epc_qr_payload&quot;,
+    &quot;arguments&quot;: {
+      &quot;beneficiaryName&quot;: &quot;...&quot;,
+      &quot;iban&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="calculate_eu_late_payment_dunning calculate statutory eu b2b commercial late-payment default interest (directive 2011/7/eu act/365: de § 288 bgb +9% + €40, fr art. l441-10 +10% + €40, nl art. 6:119a bw, be wet 02/08/2002, es ley 3/2004, it d.lgs. 231/2002, pl ustawa + €40/170 pln), overdue ar aging buckets, epc069-12 sepa girocode qr payloads, and optional 3-stage 7-language a4 dunning notice pdf (base64) from 1 to 100 overdue en "><summary><code>calculate_eu_late_payment_dunning</code><span class="hint read">read-only</span><span>Calculate statutory EU B2B commercial late-payment default interest (Directive 2011/7/EU ACT/365: DE § 288 …</span></summary><p class="desc">Calculate statutory EU B2B commercial late-payment default interest (Directive 2011/7/EU ACT/365: DE § 288 BGB +9% + €40, FR Art. L441-10 +10% + €40, NL Art. 6:119a BW, BE Wet 02/08/2002, ES Ley 3/2004, IT D.Lgs. 231/2002, PL Ustawa + €40/170 PLN), overdue AR aging buckets, EPC069-12 SEPA GiroCode QR payloads, and optional 3-stage 7-language A4 Dunning Notice PDF (base64) from 1 to 100 overdue EN 16931 e-invoice XML strings or an overdue AR CSV table.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xmlList</code></td><td>string[]</td><td>optional</td><td>Optional array of 1 to 100 overdue EN 16931 / FatturaPA / Facturae / KSeF e-invoice XML strings. Provide either xmlList or csvText.</td></tr><tr><td><code>csvText</code></td><td>string</td><td>optional</td><td>Optional semicolon/comma AR aging CSV with columns invoice_number;debtor_name;due_date;open_amount;paid_amount;currency;creditor_name;creditor_iban. Provide either xmlList or csvText.</td></tr><tr><td><code>jurisdiction</code></td><td>string</td><td>optional</td><td>EU national late-payment statutory regime (transposing Directive 2011/7/EU). One of: DE, FR, NL, BE, ES, IT, PL</td></tr><tr><td><code>stage</code></td><td>string</td><td>optional</td><td>Escalation tier: STAGE_1_REMINDER (courtesy, 0€ fees by default), STAGE_2_FORMAL (statutory interest + €40 flat fee), or STAGE_3_FINAL (final pre-legal notice). One of: STAGE_1_REMINDER, STAGE_2_FORMAL, STAGE_3_FINAL</td></tr><tr><td><code>calculationDate</code></td><td>string</td><td>optional</td><td>Interest accrual cutoff date YYYY-MM-DD (defaults to today).</td></tr><tr><td><code>paymentDeadlineDays</code></td><td>number</td><td>optional</td><td>Days from calculationDate for the new binding payment deadline (default 7, or 5 on STAGE_3_FINAL).</td></tr><tr><td><code>annualInterestRatePct</code></td><td>number</td><td>optional</td><td>Optional override for annual statutory default interest rate (% p.a.).</td></tr><tr><td><code>applyInterest</code></td><td>boolean</td><td>optional</td><td>Optional override to charge or waive ACT/365 default interest.</td></tr><tr><td><code>applyFlatFee</code></td><td>boolean</td><td>optional</td><td>Optional override to charge or waive the €40 (170 PLN) statutory recovery fee.</td></tr><tr><td><code>creditorNameOverride</code></td><td>string</td><td>optional</td><td>Optional override for Creditor beneficiary name.</td></tr><tr><td><code>creditorIbanOverride</code></td><td>string</td><td>optional</td><td>Optional override for Creditor SEPA IBAN (used in EPC069-12 GiroCode QR).</td></tr><tr><td><code>creditorBicOverride</code></td><td>string</td><td>optional</td><td>Optional override for Creditor BIC/SWIFT.</td></tr><tr><td><code>includeNotYetOverdue</code></td><td>boolean</td><td>optional</td><td>Include invoices whose due date has not yet passed.</td></tr><tr><td><code>includeFirstNoticePdfBase64</code></td><td>boolean</td><td>optional</td><td>Set true to render a 1-page A4 Dunning Notice PDF with vector EPC069-12 SEPA GiroCode QR (base64) for the first ready overdue row.</td></tr><tr><td><code>pdfLanguage</code></td><td>string</td><td>optional</td><td>Language for the optional A4 Dunning Notice PDF. One of: en, de, fr, nl, pl, es, it</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;calculate_eu_late_payment_dunning&quot;,
+    &quot;arguments&quot;: {}
+  }
+}</code></pre></details><details class="tool" data-text="compute_german_leitweg_id compute or verify a german b2g xrechnung leitweg-id (bt-10 iso 7064 mod 97-10 check digits) and optionally validate a sepa iban (bt-84 iso 13616 mod-97 checksum)."><summary><code>compute_german_leitweg_id</code><span class="hint read">read-only</span><span>Compute or verify a German B2G XRechnung Leitweg-ID (BT-10 ISO 7064 Mod 97-10 check digits) and optionally …</span></summary><p class="desc">Compute or verify a German B2G XRechnung Leitweg-ID (BT-10 ISO 7064 Mod 97-10 check digits) and optionally validate a SEPA IBAN (BT-84 ISO 13616 Mod-97 checksum).</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>coarseId</code></td><td>string</td><td>required</td><td>2-to-12 digit German federal/state/municipal Grobadressierung (e.g. &quot;04011000&quot;).</td></tr><tr><td><code>fineId</code></td><td>string</td><td>required</td><td>Alphanumeric Feinadressierung up to 30 chars (e.g. &quot;1234512345&quot;).</td></tr><tr><td><code>iban</code></td><td>string</td><td>optional</td><td>Optional SEPA bank IBAN (BT-84) to verify against ISO 13616 Mod-97.</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;compute_german_leitweg_id&quot;,
+    &quot;arguments&quot;: {
+      &quot;coarseId&quot;: &quot;...&quot;,
+      &quot;fineId&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="convert_einvoice_format transpile an en 16931 electronic invoice xml between oasis ubl 2.1 (german xrechnung 3.0 or peppol bis billing 3.0) and un/cefact cii (french factur-x 1.07 or zugferd 2.3/2.4) with automatic validation of the target profile."><summary><code>convert_einvoice_format</code><span class="hint read">read-only</span><span>Transpile an EN 16931 electronic invoice XML between OASIS UBL 2.1 (German XRechnung 3.0 or Peppol BIS …</span></summary><p class="desc">Transpile an EN 16931 electronic invoice XML between OASIS UBL 2.1 (German XRechnung 3.0 or Peppol BIS Billing 3.0) and UN/CEFACT CII (French Factur-X 1.07 or ZUGFeRD 2.3/2.4) with automatic validation of the target profile.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xml</code></td><td>string</td><td>required</td><td>Source UBL 2.1, UN/CEFACT CII, or KSeF FA(3) XML string.</td></tr><tr><td><code>targetProfile</code></td><td>string</td><td>required</td><td>Target European EN 16931 profile to serialize. One of: XRECHNUNG_3_0_UBL, PEPPOL_BIS_3_0, FACTURX_EN16931, ZUGFERD_EN16931</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;convert_einvoice_format&quot;,
+    &quot;arguments&quot;: {
+      &quot;xml&quot;: &quot;...&quot;,
+      &quot;targetProfile&quot;: &quot;XRECHNUNG_3_0_UBL&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="export_einvoice_to_datev_fec convert 1 to 50 european en 16931 e-invoice xml strings (xrechnung 3.0, factur-x 1.07, zugferd, peppol bis 3.0, ksef fa(3), fatturapa, facturae) into an official german datev extf v700 buchungsstapel csv (skr03/skr04 with bu tax keys), balanced 18-column french dgfip fec (pcg), or universal double-entry erp journal csv."><summary><code>export_einvoice_to_datev_fec</code><span class="hint read">read-only</span><span>Convert 1 to 50 European EN 16931 e-invoice XML strings (XRechnung 3.0, Factur-X 1.07, ZUGFeRD, Peppol BIS …</span></summary><p class="desc">Convert 1 to 50 European EN 16931 e-invoice XML strings (XRechnung 3.0, Factur-X 1.07, ZUGFeRD, Peppol BIS 3.0, KSeF FA(3), FatturaPA, Facturae) into an official German DATEV EXTF v700 Buchungsstapel CSV (SKR03/SKR04 with BU tax keys), balanced 18-column French DGFiP FEC (PCG), or Universal Double-Entry ERP Journal CSV.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xmlList</code></td><td>string[]</td><td>required</td><td>Array of 1 to 50 raw EN 16931 / KSeF / FatturaPA / Facturae XML strings.</td></tr><tr><td><code>format</code></td><td>string</td><td>optional</td><td>Target accounting ledger export format. One of: datev-extf, french-fec, erp-csv</td></tr><tr><td><code>chart</code></td><td>string</td><td>optional</td><td>German standard chart of accounts (for DATEV EXTF). One of: SKR03, SKR04</td></tr><tr><td><code>direction</code></td><td>string</td><td>optional</td><td>Accounts Payable (inbound vendor bills) or Accounts Receivable (outbound sales). One of: AP_INBOUND, AR_OUTBOUND</td></tr><tr><td><code>consultantNumber</code></td><td>string</td><td>optional</td><td>Optional DATEV Beraternummer (4-7 digits).</td></tr><tr><td><code>clientNumber</code></td><td>string</td><td>optional</td><td>Optional DATEV Mandantennummer (1-5 digits).</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;export_einvoice_to_datev_fec&quot;,
+    &quot;arguments&quot;: {
+      &quot;xmlList&quot;: []
+    }
+  }
+}</code></pre></details><details class="tool" data-text="generate_einvoice_credit_note generate a 100% schematron-valid european en 16931 credit note / stornorechnung / facture d’avoir (untdid 1001 typecode 381 / ubl &lt;creditnote&gt; or cii 381, plus optional iso 19005-3 pdf/a-3b base64) from any existing en 16931, ksef, fatturapa, or facturae xml invoice with automatic bt-25 (preceding invoice reference) and bt-26 (preceding invoice issue date) linkage."><summary><code>generate_einvoice_credit_note</code><span class="hint read">read-only</span><span>Generate a 100% Schematron-valid European EN 16931 Credit Note / Stornorechnung / Facture d’Avoir (UNTDID …</span></summary><p class="desc">Generate a 100% Schematron-valid European EN 16931 Credit Note / Stornorechnung / Facture d’Avoir (UNTDID 1001 TypeCode 381 / UBL &lt;CreditNote&gt; or CII 381, plus optional ISO 19005-3 PDF/A-3b base64) from any existing EN 16931, KSeF, FatturaPA, or Facturae XML invoice with automatic BT-25 (Preceding Invoice Reference) and BT-26 (Preceding Invoice Issue Date) linkage.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xml</code></td><td>string</td><td>required</td><td>Original source e-invoice XML string (UBL, CII, KSeF, FatturaPA, or Facturae).</td></tr><tr><td><code>mode</code></td><td>string</td><td>optional</td><td>100% full cancellation (Storno) or partial line-level credit. One of: FULL_CANCELLATION, PARTIAL_ADJUSTMENT</td></tr><tr><td><code>creditNoteNumber</code></td><td>string</td><td>optional</td><td>Optional custom Credit Note number (BT-1, defaults to CN-&lt;OriginalNumber&gt;).</td></tr><tr><td><code>issueDate</code></td><td>string</td><td>optional</td><td>Optional Credit Note issue date YYYY-MM-DD (BT-2).</td></tr><tr><td><code>reasonCode</code></td><td>string</td><td>optional</td><td>Statutory credit reason recorded in BT-22. One of: CANCELLATION, GOODS_RETURN, PRICE_ADJUSTMENT, VOLUME_REBATE, DUPLICATE_INVOICE</td></tr><tr><td><code>targetProfile</code></td><td>string</td><td>optional</td><td>Optional target EN 16931 profile (defaults to matching source profile). One of: XRECHNUNG_3_0_UBL, PEPPOL_BIS_3_0, FACTURX_EN16931, ZUGFERD_EN16931, XRECHNUNG_3_0_CII</td></tr><tr><td><code>includePdfA3b</code></td><td>boolean</td><td>optional</td><td>Set true to also return an ISO 19005-3 Factur-X / ZUGFeRD PDF/A-3b base64 hybrid credit note.</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;generate_einvoice_credit_note&quot;,
+    &quot;arguments&quot;: {
+      &quot;xml&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="generate_sepa_pain001_batch_xml generate an iso 20022 sepa credit transfer bank batch payment xml (pain.001.001.09 epc 2026 structured address or legacy pain.001.001.03) from 1 to 50 eur e-invoice xml strings, automatically quarantining credit notes (381), non-eur invoices, and invalid ibans while routing iso 11649 rf scor references."><summary><code>generate_sepa_pain001_batch_xml</code><span class="hint read">read-only</span><span>Generate an ISO 20022 SEPA Credit Transfer bank batch payment XML (pain.001.001.09 EPC 2026 structured …</span></summary><p class="desc">Generate an ISO 20022 SEPA Credit Transfer bank batch payment XML (pain.001.001.09 EPC 2026 structured address or legacy pain.001.001.03) from 1 to 50 EUR e-invoice XML strings, automatically quarantining credit notes (381), non-EUR invoices, and invalid IBANs while routing ISO 11649 RF SCOR references.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xmlList</code></td><td>string[]</td><td>required</td><td>Array of 1 to 50 supplier e-invoice XML strings.</td></tr><tr><td><code>debtorName</code></td><td>string</td><td>required</td><td>Paying company legal name (up to 70 chars).</td></tr><tr><td><code>debtorIban</code></td><td>string</td><td>required</td><td>Paying company SEPA IBAN (validated via Mod-97).</td></tr><tr><td><code>debtorBic</code></td><td>string</td><td>optional</td><td>Optional 8/11-char debtor bank BIC/SWIFT.</td></tr><tr><td><code>executionDate</code></td><td>string</td><td>optional</td><td>Requested execution date YYYY-MM-DD.</td></tr><tr><td><code>version</code></td><td>string</td><td>optional</td><td>ISO 20022 SEPA Credit Transfer schema version. One of: pain.001.001.09, pain.001.001.03</td></tr><tr><td><code>batchBooking</code></td><td>boolean</td><td>optional</td><td>True for consolidated batch debit on bank statement (&lt;BtchBookg&gt;).</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;generate_sepa_pain001_batch_xml&quot;,
+    &quot;arguments&quot;: {
+      &quot;xmlList&quot;: [],
+      &quot;debtorName&quot;: &quot;...&quot;,
+      &quot;debtorIban&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="generate_sepa_pain008_direct_debit_xml generate an iso 20022 sepa direct debit customerdirectdebitinitiation batch xml (pain.008.001.08 epc current or legacy pain.008.001.02, sdd core or b2b) from 1 to 100 outbound ar en 16931 e-invoice xml strings (bg-19: bt-89 mandate id, bt-90 creditor id, bt-91 debtor iban) or a semicolon/comma direct debit csv table—with epc058-16 creditor id iso 7064 mod 97-10 checksum verification, sequencetype "><summary><code>generate_sepa_pain008_direct_debit_xml</code><span class="hint read">read-only</span><span>Generate an ISO 20022 SEPA Direct Debit CustomerDirectDebitInitiation batch XML (pain.008.001.08 EPC current …</span></summary><p class="desc">Generate an ISO 20022 SEPA Direct Debit CustomerDirectDebitInitiation batch XML (pain.008.001.08 EPC current or legacy pain.008.001.02, SDD CORE or B2B) from 1 to 100 outbound AR EN 16931 e-invoice XML strings (BG-19: BT-89 Mandate ID, BT-90 Creditor ID, BT-91 Debtor IBAN) or a semicolon/comma Direct Debit CSV table—with EPC058-16 Creditor ID ISO 7064 Mod 97-10 checksum verification, SequenceType (FRST/RCUR/OOFF/FNAL) &lt;PmtInf&gt; grouping, and optional 7-language A4 SEPA Direct Debit Mandate PDF (base64).</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xmlList</code></td><td>string[]</td><td>optional</td><td>Optional array of 1 to 100 outbound AR EN 16931 e-invoice XML strings carrying BG-19 direct debit tags (BT-89, BT-91). Provide either xmlList or csvText.</td></tr><tr><td><code>csvText</code></td><td>string</td><td>optional</td><td>Optional semicolon/comma CSV table with columns DebtorName;DebtorIBAN;MandateId;SignatureDate(YYYY-MM-DD);AmountEUR;Remittance;SequenceType(RCUR/FRST/OOFF/FNAL). Provide either xmlList or csvText.</td></tr><tr><td><code>creditorName</code></td><td>string</td><td>required</td><td>Creditor / payee legal name (up to 70 chars).</td></tr><tr><td><code>creditorIban</code></td><td>string</td><td>required</td><td>Creditor SEPA collection IBAN (validated via ISO 13616 Mod-97).</td></tr><tr><td><code>creditorBic</code></td><td>string</td><td>optional</td><td>Optional 8/11-char Creditor bank BIC/SWIFT.</td></tr><tr><td><code>creditorIdentifier</code></td><td>string</td><td>required</td><td>SEPA Creditor Identifier / Gläubiger-ID / ICS (BT-90, e.g. &quot;DE98ZZZ09999999999&quot;), validated via EPC058-16 ISO 7064 Mod 97-10.</td></tr><tr><td><code>collectionDate</code></td><td>string</td><td>optional</td><td>Requested collection date YYYY-MM-DD (&lt;ReqdColltnDt&gt;).</td></tr><tr><td><code>localInstrument</code></td><td>string</td><td>optional</td><td>SEPA Direct Debit scheme: CORE (standard 8-week refund) or B2B (business-only final). One of: CORE, B2B</td></tr><tr><td><code>defaultSequenceType</code></td><td>string</td><td>optional</td><td>Fallback sequence type when not specified per row. One of: RCUR, FRST, OOFF, FNAL</td></tr><tr><td><code>version</code></td><td>string</td><td>optional</td><td>ISO 20022 SEPA Direct Debit XML schema version. One of: pain.008.001.08, pain.008.001.02</td></tr><tr><td><code>batchBooking</code></td><td>boolean</td><td>optional</td><td>True for consolidated batch credit on bank statement (&lt;BtchBookg&gt;).</td></tr><tr><td><code>includeMandatePdfBase64</code></td><td>boolean</td><td>optional</td><td>Set true to also generate a 1-page A4 statutory EPC SEPA Direct Debit Mandate PDF (base64).</td></tr><tr><td><code>mandateLocale</code></td><td>string</td><td>optional</td><td>Language for the optional A4 SEPA Direct Debit Mandate PDF. One of: en, de, fr, nl, pl, es, it</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;generate_sepa_pain008_direct_debit_xml&quot;,
+    &quot;arguments&quot;: {
+      &quot;creditorName&quot;: &quot;...&quot;,
+      &quot;creditorIban&quot;: &quot;...&quot;,
+      &quot;creditorIdentifier&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="reconcile_camt053_bank_statement parse an iso 20022 camt.053, camt.052, or camt.054 xml bank statement (swift mt940 replacement) into structured json + excel/datev csv, and optionally auto-reconcile paid, partial, and unpaid status against 1 to 50 e-invoice xmls."><summary><code>reconcile_camt053_bank_statement</code><span class="hint read">read-only</span><span>Parse an ISO 20022 camt.053, camt.052, or camt.054 XML bank statement (SWIFT MT940 replacement) into …</span></summary><p class="desc">Parse an ISO 20022 camt.053, camt.052, or camt.054 XML bank statement (SWIFT MT940 replacement) into structured JSON + Excel/DATEV CSV, and optionally auto-reconcile PAID, PARTIAL, and UNPAID status against 1 to 50 e-invoice XMLs.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>camtXml</code></td><td>string</td><td>required</td><td>Raw ISO 20022 camt.053, camt.052, or camt.054 XML bank statement string.</td></tr><tr><td><code>invoiceXmlList</code></td><td>string[]</td><td>optional</td><td>Optional array of EN 16931 / KSeF / FatturaPA / Facturae XMLs to reconcile.</td></tr><tr><td><code>csvFormat</code></td><td>string</td><td>optional</td><td>CSV export format returned alongside JSON. One of: excel-csv, datev-bank-csv</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;reconcile_camt053_bank_statement&quot;,
+    &quot;arguments&quot;: {
+      &quot;camtXml&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="summarize_eu_vat_and_gobd_manifest aggregate 1 to 100 european en 16931, ksef, fatturapa, or facturae e-invoices (including automatic netting of typecode 381 credit notes) into statutory eu vat return boxes (german elster ustva kz 81/86/41/46/66/83, french tva ca3, dutch btw 1a-5g, belgian intervat, polish jpk_v7m, spanish modelo 303, italian lipe), intra-eu ec sales lists (zm / icp / modelo 349), duplicate/compliance anomaly check"><summary><code>summarize_eu_vat_and_gobd_manifest</code><span class="hint read">read-only</span><span>Aggregate 1 to 100 European EN 16931, KSeF, FatturaPA, or Facturae e-invoices (including automatic netting of …</span></summary><p class="desc">Aggregate 1 to 100 European EN 16931, KSeF, FatturaPA, or Facturae e-invoices (including automatic netting of TypeCode 381 credit notes) into statutory EU VAT return boxes (German ELSTER UStVA Kz 81/86/41/46/66/83, French TVA CA3, Dutch BTW 1a-5g, Belgian Intervat, Polish JPK_V7M, Spanish Modelo 303, Italian LIPE), intra-EU EC Sales Lists (ZM / ICP / Modelo 349), duplicate/compliance anomaly checks, German GoBD / GDPdU Z3 index.xml, and SHA-256 document integrity hashes with zero data retention.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xmlList</code></td><td>string[]</td><td>required</td><td>Array of 1 to 100 raw EN 16931 / KSeF / FatturaPA / Facturae XML strings (380 invoices &amp; 381 credit notes).</td></tr><tr><td><code>jurisdiction</code></td><td>string</td><td>optional</td><td>Target statutory European VAT return jurisdiction. One of: DE_USTVA, FR_CA3, NL_BTW, BE_INTERVAT, PL_JPK_V7M, ES_MODELO_303, IT_LIQUIDAZIONE_IVA</td></tr><tr><td><code>companyVatId</code></td><td>string</td><td>optional</td><td>Optional own company EU VAT ID (auto-splits Outbound AR sales vs Inbound AP purchases).</td></tr><tr><td><code>defaultDirection</code></td><td>string</td><td>optional</td><td>Fallback ledger direction when companyVatId is not provided. One of: AR_OUTBOUND, AP_INBOUND</td></tr><tr><td><code>periodLabel</code></td><td>string</td><td>optional</td><td>Optional archive/tax period label (e.g. &quot;2026-Q4&quot; or &quot;2026-12&quot;).</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;summarize_eu_vat_and_gobd_manifest&quot;,
+    &quot;arguments&quot;: {
+      &quot;xmlList&quot;: []
+    }
+  }
+}</code></pre></details><details class="tool" data-text="validate_einvoice_xml validate and optionally auto-fix a european en 16931 electronic invoice xml (german xrechnung 3.0, french factur-x 1.07, zugferd 2.3/2.4, belgian peppol bis billing 3.0 ubl 2.1, un/cefact cii, or polish ksef fa(3)) in stateless cloudflare edge memory (zero data retention). returns schematron rule diagnostics and repaired xml when autofix is enabled."><summary><code>validate_einvoice_xml</code><span class="hint read">read-only</span><span>Validate and optionally auto-fix a European EN 16931 electronic invoice XML (German XRechnung 3.0, French …</span></summary><p class="desc">Validate and optionally auto-fix a European EN 16931 electronic invoice XML (German XRechnung 3.0, French Factur-X 1.07, ZUGFeRD 2.3/2.4, Belgian Peppol BIS Billing 3.0 UBL 2.1, UN/CEFACT CII, or Polish KSeF FA(3)) in stateless Cloudflare Edge memory (zero data retention). Returns Schematron rule diagnostics and repaired XML when autoFix is enabled.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>xml</code></td><td>string</td><td>required</td><td>Raw UBL 2.1 Invoice/CreditNote, UN/CEFACT CrossIndustryInvoice (CII), or Polish KSeF FA(3) XML string.</td></tr><tr><td><code>autoFix</code></td><td>boolean</td><td>optional</td><td>When true, deterministically recalculates BR-CO-10..16 exact-cent summations and missing CII @currencyID attributes and returns repairedXml.</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;validate_einvoice_xml&quot;,
+    &quot;arguments&quot;: {
+      &quot;xml&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details><details class="tool" data-text="verify_eu_vat_and_peppol_id mathematically verify european vat ids, national enterprise numbers (french 14-digit siret &amp; 9-digit siren luhn + fr tva mod-97, belgian 10-digit kbo/bce mod-97 &amp; peppol eas 0208, german ust-idnr. iso 7064 mod 11,10 &amp; leitweg-id 0204, polish nip mod-11, italian partita iva luhn, spanish nif/nie/cif, dutch btw/kvk, austrian atu, swiss che mwst) and generate ready-to-paste peppol ubl &amp; factur-x cii "><summary><code>verify_eu_vat_and_peppol_id</code><span class="hint read">read-only</span><span>Mathematically verify European VAT IDs, national enterprise numbers (French 14-digit SIRET &amp; 9-digit SIREN …</span></summary><p class="desc">Mathematically verify European VAT IDs, national enterprise numbers (French 14-digit SIRET &amp; 9-digit SIREN Luhn + FR TVA Mod-97, Belgian 10-digit KBO/BCE Mod-97 &amp; Peppol EAS 0208, German USt-IdNr. ISO 7064 Mod 11,10 &amp; Leitweg-ID 0204, Polish NIP Mod-11, Italian Partita IVA Luhn, Spanish NIF/NIE/CIF, Dutch BTW/KvK, Austrian ATU, Swiss CHE MWST) and generate ready-to-paste Peppol UBL &amp; Factur-X CII XML routing tags with zero VIES dependency.</p><div class="scroll"><table class="params"><thead><tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr></thead><tbody><tr><td><code>identifier</code></td><td>string</td><td>required</td><td>EU VAT number or national business ID (e.g. &quot;BE0403170701&quot;, &quot;73282932000074&quot;, &quot;FR44732829320&quot;, &quot;DE136695976&quot;, &quot;PL5261040828&quot;, &quot;IT00743110157&quot;, &quot;ESB12345674&quot;, &quot;CHE-116.281.710&quot;).</td></tr><tr><td><code>countryHint</code></td><td>string</td><td>optional</td><td>Optional ISO country hint for bare numeric identifiers such as 8-digit Dutch KvK. One of: AUTO, DE, FR, BE, NL, PL, IT, ES …</td></tr></tbody></table></div><p class="note">Example call (required arguments only, placeholder values):</p><pre><code>{
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;verify_eu_vat_and_peppol_id&quot;,
+    &quot;arguments&quot;: {
+      &quot;identifier&quot;: &quot;...&quot;
+    }
+  }
+}</code></pre></details></div>
+
+<h2>Badge</h2>
+<p>Maintain this server? Put its live status in your README:</p>
+<p><img src="../../badge/levelpdf-mcp.svg" alt="MCP status badge" height="20"></p>
+<div class="cmd"><code>[![MCP status](https://mcp.aianytime.net/badge/levelpdf-mcp.svg)](https://mcp.aianytime.net/s/levelpdf-mcp/)</code><button class="copy" data-copy="[![MCP status](https://mcp.aianytime.net/badge/levelpdf-mcp.svg)](https://mcp.aianytime.net/s/levelpdf-mcp/)">Copy</button></div>
+<p class="note" style="margin-top:22px"><a href="https://github.com/AIAnytime/Awesome-MCP-Servers/blob/main/servers/levelpdf-mcp.json">Edit this entry</a> · <a href="https://github.com/AIAnytime/Awesome-MCP-Servers/issues/new?template=report-entry.yml">Report a problem</a></p>
+<section>
+<h2>More in Finance &amp; markets</h2>
+<ul class="chips"><li><a href="../liebreich-mcp-compliance/">Liebreich EU Compliance &amp; XRechnung MCP</a></li><li><a href="../macrodial/">MacroDial</a></li><li><a href="../moedux/">Moedux</a></li><li><a href="../moltnode/">MoltNode by Chord</a></li><li><a href="../moon-catcher-wire/">Moon Catcher Wire</a></li><li><a href="../nyria/">Nyria</a></li><li><a href="../../c/finance/">All of Finance &amp; markets</a></li></ul>
+</section>
+
+<aside class="support" aria-label="Support AI Anytime">
+<div>
+<h2>Support AI Anytime</h2>
+<p>Awesome MCP Servers is free to use, and every listed server is checked each night. Sponsored placements are clearly labelled and never affect a server's checks or status. If the directory is useful to you, subscribe to AI Anytime on YouTube for practical AI and MCP tutorials, or support the project with a donation.</p>
+<a class="yt" href="https://www.youtube.com/@AIAnytime?sub_confirmation=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>Subscribe on YouTube</a>
+</div>
+<div class="btc">
+<span class="eyebrow">Donate Bitcoin</span>
+<p>Send any amount to this BTC address (Bitcoin network only):</p>
+<div class="cmd"><code>bc1qsneqznxpzyxzzv006jthz4c8v8h5cs57myw342</code><button class="copy" data-copy="bc1qsneqznxpzyxzzv006jthz4c8v8h5cs57myw342">Copy</button></div>
+</div>
+</aside>
+<p class="fineprint">Checks record what a server answered, not whether it is safe. A listing is not a security audit; read a server's source and permissions before you connect it.
+<a href="https://github.com/AIAnytime/Awesome-MCP-Servers/blob/main/CONTRIBUTING.md">Add a server</a> · <a href="../../advertise/">Advertise</a> · <a href="../../api/servers.json">JSON</a> · <a href="../../llms.txt">llms.txt</a> · <a href="../../llms-full.txt">llms-full.txt</a></p>
+<p class="fineprint" style="margin-top:8px">Browse: <a href="../../c/developer-tools/">Agents, IDEs &amp; developer tools</a> · <a href="../../c/search/">Search &amp; discovery</a> · <a href="../../c/knowledge-memory/">Knowledge, memory &amp; context</a> · <a href="../../c/media/">Media &amp; generation</a> · <a href="../../c/security/">Security</a> · <a href="../../c/finance/">Finance &amp; markets</a> · <a href="../../c/marketing/">Marketing, content &amp; social</a> · <a href="../../c/cloud-data/">Cloud, ops &amp; data</a> · <a href="../../c/commerce-travel/">Commerce, travel &amp; logistics</a> · <a href="../../c/productivity/">Work &amp; productivity</a> · <a href="../../c/no-auth/">No account needed</a> · <a href="../../c/local/">Local servers</a></p>
+</main>
+<footer><div class="wrap foot">
+<div>
+<h2>AI Anytime</h2>
+<p>Practical AI for all. AI education, research and enablement, rooted in open source. This directory is built and maintained by AI Anytime.</p>
+<p class="links"><a href="https://aianytime.net">aianytime.net</a><a href="https://www.youtube.com/@AIAnytime">YouTube</a><a href="https://github.com/AIAnytime/Awesome-MCP-Servers">GitHub</a></p>
+</div>
+<div class="academy">
+<span class="eyebrow">Research · arXiv 2504.12757</span>
+<h3>MCP Guardian: a security-first layer for MCP-based AI systems.</h3>
+<p>Our paper on securing MCP tool calls with authentication, rate limiting, logging, tracing and WAF scanning, to guard against malicious tool servers and compromised data.</p>
+<a class="cta" href="https://arxiv.org/abs/2504.12757">Read the paper</a>
+</div>
+</div></footer>
+<script>
+document.addEventListener('click',e=>{const b=e.target.closest('button.copy');if(!b)return;
+navigator.clipboard.writeText(b.dataset.copy).then(()=>{const t=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=t,1200)});});
+document.getElementById('theme').addEventListener('click',()=>{const r=document.documentElement;
+const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch(e){}});
+document.getElementById('refresh').addEventListener('click',()=>location.reload());
+
+document.querySelectorAll('.tabs').forEach(tabs=>{tabs.classList.add('js');
+const show=id=>{tabs.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+tabs.querySelectorAll('[data-panel]').forEach(p=>p.classList.toggle('on',p.dataset.panel===id));};
+let saved=null;try{saved=localStorage.getItem('client')}catch(e){}
+show(saved&&tabs.querySelector('[data-tab="'+saved+'"]')?saved:tabs.querySelector('[data-tab]').dataset.tab);
+tabs.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;show(b.dataset.tab);try{localStorage.setItem('client',b.dataset.tab)}catch(e){}});});
+const tq=document.getElementById('toolq');
+if(tq)tq.addEventListener('input',()=>{const terms=tq.value.toLowerCase().split(/\s+/).filter(Boolean);
+document.querySelectorAll('#toollist .tool').forEach(t=>{t.hidden=!terms.every(x=>t.dataset.text.includes(x));});});
+</script>
+
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "5be7a9f93a934725b9bbec4f629dd39d"}'></script>
+</body>
+</html>
