@@ -39,6 +39,8 @@ assistants to tools and data. This repository is two things:
 
 Built and maintained by [AI Anytime](https://www.youtube.com/@AIAnytime). Additions come from the community — see [Contributing](#-contributing).
 
+Want to reach developers choosing MCP servers? See [sponsored placements](https://mcp.aianytime.net/advertise/).
+
 <!-- Spotlight is switched off for now (data/spotlight.json "enabled": false).
 ## 🔦 Spotlight
 

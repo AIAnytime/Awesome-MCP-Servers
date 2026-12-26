@@ -20,6 +20,7 @@ from pathlib import Path
 
 import budget
 import sections
+import ads
 import spotlight
 from lib import CATEGORIES, README, REPO_URL, ROOT, load_servers, render_directory, splice_readme, validate
 
@@ -304,8 +305,10 @@ document.getElementById('refresh').addEventListener('click',()=>location.reload(
 
 
 CSS += sections.SECTION_CSS
-CSS += spotlight.CSS
+CSS += spotlight.CSS + ads.CSS
 spotlight.CATEGORIES = CATEGORIES
+ads.CATEGORIES = CATEGORIES
+AD: dict = {"placements": [], "prices": {"home": 99, "category": 49}, "home_slots": 5, "currency": "USD"}
 SPOT_ROWS: list[dict] = []
 SPOT_CONFIG: dict = {"minimum": 19, "currency": "USD", "checkout": ""}
 SPOT_HOUSE: list[dict] = []
@@ -400,7 +403,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 <body>
 {spotlight.topbar(SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE, root) if SPOT_ON else ""}
 <header class="top"><div class="wrap">
-<nav><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a>{f'<a href="{root}spotlight/">Spotlight</a>' if SPOT_ON else ""}<a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
+<nav><a href="{root}#directory">Directory</a><a href="{root}status/">Status</a><a href="{root}budget/">Context budget</a>{f'<a href="{root}spotlight/">Spotlight</a>' if SPOT_ON else ""}<a href="{root}#learn">Learn</a><a href="{root}#agents">For agents</a><a href="{root}advertise/">Advertise</a><a href="{REPO_URL}">GitHub</a><a class="ytnav" href="{YOUTUBE}?sub_confirmation=1">YouTube</a>
 <button id="refresh" class="icon" type="button" title="Reload for the latest check results" aria-label="Reload page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 <button id="theme" class="icon" type="button" title="Switch between light and dark" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
 </div></header>
@@ -419,7 +422,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 </div>
 </aside>
 <p class="fineprint">Checks record what a server answered, not whether it is safe. A listing is not a security audit; read a server's source and permissions before you connect it.
-<a href="{REPO_URL}/blob/main/CONTRIBUTING.md">Add a server</a> · <a href="{root}api/servers.json">JSON</a> · <a href="{root}llms.txt">llms.txt</a> · <a href="{root}llms-full.txt">llms-full.txt</a></p>
+<a href="{REPO_URL}/blob/main/CONTRIBUTING.md">Add a server</a> · <a href="{root}advertise/">Advertise</a> · <a href="{root}api/servers.json">JSON</a> · <a href="{root}llms.txt">llms.txt</a> · <a href="{root}llms-full.txt">llms-full.txt</a></p>
 <p class="fineprint" style="margin-top:8px">Browse: {browse} · <a href="{root}c/no-auth/">No account needed</a> · <a href="{root}c/local/">Local servers</a></p>
 </main>
 <footer><div class="wrap foot">
@@ -437,6 +440,7 @@ def page(title: str, description: str, body: str, root: str, canonical: str, scr
 </div></footer>
 <script>{COPY_JS}{script}</script>
 {spotlight.floater(SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE, root) if SPOT_ON else ""}
+{ads.analytics(AD)}
 </body>
 </html>
 """
@@ -513,7 +517,7 @@ def index_page(servers: list[dict], reference: list[dict], generated: str) -> st
         },
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
     )
-    band_html, band_js = spotlight.band(SPOT_ROWS, SPOT_CONFIG, servers, SITE_URL, "./") if SPOT_ON else ("", "")
+    band_html, band_js = spotlight.band(SPOT_ROWS, SPOT_CONFIG, servers, SITE_URL, "./") if SPOT_ON else ((ads.cards(AD, "home", "./") or ads.plug("./")), "")
     body = f"""
 <div class="hero">
 <h1>Awesome MCP Servers <span class="by">by AI Anytime</span></h1>
@@ -578,7 +582,7 @@ def collection_page(slug: str, title: str, intro: str, entries: list[dict], gene
 <h1>{esc(title)}</h1>
 <p class="lede">{esc(intro)}</p>
 <p class="note" style="margin:14px 0 22px">{esc(summary)}</p>
-{spotlight.sponsored_cards(spotlight.featured(SPOT_ROWS, slug, 1), "../../", "Top in " + title) if SPOT_ON and slug in CATEGORIES else ""}
+{spotlight.sponsored_cards(spotlight.featured(SPOT_ROWS, slug, 1), "../../", "Top in " + title) if SPOT_ON and slug in CATEGORIES else (ads.cards(AD, slug, "../../", "Sponsored in " + title) or ads.plug("../../")) if slug in CATEGORIES else ""}
 <ul class="list">
 {chr(10).join(card(e, "../../") for e in entries)}
 </ul>
@@ -817,6 +821,11 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
     global SPOT_ROWS, SPOT_CONFIG, SPOT_HOUSE, SPOT_ON
     SPOT_CONFIG, payments = spotlight.load(ROOT)
     SPOT_ON = SPOT_CONFIG.get("enabled", True) is not False
+    global AD
+    AD = ads.load(ROOT)
+    ad_errors = ads.validate(AD)
+    if ad_errors:
+        raise SystemExit("\n".join(ad_errors))
     SPOT_ROWS = spotlight.board(payments, servers)
     SPOT_HOUSE = [e for slug in SPOT_CONFIG.get("house", []) for e in servers if e["slug"] == slug]
     if out.exists():
@@ -879,6 +888,18 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
         board_api = {"generated": generated, "minimum": SPOT_CONFIG["minimum"], "currency": SPOT_CONFIG["currency"],
                      "board": [{"rank": i, "slug": r["entry"]["slug"], "name": r["entry"]["name"], "total_cents": r["total"], "payments": r["payments"], "featured": not r["paused"]} for i, r in enumerate(SPOT_ROWS, 1)]}
         (out / "api" / "spotlight.json").write_text(json.dumps(board_api, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (out / "advertise").mkdir()
+    remote = [e for e in servers if e["status"]["status"] != "unprobed"]
+    ad_body, ad_js = ads.page_body(AD, len(servers), len(remote), sum(e["status"]["status"] == "live" for e in servers))
+    (out / "advertise" / "index.html").write_text(
+        page(
+            "Advertise on Awesome MCP Servers: sponsored placements for MCP and AI developer tools",
+            f"Sponsored placements on the Awesome MCP Servers directory: home page spots from ${AD['prices']['home']}/month and category spots from ${AD['prices']['category']}/month. Open to any company.",
+            ad_body, "../", f"{SITE_URL}/advertise/", ad_js,
+        ),
+        encoding="utf-8",
+    )
+    (out / "api" / "placements.json").write_text(json.dumps(ads.api(AD), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out / "budget").mkdir()
     (out / "api" / "budget.json").write_text(json.dumps(budget.data(servers, tools_dir, generated), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out / "budget" / "index.html").write_text(
@@ -894,7 +915,7 @@ def build_site(out: Path, servers: list[dict], generated: str, tools_dir: Path) 
     )
     (out / "llms.txt").write_text(llms_txt(servers), encoding="utf-8")
     (out / "llms-full.txt").write_text(llms_full_txt(servers, generated), encoding="utf-8")
-    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/", f"{SITE_URL}/budget/"] + ([f"{SITE_URL}/spotlight/"] if SPOT_ON else []) + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
+    urls = [f"{SITE_URL}/", f"{SITE_URL}/status/", f"{SITE_URL}/budget/", f"{SITE_URL}/advertise/"] + ([f"{SITE_URL}/spotlight/"] if SPOT_ON else []) + [f"{SITE_URL}/c/{slug}/" for slug, *_ in hubs] + [f"{SITE_URL}/s/{e['slug']}/" for e in servers]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{esc(u)}</loc><lastmod>{generated[:10]}</lastmod></url>\n" for u in urls)

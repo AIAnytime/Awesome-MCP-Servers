@@ -11,12 +11,16 @@
 // Secrets (wrangler secret put): DODO_WEBHOOK_KEY, GITHUB_TOKEN
 // Vars (wrangler.toml): REPO, BRANCH, WORKFLOW, CURRENCY, MIN_CENTS
 
+import { handleAds } from "./ads.js";
+
 const LEDGER = "data/sponsors.json";
 const TOLERANCE_SECONDS = 300;
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const ads = await handleAds(request, env, url, ctx);
+    if (ads) return ads;
     if (request.method === "GET" && url.pathname === "/") return new Response("MCP Spotlight webhook: ok\n");
     if (request.method !== "POST" || url.pathname !== "/webhook/dodo") return new Response("Not found\n", { status: 404 });
 

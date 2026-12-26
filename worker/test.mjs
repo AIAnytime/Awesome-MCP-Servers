@@ -119,4 +119,59 @@ assert.equal(ledger.payments.length, 1, "recorded after a retry");
 // 7. other events are ignored
 assert.deepEqual(await (await worker.fetch(signed({ type: "payment.failed", data: {} }), env)).json(), { ignored: "payment.failed" });
 
+// 8. advertising: placement requests, admin listing, click redirects
+{
+  const store = new Map();
+  const kv = {
+    get: async (k, type) => { const v = store.get(k); return v == null ? null : type === "json" ? JSON.parse(v) : v; },
+    put: async (k, v) => { store.set(k, v); },
+    list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
+  };
+  const aenv = { ...env, ADS: kv, ADMIN_KEY: "admin-secret", SITE_URL: "https://mcp.aianytime.net" };
+  const prevFetch = globalThis.fetch;
+  let issueBodies = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.pathname === "/api/placements.json") return Response.json({ placements: [{ id: "acme-home", url: "https://acme.example/?ref=x" }] });
+    if (u.pathname.endsWith("/issues") && init.method === "POST") { issueBodies.push(init.body); return Response.json({ number: 7 }, { status: 201 }); }
+    if (/\/issues\/7$/.test(u.pathname)) return Response.json({});
+    return prevFetch(url, init);
+  };
+  const form = (body, ip = "1.2.3.4") => new Request("https://w.example/ads/request", {
+    method: "POST", body: JSON.stringify(body),
+    headers: { "content-type": "application/json", origin: "https://mcp.aianytime.net", "cf-connecting-ip": ip },
+  });
+  const good = { company: "Acme", website: "https://acme.example", email: "ads@acme.example", slot: "home", budget: "$99", message: "hi" };
+
+  let r = await worker.fetch(form(good), aenv);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("access-control-allow-origin"), "https://mcp.aianytime.net");
+  assert.equal(issueBodies.length, 1, "owner notified");
+  assert.ok(!issueBodies[0].includes("acme"), "no personal details in the public issue");
+
+  assert.equal((await worker.fetch(form({ ...good, email: "nope" }), aenv)).status, 422, "bad email rejected");
+  assert.equal((await worker.fetch(form({ ...good, slot: "billboard" }), aenv)).status, 422, "bad slot rejected");
+  const before = [...store.keys()].filter((k) => k.startsWith("req:")).length;
+  assert.equal((await worker.fetch(form({ ...good, fax: "spam" }), aenv)).status, 200, "honeypot looks fine to bots");
+  assert.equal([...store.keys()].filter((k) => k.startsWith("req:")).length, before, "honeypot not stored");
+
+  for (let i = 0; i < 4; i++) await worker.fetch(form(good, "9.9.9.9"), aenv);
+  assert.equal((await worker.fetch(form(good, "9.9.9.9"), aenv)).status, 200);
+  assert.equal((await worker.fetch(form(good, "9.9.9.9"), aenv)).status, 429, "rate limited per IP");
+
+  assert.equal((await worker.fetch(new Request("https://w.example/ads/requests"), aenv)).status, 401, "admin needs the key");
+  const list = await (await worker.fetch(new Request("https://w.example/ads/requests", { headers: { authorization: "Bearer admin-secret" } }), aenv)).json();
+  assert.equal(list.requests[0].company, "Acme");
+
+  r = await worker.fetch(new Request("https://w.example/go/acme-home"), aenv);
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get("location"), "https://acme.example/?ref=x");
+  r = await worker.fetch(new Request("https://w.example/go/unknown"), aenv);
+  assert.equal(r.headers.get("location"), "https://mcp.aianytime.net/", "unknown ids never redirect off-site");
+  const clicks = await (await worker.fetch(new Request("https://w.example/ads/clicks", { headers: { authorization: "Bearer admin-secret" } }), aenv)).json();
+  assert.equal(clicks.clicks[0].placement, "acme-home");
+  assert.equal(clicks.clicks[0].clicks, 1);
+  globalThis.fetch = prevFetch;
+}
+
 console.log("worker tests: all passed");
