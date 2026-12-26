@@ -39,6 +39,7 @@ assistants to tools and data. This repository is two things:
 
 Built and maintained by [AI Anytime](https://www.youtube.com/@AIAnytime). Additions come from the community — see [Contributing](#-contributing).
 
+<!-- Spotlight is switched off for now (data/spotlight.json "enabled": false).
 ## 🔦 Spotlight
 
 Sponsored spots on the [MCP Spotlight board](https://mcp.aianytime.net/spotlight/), updated automatically. Rank is the total paid; pay once from $19 and you are never removed, only pushed down. Spots are placement only: they never change a server's checks or its place in the list below.
@@ -52,10 +53,10 @@ Sponsored spots on the [MCP Spotlight board](https://mcp.aianytime.net/spotlight
 </p>
 
 **[Claim a spot →](https://mcp.aianytime.net/spotlight/)**
+-->
 
 ## 🗒 Contents
 
-- [Spotlight](#-spotlight)
 - [Servers in this repo](#-servers-in-this-repo)
 - [Quick start](#-quick-start)
 - [Community directory](#-community-directory)
