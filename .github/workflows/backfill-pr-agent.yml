@@ -1,10 +1,16 @@
-name: Backfill PR-Agent reviews
+name: PR-Agent review
 
+# GitHub blocks pull_request_target on public repositories by default, so new
+# PRs are reviewed on a schedule instead. This runs only the code on main: it
+# never checks out or executes code from a pull request. PR-Agent reads each
+# PR's diff through the GitHub API.
 on:
+  schedule:
+    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       pr_number:
-        description: "One PR number (leave blank to review every open, non-draft PR)"
+        description: "One PR number to review now (leave blank to review new, unreviewed PRs)"
         required: false
         type: string
 
@@ -13,40 +19,67 @@ permissions:
   issues: write
   pull-requests: write
 
+concurrency:
+  group: pr-agent-review
+  cancel-in-progress: false
+
+env:
+  REVIEWED_LABEL: pr-agent-reviewed
+  # PRs opened before this were triaged by hand and are not auto-reviewed.
+  REVIEW_SINCE: "2026-12-26T13:13:17Z"
+  MAX_PER_RUN: "15"
+
 jobs:
-  backfill:
+  review:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install PR-Agent CLI
-        run: python -m pip install --disable-pip-version-check pr-agent
+      - name: Install PR-Agent CLI (pinned)
+        run: python -m pip install --disable-pip-version-check "pr-agent==0.51.0"
 
-      - name: Review existing pull requests
+      - name: Review pull requests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           config.model: "gemini/gemini-3.8-flash"
           config.fallback_models: '[]'
+          pr_reviewer.extra_instructions: >-
+            Review this repository as a strict community directory for Model Context Protocol servers.
+            Check CONTRIBUTING.md requirements: exactly one server per PR; a real MCP server using
+            stdio, Streamable HTTP, or SSE; publicly reachable repository, package, or hosted endpoint;
+            valid category and transport; accurate one-sentence factual description; no promotional
+            claims or tracking parameters; no duplicate server name, product, or domain; valid endpoint
+            for hosted entries; and generated README consistency. Pay special attention to false claims,
+            undisclosed affiliation, dead links, authentication requirements, security-sensitive claims,
+            and entries that merely wrap a generic API without implementing MCP. Clearly separate
+            verified facts from claims made by the submitter. Flag uncertainty rather than guessing.
           PR_NUMBER: ${{ inputs.pr_number }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -uo pipefail
+          gh label create "$REVIEWED_LABEL" --repo "$GH_REPO" --color ededed \
+            --description "Reviewed by PR-Agent" 2>/dev/null || true
 
-          if [[ -n "$PR_NUMBER" ]]; then
+          if [[ -n "${PR_NUMBER:-}" ]]; then
             numbers="$PR_NUMBER"
           else
-            numbers="$(gh pr list --repo "$GH_REPO" --state open --limit 100 --json number,isDraft --jq '.[] | select(.isDraft == false) | .number')"
+            numbers="$(gh pr list --repo "$GH_REPO" --state open --limit 200 \
+              --json number,isDraft,createdAt,labels,author \
+              --jq "[.[] | select(.isDraft == false and .createdAt >= \"$REVIEW_SINCE\"
+                      and (.author.is_bot | not)
+                      and ([.labels[].name] | index(\"$REVIEWED_LABEL\") | not))]
+                    | sort_by(.createdAt) | .[:${MAX_PER_RUN}] | .[].number")"
           fi
 
           if [[ -z "$numbers" ]]; then
-            echo "No open, non-draft pull requests found."
+            echo "No pull requests to review."
             exit 0
           fi
 
@@ -56,6 +89,7 @@ jobs:
             url="https://github.com/$GH_REPO/pull/$number"
             echo "::group::Reviewing $url"
             if pr-agent --pr_url "$url" review; then
+              gh pr edit "$number" --repo "$GH_REPO" --add-label "$REVIEWED_LABEL" >/dev/null
               echo "Review completed for PR #$number"
             else
               echo "::warning::PR-Agent failed for PR #$number"
@@ -65,5 +99,5 @@ jobs:
             sleep 10
           done <<< "$numbers"
 
-          echo "Backfill finished. Failed reviews: $failures"
+          echo "Finished. Failed reviews: $failures"
           [[ "$failures" -eq 0 ]]
