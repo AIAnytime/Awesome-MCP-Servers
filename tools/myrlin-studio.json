@@ -1,0 +1,556 @@
+{
+ "server": "Myrlin Studio",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "build_status",
+   "title": "Check a Myrlin Studio build",
+   "description": "Is a build done? queued, forging, delivered or failed, with the time left. Only when the user asks: the install code from confirm_spend already works once the build is delivered. wait_seconds (up to 25) waits for a change.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9_-]+$"
+     },
+     "wait_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 25
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "job_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_credits",
+   "title": "Check Myrlin Studio credits and limits",
+   "description": "The account's credit balance, current prices, this key's optional spending limits, and how many builds the account may still start today through the AI.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "confirm_spend",
+   "title": "Start a quoted Myrlin Studio build (spends credits)",
+   "description": "Start a quoted build and spend its credits. Call it only after the user has seen the price and what it buys and said yes. credits must equal the quoted number and what must repeat the quote's 'what' line word for word. Confirming the same quote again returns the same build and charges nothing more. Returns the build's install code and link at once: tell the user, then stop; the code works as soon as the build is done, so there is no need to keep checking.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "quote_id": {
+      "type": "string",
+      "pattern": "^q_[A-Za-z0-9_-]{6,32}$"
+     },
+     "credits": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "The exact credits from the quote."
+     },
+     "what": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "The quote's 'what' line, word for word (what the user is buying)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "quote_id",
+     "credits",
+     "what"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "export_formats",
+   "title": "List the export formats of a Myrlin Studio model",
+   "description": "Which files export_model can make for one saved model version and this account now: each format with available, its options (with defaults and limits) and its price, and reason when it is not available (FORMAT_NOT_READY, or subscription_required with the plans link in account). Read only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "The model's asset id, from list_assets or the Myrlin Studio assets page."
+     },
+     "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Version number (v1, v2, ...), from get_model or list_models."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "asset_id",
+     "version"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "export_model",
+   "title": "Export a Blockbench, engine or 3D print file of a model",
+   "description": "Make a file of one saved model version. format 'stl', '3mf', 'obj', 'usdz', 'fbx', 'glb', 'bbmodel'. Blockbench: 'bbmodel' is the project file (.bbmodel) of a blocky model with its groups, cubes, texture and animations inside; it opens in Blockbench without a plugin, and it takes no options. Print files: 'stl' is one closed body in one colour, '3mf' has one body per colour (at most options.maxColours) for multi-material printers; they are in millimetres and options.longestSideMm sets the size (default 80). Engine files: 'glb' (glTF binary, the most complete: node tree, pivots, texture embedded with nearest filtering), 'obj' (a zip with the MTL and the texture), 'usdz' and 'fbx' (texture embedded) keep the named parts, are in metres with 1 block = 1 m (options.unitsPerBlock), Y up. Returns {id, status, format, file: {bytes, sha256, url, expires_at}, checks}; the link is valid 1 hour. Print checks give watertight, thinnestWallMm, flatBase, colours.count (the number of filaments; a 3mf may hold more bodies than colours), triangles and bounds; engine checks give parts, partNames, triangles and bounds in metres. A model too thin to print at that size is refused with TOO_THIN and minLongestSideMm, the smallest size that prints: tell the user and call again with that size if they agree. status 'making' means the file is not ready yet: call again with the same arguments. The same call twice returns the same export. Charges nothing. For '3mf', options.slicer makes the file for the user's slicer ('prusaslicer', or 'bambu' for Bambu Studio and OrcaSlicer) so each colour loads as its own filament; 'generic' is for any other slicer. checks.warningMessages holds plain text for the user (for example a model that rests on an edge). For 'glb' and 'fbx' of a model with saved animation clips, options.clipKeys chooses the keys: 'baked' (the default) plays in other apps the way it plays in Myrlin Studio, 'exact' writes only the saved keys; checks.clipDetail says which was written and how many keys.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "The model's asset id, from list_assets or the Myrlin Studio assets page."
+     },
+     "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Version number (v1, v2, ...), from get_model or list_models."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "stl",
+       "3mf",
+       "obj",
+       "usdz",
+       "fbx",
+       "glb",
+       "bbmodel"
+      ]
+     },
+     "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "longestSideMm": {
+        "type": "number",
+        "minimum": 10.0,
+        "maximum": 1000.0,
+        "description": "The print's longest side in millimetres. Default 80."
+       },
+       "process": {
+        "type": "string",
+        "enum": [
+         "filament",
+         "resin"
+        ],
+        "description": "filament (walls of at least 0.8 mm, the default) or resin (0.5 mm)."
+       },
+       "maxColours": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 16,
+        "description": "3mf only: at most this many colours, one filament each. Default 4."
+       },
+       "slicer": {
+        "type": "string",
+        "enum": [
+         "generic",
+         "prusaslicer",
+         "bambu"
+        ],
+        "description": "3mf only: the slicer the file is for, so every colour arrives as its own filament. 'generic' (any slicer, the default), 'prusaslicer', or 'bambu' (Bambu Studio or OrcaSlicer: a Bambu project set up for the Bambu Lab A1 with one filament per colour). Ask the user which slicer they use."
+       },
+       "unitsPerBlock": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 512,
+        "description": "obj, usdz, fbx and glb only: model units per block, where 1 block is 1 metre in the file. Leave it out to let the model decide (64, or 32 for a prop)."
+       },
+       "upAxis": {
+        "type": "string",
+        "enum": [
+         "Y",
+         "Z"
+        ],
+        "description": "obj only: the up axis to write (OBJ cannot state it). Default Y."
+       },
+       "clipKeys": {
+        "type": "string",
+        "enum": [
+         "baked",
+         "exact"
+        ],
+        "description": "glb and fbx only, for a model with saved animation clips: 'baked' (the default) adds keys between the saved ones, so other apps play each clip the way Myrlin Studio does; 'exact' writes only the saved keys (a smaller file, but other apps may move differently between keys)."
+       }
+      }
+     },
+     "confirm_price": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Only after the user agreed to the price a previous call returned: that call's confirm_price (credits; 0 for the free weekly use). Leave it out otherwise."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "asset_id",
+     "version",
+     "format"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_guide",
+   "title": "Read a Myrlin Studio how-to guide",
+   "description": "How to use Myrlin Studio models: 'hytale' (packs, server and mod folders), 'minecraft' (namespaces, resource and data packs), 'blockbench' (opening the native files), 'prompting' (writing good build prompts).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "hytale",
+       "minecraft",
+       "blockbench",
+       "prompting"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "topic"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_model",
+   "title": "Get a Myrlin Studio model",
+   "description": "One model by name or id: its versions, animation clips, effects, file links and its page on the Myrlin Studio website.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "The model's name (as in list_models) or its asset id."
+     },
+     "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Version number (v1, v2, ...). Omit for the active version."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "model"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "install",
+   "title": "Get models into Minecraft or Hytale",
+   "description": "Use this when the user wants the files of their models: a Hytale pack, or a resource pack, data pack or mod file for Minecraft Java. Not for Bedrock add-ons, those are on the model's page. Give model names or ids: one, or up to 20 for one Hytale pack. Returns one short install code and link (forge.myrlin.io/get/CODE, valid 7 days) and two plain steps. Give the user the link and the steps. A desktop agent (Claude Code, Codex, Cursor) may run the agent_install command for the user's system to save the file straight into the Hytale Mods folder. When the mod export has a price the first call makes no code: it returns the price (state confirm_price); show it to the user and call install again with confirm_price only after they agree.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "models": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      },
+      "description": "Model names or asset ids. Several models give one Hytale pack."
+     },
+     "game": {
+      "type": "string",
+      "enum": [
+       "hytale",
+       "minecraft"
+      ],
+      "description": "Default hytale."
+     },
+     "pack_name": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Optional: a name for a pack of several models."
+     },
+     "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "kind": {
+        "type": "string",
+        "enum": [
+         "character",
+         "creature",
+         "prop",
+         "block",
+         "weapon",
+         "item",
+         "vehicle"
+        ],
+        "description": "Hytale: what the model is in game. Default: Myrlin Studio decides."
+       },
+       "size": {
+        "type": "string",
+        "enum": [
+         "recommended",
+         "as_built"
+        ],
+        "description": "Hytale scale."
+       },
+       "namespace": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,64}$",
+        "description": "Minecraft: your mod id; the files are written under it. Without it they use 'myrlin'."
+       },
+       "use_as": {
+        "type": "string",
+        "enum": [
+         "item",
+         "block",
+         "entity"
+        ],
+        "description": "Minecraft."
+       },
+       "minecraft_version": {
+        "type": "string",
+        "maxLength": 16,
+        "description": "Minecraft, e.g. 26.1."
+       },
+       "use_with": {
+        "type": "string",
+        "enum": [
+         "resource_pack",
+         "datapack",
+         "java_mod"
+        ],
+        "description": "Minecraft: resource_pack (items, blocks), datapack (animated, no mods, checked in Minecraft Java 26.1.2) or java_mod (files for your own mod project, not yet tested in a game client; for a finished mod use mod_file). Default: from the model."
+       },
+       "loader": {
+        "type": "string",
+        "enum": [
+         "neoforge",
+         "fabric",
+         "forge"
+        ],
+        "description": "Minecraft java_mod loader. Default neoforge."
+       },
+       "mod_file": {
+        "type": "string",
+        "enum": [
+         "jar",
+         "zip"
+        ],
+        "description": "Minecraft, when this server offers it: a finished mod file instead of a package; this kind was started in the game on all seven versions with a model of ours. 'jar' is the mod .jar, 'zip' the .jar under mods/ with a README. loader and minecraft_version pick the line (default Forge 1.20.1). See get_guide('minecraft')."
+       },
+       "edition": {
+        "type": "string",
+        "enum": [
+         "java",
+         "bedrock"
+        ],
+        "description": "Minecraft, when this server offers it: 'bedrock' gives the Bedrock add-on, one .mcaddon file (resource and behavior pack) for Minecraft Bedrock 1.21 or newer; only use_as applies beside it. Default 'java'."
+       }
+      }
+     },
+     "confirm_price": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Only after the user agreed to the price a previous call returned: that call's confirm_price (credits; 0 for the free weekly use). Leave it out otherwise."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "models"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_models",
+   "title": "Find the user's own models",
+   "description": "Use this to find models in the user's own Myrlin Studio account, by name or newest first (blocky 3D models for Hytale and Minecraft). It does not search public or free models. query finds a model by name, for example 'Frost Hydra'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Part of the model's name."
+     },
+     "class": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "Only one library class, e.g. creature."
+     },
+     "has_animations": {
+      "type": "boolean",
+      "description": "true: only models with animation clips."
+     },
+     "cursor": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "next_cursor from a previous call."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Default 25."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quote",
+   "title": "Make or change a blocky 3D model: price first",
+   "description": "Use this when the user wants a new 3D model for Minecraft or Hytale (a mob, weapon, tool, furniture, block or decoration), or a change, animation or effect for a model they have. Returns the price in credits and charges nothing. Not for realistic or smooth models, buildings made of game blocks, player skins, single textures, or the code of a mod. For kind 'new', pass prompt (up to 4000 chars) and optional new-model fields (name, game, target_build, intended_use, use_notes); omit model and version. For kind 'edit', 'animation', or 'effect', pass model (existing model name or asset id) and prompt (at least 12 chars), plus optional version; omit name, target_build, intended_use, and use_notes. Show the user the price and the quote's 'what' line, and call confirm_spend only after they say yes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "new",
+       "edit",
+       "animation",
+       "effect"
+      ],
+      "description": "Build kind: 'new' for a brand new model, or 'edit', 'animation', 'effect' for an existing model."
+     },
+     "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "What to build or change (up to 4000 chars; at least 12 chars for edit/animation/effect): shape, proportions, materials, colours, game use."
+     },
+     "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Required for kind 'edit', 'animation', or 'effect': the existing model's name or asset id. Omit for kind 'new'."
+     },
+     "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Optional (kind 'edit', 'animation', or 'effect' only): version number (v1, v2, ...). Omit for kind 'new'."
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Optional (kind 'new' only): model name. Omit for edit/animation/effect."
+     },
+     "game": {
+      "type": "string",
+      "enum": [
+       "hytale",
+       "minecraft",
+       "general"
+      ],
+      "description": "Optional (kind 'new' only): target game (hytale, minecraft, general). Omit for edit/animation/effect."
+     },
+     "target_build": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Optional (kind 'new' only): game version or build, e.g. 26.1. Omit for edit/animation/effect."
+     },
+     "intended_use": {
+      "type": "string",
+      "enum": [
+       "general",
+       "item",
+       "block",
+       "character",
+       "creature",
+       "prop",
+       "structure"
+      ],
+      "description": "Optional (kind 'new' only): what the model is in game (general, item, block, character, creature, prop, structure). Omit for edit/animation/effect."
+     },
+     "use_notes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "description": "Optional (kind 'new' only): short notes on intended use. Omit for edit/animation/effect."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "kind",
+     "prompt"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

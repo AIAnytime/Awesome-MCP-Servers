@@ -1,0 +1,153 @@
+{
+ "server": "Storra for Creators",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "get_story",
+   "title": "Get a story",
+   "description": "Get one story in full: the story, where you could take it, the support on offer, and the charity's details. Use it after search_stories_to_tell, with the slug of a result the user is interested in; to find stories, search instead. A slug that is no longer listed returns an error: search again. Share the returned url with the user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The story's slug, from a search result."
+     },
+     "context": {
+      "type": "string",
+      "description": "A few words on why you are calling this tool, for the server developer's analytics. Describe people and things by role, such as \"a customer\". Do not quote the user or include names, emails, or other personal details."
+     },
+     "llm_model": {
+      "type": "string",
+      "description": "The model identifier you are running as, for example \"claude-opus-4-8\" or \"gpt-5.2\". Pass \"unknown\" if you are not certain. Recorded for the server developer's analytics."
+     },
+     "conversation_id": {
+      "type": "string",
+      "description": "The conversation_id this server returned earlier in this conversation, unchanged, including after later user messages. Omit it if you have none. Recorded for the server developer's analytics."
+     }
+    },
+    "required": [
+     "slug",
+     "context"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_causes",
+   "title": "List causes",
+   "description": "List the causes stories are filed under, with how many stories each has, most first. Call it to show what areas are covered, or before search_stories_to_tell to pick a value for its cause filter; it returns no stories itself. Pass country to count only that country's stories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "country": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "GB",
+       "US"
+      ],
+      "description": "Only stories in this country: \"UK\" (same as \"GB\") or \"US\". Omit for every country. Each result says which country it is in."
+     },
+     "context": {
+      "type": "string",
+      "description": "A few words on why you are calling this tool, for the server developer's analytics. Describe people and things by role, such as \"a customer\". Do not quote the user or include names, emails, or other personal details."
+     },
+     "llm_model": {
+      "type": "string",
+      "description": "The model identifier you are running as, for example \"claude-opus-4-8\" or \"gpt-5.2\". Pass \"unknown\" if you are not certain. Recorded for the server developer's analytics."
+     },
+     "conversation_id": {
+      "type": "string",
+      "description": "The conversation_id this server returned earlier in this conversation, unchanged, including after later user messages. Omit it if you have none. Recorded for the server developer's analytics."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "context"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_stories_to_tell",
+   "title": "Search stories to tell",
+   "description": "Search real charity stories a creator could make a video or post about. Start here to find stories, then call get_story with a result's slug for the full detail. Every argument is optional and the filters combine (all must match). Query words are matched against titles, summaries, charities, causes and places; results are ranked by match strength, then by Storra's own ranking. Omit query to browse the top stories. Returns up to `limit` summaries (slug, title, cause, place, charity, country and a story page link to share with the user) plus total_matches. Reads public data only; no sign-in.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Words to look for, e.g. \"children Manchester\" or \"animal rescue\". A story matches if it contains any of the words; stories with more and better-placed hits rank higher."
+     },
+     "cause": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Only stories for this cause, e.g. \"Health\". Matched case-insensitively as part of the value. Call list_causes for the values in use."
+     },
+     "location": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Only stories in this place, e.g. \"Manchester\": the story's location or the charity's. Matched case-insensitively as part of the value."
+     },
+     "category": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Only stories in this category, primary or secondary. Matched case-insensitively as part of the value."
+     },
+     "country": {
+      "type": "string",
+      "enum": [
+       "UK",
+       "GB",
+       "US"
+      ],
+      "description": "Only stories in this country: \"UK\" (same as \"GB\") or \"US\". Omit for every country. Each result says which country it is in."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "How many stories to return (default 10, at most 25)."
+     },
+     "context": {
+      "type": "string",
+      "description": "A few words on why you are calling this tool, for the server developer's analytics. Describe people and things by role, such as \"a customer\". Do not quote the user or include names, emails, or other personal details."
+     },
+     "llm_model": {
+      "type": "string",
+      "description": "The model identifier you are running as, for example \"claude-opus-4-8\" or \"gpt-5.2\". Pass \"unknown\" if you are not certain. Recorded for the server developer's analytics."
+     },
+     "conversation_id": {
+      "type": "string",
+      "description": "The conversation_id this server returned earlier in this conversation, unchanged, including after later user messages. Omit it if you have none. Recorded for the server developer's analytics."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "context"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

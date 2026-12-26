@@ -1,0 +1,399 @@
+{
+ "server": "ASOAPI",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "analyze_app_pain_points",
+   "title": "Analyze 1-2 Star Review Pain Points",
+   "description": "Mine negative reviews (1-2 stars) of any App Store or Google Play app, cluster complaints into quantified themes, extract recurring phrases, identify version regressions, and return actionable product angles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "appId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Apple track ID or Google Play package ID"
+     },
+     "store": {
+      "type": "string",
+      "enum": [
+       "apple",
+       "google_play"
+      ],
+      "description": "Optional explicit store override"
+     },
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter country code"
+     },
+     "pages": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "default": 3,
+      "description": "Pages of reviews to scan (50/page)"
+     },
+     "maxRating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "default": 2,
+      "description": "Upper star threshold for negative reviews"
+     }
+    },
+    "required": [
+     "appId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "find_breakout_apps",
+   "title": "Find Breakout Indie Apps",
+   "description": "Scan App Store Top Grossing / Top Free / Top Paid charts by category and country, enrich release dates & rating counts, and surface recently launched indie breakout apps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter country code (us, gb, jp, de, etc.)"
+     },
+     "genre": {
+      "type": "string",
+      "default": "health-fitness",
+      "description": "Category slug (e.g. health-fitness, productivity, utilities, photo-video, finance, education, all) or numeric genre ID"
+     },
+     "chart": {
+      "type": "string",
+      "enum": [
+       "top-grossing",
+       "top-free",
+       "top-paid"
+      ],
+      "default": "top-grossing",
+      "description": "App Store chart feed"
+     },
+     "maxAgeDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Filter to apps released within the last N days (e.g. 180 or 365)"
+     },
+     "maxRatings": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Filter to apps with at most N total ratings (great for finding indie apps)"
+     },
+     "minRatings": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Filter to apps with at least N total ratings (removes tiny-sample noise)"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20,
+      "description": "Max breakout apps to return"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "find_rising_apps",
+   "title": "Find Rising Apps & Chart Movers",
+   "description": "Compare daily historical App Store chart snapshots to spot newly entered apps and fastest rank climbers over the last N days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter storefront country code"
+     },
+     "genre": {
+      "type": "string",
+      "default": "health-fitness",
+      "description": "Category slug (e.g. health-fitness, productivity, all)"
+     },
+     "chart": {
+      "type": "string",
+      "enum": [
+       "top-grossing",
+       "top-free"
+      ],
+      "default": "top-grossing",
+      "description": "App Store chart feed"
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90,
+      "default": 7,
+      "description": "Lookback window in days"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 25,
+      "description": "Max rising apps to return"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "get_app_details",
+   "title": "Get App Details",
+   "description": "Retrieve full store metadata, rating count, average rating, release date, version, and genres for an Apple App ID or Google Play package ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "appId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Apple track ID (e.g. \"389801252\") or Google Play package (e.g. \"com.instagram.android\")"
+     },
+     "store": {
+      "type": "string",
+      "enum": [
+       "apple",
+       "google_play"
+      ],
+      "description": "Optional explicit store override"
+     },
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter country code"
+     }
+    },
+    "required": [
+     "appId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "get_app_rank_history",
+   "title": "Get App Daily Rank History",
+   "description": "Retrieve stored daily App Store chart ranking and rating count history for a specific Apple App ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "appId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Apple track ID (e.g. 1502936453)"
+     },
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter country code"
+     },
+     "chart": {
+      "type": "string",
+      "enum": [
+       "top-grossing",
+       "top-free"
+      ],
+      "default": "top-grossing",
+      "description": "Chart feed"
+     },
+     "genre": {
+      "type": "string",
+      "description": "Optional category slug filter"
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90,
+      "default": 30,
+      "description": "Days of history to return"
+     }
+    },
+    "required": [
+     "appId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "get_app_reviews",
+   "title": "Get App Reviews",
+   "description": "Fetch recent or most helpful customer reviews from App Store or Google Play with optional star-rating filtering.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "appId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Apple track ID or Google Play package ID"
+     },
+     "store": {
+      "type": "string",
+      "enum": [
+       "apple",
+       "google_play"
+      ],
+      "description": "Optional explicit store override"
+     },
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter country code"
+     },
+     "pages": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 2,
+      "description": "Number of review pages (50 reviews/page)"
+     },
+     "minRating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 1,
+      "description": "Minimum star rating"
+     },
+     "maxRating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 5,
+      "description": "Maximum star rating (set 2 for 1-2 star negative reviews)"
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "mostRecent",
+       "mostHelpful"
+      ],
+      "default": "mostRecent",
+      "description": "Sort order"
+     }
+    },
+    "required": [
+     "appId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "optimize_ios_metadata",
+   "title": "Optimize iOS 30/30/100 Metadata",
+   "description": "Audit and optimize iOS App Store Connect Title (30 chars), Subtitle (30 chars), and Keyword Field (100 chars): strips comma spaces, duplicates with Title/Subtitle, plurals, and Apple free stopwords.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "App Store Title (max 30 chars)"
+     },
+     "subtitle": {
+      "type": "string",
+      "default": "",
+      "description": "App Store Subtitle (max 30 chars)"
+     },
+     "keywords": {
+      "type": "string",
+      "description": "Comma-separated iOS Keyword Field (max 100 chars)"
+     },
+     "locale": {
+      "type": "string",
+      "default": "en-US",
+      "description": "Target App Store locale"
+     }
+    },
+    "required": [
+     "title",
+     "keywords"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "research_aso_keywords",
+   "title": "Research ASO Keywords",
+   "description": "Evaluate App Store keyword popularity, ranking difficulty, opportunity score, live Apple autocomplete suggestions, and top-10 ranking competitors.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "term": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Seed keyword to score"
+     },
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter storefront country code"
+     },
+     "expand": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also pull prefix-expanded autocomplete suggestions"
+     }
+    },
+    "required": [
+     "term"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "search_apps",
+   "title": "Search App Store & Google Play",
+   "description": "Search Apple App Store or Google Play by keyword across 2-letter country storefronts (e.g. us, gb, jp, de). Returns ranked app IDs, developer, price, average rating, rating count, release date, and store URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "term": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Search keyword, e.g. \"habit tracker\" or \"ai voice notes\""
+     },
+     "store": {
+      "type": "string",
+      "enum": [
+       "apple",
+       "google_play"
+      ],
+      "default": "apple",
+      "description": "Target store"
+     },
+     "country": {
+      "type": "string",
+      "default": "us",
+      "description": "2-letter storefront country code (e.g. us, gb, jp, de)"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "default": 10,
+      "description": "Max apps to return"
+     }
+    },
+    "required": [
+     "term"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  }
+ ]
+}

@@ -1,0 +1,760 @@
+{
+ "server": "LevelPDF MCP",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "batch_validate_and_render_einvoices",
+   "description": "Batch-validate, auto-repair (EN 16931 BR-CO-10..16 cent rounding, currency attributes, and German KoSIT BR-DE-18 #SKONTO# trailing newline syntax), and optionally render 1 to 100 European e-invoices (Peppol BIS 3.0 UBL, XRechnung 3.0.2, Factur-X 1.07 / ZUGFeRD 2.4, KSeF FA(3), FatturaPA, Facturae) into readable A4 PDFs (with SEPA GiroCode QR) or archival ISO 19005-3 PDF/A-3b hybrids packaged in a single .ZIP with a signed Vector-QR Batch Compliance Certificate.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xmlList"
+    ],
+    "properties": {
+     "xmlList": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of 1 to 100 raw UBL 2.1, UN/CEFACT CII, KSeF FA(3), FatturaPA, or Facturae XML strings."
+     },
+     "autoFix": {
+      "type": "boolean",
+      "default": true,
+      "description": "Automatically repair deterministic cent-rounding drift and KoSIT BR-DE-18 #SKONTO# formatting."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "readable-a4-pdf",
+       "facturx-pdfa3b-hybrid",
+       "repaired-xml-only"
+      ],
+      "default": "readable-a4-pdf",
+      "description": "Output packaging mode when includeZipBase64 is true."
+     },
+     "includeZipBase64": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true to return a base64-encoded .ZIP archive containing rendered PDFs, repaired XMLs, CSV summary, and Batch Compliance Certificate PDF."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bridge_stripe_to_einvoice",
+   "description": "Convert a Stripe Invoice JSON payload into a compliant European EN 16931 e-invoice: German XRechnung 3.0 UBL, Belgian Peppol BIS Billing 3.0 UBL, French Factur-X 1.07 CII XML, or base64-encoded ISO 19005-3 PDF/A-3b hybrid Factur-X PDF.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "stripePayload"
+    ],
+    "properties": {
+     "stripePayload": {
+      "type": "object",
+      "description": "Stripe Invoice JSON object (number, currency, subtotal, tax, total, customer, lines, etc.)."
+     },
+     "outputFormat": {
+      "type": "string",
+      "enum": [
+       "xrechnung-ubl",
+       "peppol-ubl",
+       "facturx-cii",
+       "facturx-pdf"
+      ],
+      "default": "xrechnung-ubl",
+      "description": "Desired output format (XML or hybrid ISO 19005-3 PDF/A-3b base64)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "build_sepa_epc_qr_payload",
+   "description": "Build and validate an official EPC069-12 v002 UTF-8 SEPA Credit Transfer QR payload (German GiroCode / Belgian & Dutch EPC QR) with ISO 13616 IBAN verification.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "beneficiaryName",
+     "iban"
+    ],
+    "properties": {
+     "beneficiaryName": {
+      "type": "string",
+      "description": "Payee legal name (up to 70 chars)."
+     },
+     "iban": {
+      "type": "string",
+      "description": "Payee SEPA IBAN."
+     },
+     "bic": {
+      "type": "string",
+      "description": "Optional 8/11-char BIC/SWIFT."
+     },
+     "amountEur": {
+      "type": "number",
+      "description": "Optional EUR transfer amount (0.01 to 999999999.99)."
+     },
+     "creditorReferenceRf": {
+      "type": "string",
+      "description": "Optional structured ISO 11649 RF Creditor Reference."
+     },
+     "remittanceText": {
+      "type": "string",
+      "description": "Optional unstructured invoice reference (up to 140 chars)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_eu_late_payment_dunning",
+   "description": "Calculate statutory EU B2B commercial late-payment default interest (Directive 2011/7/EU ACT/365: DE § 288 BGB +9% + €40, FR Art. L441-10 +10% + €40, NL Art. 6:119a BW, BE Wet 02/08/2002, ES Ley 3/2004, IT D.Lgs. 231/2002, PL Ustawa + €40/170 PLN), overdue AR aging buckets, EPC069-12 SEPA GiroCode QR payloads, and optional 3-stage 7-language A4 Dunning Notice PDF (base64) from 1 to 100 overdue EN 16931 e-invoice XML strings or an overdue AR CSV table.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "xmlList": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional array of 1 to 100 overdue EN 16931 / FatturaPA / Facturae / KSeF e-invoice XML strings. Provide either xmlList or csvText."
+     },
+     "csvText": {
+      "type": "string",
+      "description": "Optional semicolon/comma AR aging CSV with columns invoice_number;debtor_name;due_date;open_amount;paid_amount;currency;creditor_name;creditor_iban. Provide either xmlList or csvText."
+     },
+     "jurisdiction": {
+      "type": "string",
+      "enum": [
+       "DE",
+       "FR",
+       "NL",
+       "BE",
+       "ES",
+       "IT",
+       "PL"
+      ],
+      "default": "DE",
+      "description": "EU national late-payment statutory regime (transposing Directive 2011/7/EU)."
+     },
+     "stage": {
+      "type": "string",
+      "enum": [
+       "STAGE_1_REMINDER",
+       "STAGE_2_FORMAL",
+       "STAGE_3_FINAL"
+      ],
+      "default": "STAGE_2_FORMAL",
+      "description": "Escalation tier: STAGE_1_REMINDER (courtesy, 0€ fees by default), STAGE_2_FORMAL (statutory interest + €40 flat fee), or STAGE_3_FINAL (final pre-legal notice)."
+     },
+     "calculationDate": {
+      "type": "string",
+      "description": "Interest accrual cutoff date YYYY-MM-DD (defaults to today)."
+     },
+     "paymentDeadlineDays": {
+      "type": "number",
+      "description": "Days from calculationDate for the new binding payment deadline (default 7, or 5 on STAGE_3_FINAL)."
+     },
+     "annualInterestRatePct": {
+      "type": "number",
+      "description": "Optional override for annual statutory default interest rate (% p.a.)."
+     },
+     "applyInterest": {
+      "type": "boolean",
+      "description": "Optional override to charge or waive ACT/365 default interest."
+     },
+     "applyFlatFee": {
+      "type": "boolean",
+      "description": "Optional override to charge or waive the €40 (170 PLN) statutory recovery fee."
+     },
+     "creditorNameOverride": {
+      "type": "string",
+      "description": "Optional override for Creditor beneficiary name."
+     },
+     "creditorIbanOverride": {
+      "type": "string",
+      "description": "Optional override for Creditor SEPA IBAN (used in EPC069-12 GiroCode QR)."
+     },
+     "creditorBicOverride": {
+      "type": "string",
+      "description": "Optional override for Creditor BIC/SWIFT."
+     },
+     "includeNotYetOverdue": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include invoices whose due date has not yet passed."
+     },
+     "includeFirstNoticePdfBase64": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true to render a 1-page A4 Dunning Notice PDF with vector EPC069-12 SEPA GiroCode QR (base64) for the first ready overdue row."
+     },
+     "pdfLanguage": {
+      "type": "string",
+      "enum": [
+       "en",
+       "de",
+       "fr",
+       "nl",
+       "pl",
+       "es",
+       "it"
+      ],
+      "default": "en",
+      "description": "Language for the optional A4 Dunning Notice PDF."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compute_german_leitweg_id",
+   "description": "Compute or verify a German B2G XRechnung Leitweg-ID (BT-10 ISO 7064 Mod 97-10 check digits) and optionally validate a SEPA IBAN (BT-84 ISO 13616 Mod-97 checksum).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "coarseId",
+     "fineId"
+    ],
+    "properties": {
+     "coarseId": {
+      "type": "string",
+      "description": "2-to-12 digit German federal/state/municipal Grobadressierung (e.g. \"04011000\")."
+     },
+     "fineId": {
+      "type": "string",
+      "description": "Alphanumeric Feinadressierung up to 30 chars (e.g. \"1234512345\")."
+     },
+     "iban": {
+      "type": "string",
+      "description": "Optional SEPA bank IBAN (BT-84) to verify against ISO 13616 Mod-97."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "convert_einvoice_format",
+   "description": "Transpile an EN 16931 electronic invoice XML between OASIS UBL 2.1 (German XRechnung 3.0 or Peppol BIS Billing 3.0) and UN/CEFACT CII (French Factur-X 1.07 or ZUGFeRD 2.3/2.4) with automatic validation of the target profile.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xml",
+     "targetProfile"
+    ],
+    "properties": {
+     "xml": {
+      "type": "string",
+      "description": "Source UBL 2.1, UN/CEFACT CII, or KSeF FA(3) XML string."
+     },
+     "targetProfile": {
+      "type": "string",
+      "enum": [
+       "XRECHNUNG_3_0_UBL",
+       "PEPPOL_BIS_3_0",
+       "FACTURX_EN16931",
+       "ZUGFERD_EN16931"
+      ],
+      "description": "Target European EN 16931 profile to serialize."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "export_einvoice_to_datev_fec",
+   "description": "Convert 1 to 50 European EN 16931 e-invoice XML strings (XRechnung 3.0, Factur-X 1.07, ZUGFeRD, Peppol BIS 3.0, KSeF FA(3), FatturaPA, Facturae) into an official German DATEV EXTF v700 Buchungsstapel CSV (SKR03/SKR04 with BU tax keys), balanced 18-column French DGFiP FEC (PCG), or Universal Double-Entry ERP Journal CSV.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xmlList"
+    ],
+    "properties": {
+     "xmlList": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of 1 to 50 raw EN 16931 / KSeF / FatturaPA / Facturae XML strings."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "datev-extf",
+       "french-fec",
+       "erp-csv"
+      ],
+      "default": "datev-extf",
+      "description": "Target accounting ledger export format."
+     },
+     "chart": {
+      "type": "string",
+      "enum": [
+       "SKR03",
+       "SKR04"
+      ],
+      "default": "SKR03",
+      "description": "German standard chart of accounts (for DATEV EXTF)."
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "AP_INBOUND",
+       "AR_OUTBOUND"
+      ],
+      "default": "AP_INBOUND",
+      "description": "Accounts Payable (inbound vendor bills) or Accounts Receivable (outbound sales)."
+     },
+     "consultantNumber": {
+      "type": "string",
+      "description": "Optional DATEV Beraternummer (4-7 digits)."
+     },
+     "clientNumber": {
+      "type": "string",
+      "description": "Optional DATEV Mandantennummer (1-5 digits)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_einvoice_credit_note",
+   "description": "Generate a 100% Schematron-valid European EN 16931 Credit Note / Stornorechnung / Facture d’Avoir (UNTDID 1001 TypeCode 381 / UBL <CreditNote> or CII 381, plus optional ISO 19005-3 PDF/A-3b base64) from any existing EN 16931, KSeF, FatturaPA, or Facturae XML invoice with automatic BT-25 (Preceding Invoice Reference) and BT-26 (Preceding Invoice Issue Date) linkage.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xml"
+    ],
+    "properties": {
+     "xml": {
+      "type": "string",
+      "description": "Original source e-invoice XML string (UBL, CII, KSeF, FatturaPA, or Facturae)."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "FULL_CANCELLATION",
+       "PARTIAL_ADJUSTMENT"
+      ],
+      "default": "FULL_CANCELLATION",
+      "description": "100% full cancellation (Storno) or partial line-level credit."
+     },
+     "creditNoteNumber": {
+      "type": "string",
+      "description": "Optional custom Credit Note number (BT-1, defaults to CN-<OriginalNumber>)."
+     },
+     "issueDate": {
+      "type": "string",
+      "description": "Optional Credit Note issue date YYYY-MM-DD (BT-2)."
+     },
+     "reasonCode": {
+      "type": "string",
+      "enum": [
+       "CANCELLATION",
+       "GOODS_RETURN",
+       "PRICE_ADJUSTMENT",
+       "VOLUME_REBATE",
+       "DUPLICATE_INVOICE"
+      ],
+      "default": "CANCELLATION",
+      "description": "Statutory credit reason recorded in BT-22."
+     },
+     "targetProfile": {
+      "type": "string",
+      "enum": [
+       "XRECHNUNG_3_0_UBL",
+       "PEPPOL_BIS_3_0",
+       "FACTURX_EN16931",
+       "ZUGFERD_EN16931",
+       "XRECHNUNG_3_0_CII"
+      ],
+      "description": "Optional target EN 16931 profile (defaults to matching source profile)."
+     },
+     "includePdfA3b": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true to also return an ISO 19005-3 Factur-X / ZUGFeRD PDF/A-3b base64 hybrid credit note."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_sepa_pain001_batch_xml",
+   "description": "Generate an ISO 20022 SEPA Credit Transfer bank batch payment XML (pain.001.001.09 EPC 2026 structured address or legacy pain.001.001.03) from 1 to 50 EUR e-invoice XML strings, automatically quarantining credit notes (381), non-EUR invoices, and invalid IBANs while routing ISO 11649 RF SCOR references.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xmlList",
+     "debtorName",
+     "debtorIban"
+    ],
+    "properties": {
+     "xmlList": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of 1 to 50 supplier e-invoice XML strings."
+     },
+     "debtorName": {
+      "type": "string",
+      "description": "Paying company legal name (up to 70 chars)."
+     },
+     "debtorIban": {
+      "type": "string",
+      "description": "Paying company SEPA IBAN (validated via Mod-97)."
+     },
+     "debtorBic": {
+      "type": "string",
+      "description": "Optional 8/11-char debtor bank BIC/SWIFT."
+     },
+     "executionDate": {
+      "type": "string",
+      "description": "Requested execution date YYYY-MM-DD."
+     },
+     "version": {
+      "type": "string",
+      "enum": [
+       "pain.001.001.09",
+       "pain.001.001.03"
+      ],
+      "default": "pain.001.001.09",
+      "description": "ISO 20022 SEPA Credit Transfer schema version."
+     },
+     "batchBooking": {
+      "type": "boolean",
+      "default": true,
+      "description": "True for consolidated batch debit on bank statement (<BtchBookg>)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_sepa_pain008_direct_debit_xml",
+   "description": "Generate an ISO 20022 SEPA Direct Debit CustomerDirectDebitInitiation batch XML (pain.008.001.08 EPC current or legacy pain.008.001.02, SDD CORE or B2B) from 1 to 100 outbound AR EN 16931 e-invoice XML strings (BG-19: BT-89 Mandate ID, BT-90 Creditor ID, BT-91 Debtor IBAN) or a semicolon/comma Direct Debit CSV table—with EPC058-16 Creditor ID ISO 7064 Mod 97-10 checksum verification, SequenceType (FRST/RCUR/OOFF/FNAL) <PmtInf> grouping, and optional 7-language A4 SEPA Direct Debit Mandate PDF (base64).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "creditorName",
+     "creditorIban",
+     "creditorIdentifier"
+    ],
+    "properties": {
+     "xmlList": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional array of 1 to 100 outbound AR EN 16931 e-invoice XML strings carrying BG-19 direct debit tags (BT-89, BT-91). Provide either xmlList or csvText."
+     },
+     "csvText": {
+      "type": "string",
+      "description": "Optional semicolon/comma CSV table with columns DebtorName;DebtorIBAN;MandateId;SignatureDate(YYYY-MM-DD);AmountEUR;Remittance;SequenceType(RCUR/FRST/OOFF/FNAL). Provide either xmlList or csvText."
+     },
+     "creditorName": {
+      "type": "string",
+      "description": "Creditor / payee legal name (up to 70 chars)."
+     },
+     "creditorIban": {
+      "type": "string",
+      "description": "Creditor SEPA collection IBAN (validated via ISO 13616 Mod-97)."
+     },
+     "creditorBic": {
+      "type": "string",
+      "description": "Optional 8/11-char Creditor bank BIC/SWIFT."
+     },
+     "creditorIdentifier": {
+      "type": "string",
+      "description": "SEPA Creditor Identifier / Gläubiger-ID / ICS (BT-90, e.g. \"DE98ZZZ09999999999\"), validated via EPC058-16 ISO 7064 Mod 97-10."
+     },
+     "collectionDate": {
+      "type": "string",
+      "description": "Requested collection date YYYY-MM-DD (<ReqdColltnDt>)."
+     },
+     "localInstrument": {
+      "type": "string",
+      "enum": [
+       "CORE",
+       "B2B"
+      ],
+      "default": "CORE",
+      "description": "SEPA Direct Debit scheme: CORE (standard 8-week refund) or B2B (business-only final)."
+     },
+     "defaultSequenceType": {
+      "type": "string",
+      "enum": [
+       "RCUR",
+       "FRST",
+       "OOFF",
+       "FNAL"
+      ],
+      "default": "RCUR",
+      "description": "Fallback sequence type when not specified per row."
+     },
+     "version": {
+      "type": "string",
+      "enum": [
+       "pain.008.001.08",
+       "pain.008.001.02"
+      ],
+      "default": "pain.008.001.08",
+      "description": "ISO 20022 SEPA Direct Debit XML schema version."
+     },
+     "batchBooking": {
+      "type": "boolean",
+      "default": true,
+      "description": "True for consolidated batch credit on bank statement (<BtchBookg>)."
+     },
+     "includeMandatePdfBase64": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true to also generate a 1-page A4 statutory EPC SEPA Direct Debit Mandate PDF (base64)."
+     },
+     "mandateLocale": {
+      "type": "string",
+      "enum": [
+       "en",
+       "de",
+       "fr",
+       "nl",
+       "pl",
+       "es",
+       "it"
+      ],
+      "default": "en",
+      "description": "Language for the optional A4 SEPA Direct Debit Mandate PDF."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reconcile_camt053_bank_statement",
+   "description": "Parse an ISO 20022 camt.053, camt.052, or camt.054 XML bank statement (SWIFT MT940 replacement) into structured JSON + Excel/DATEV CSV, and optionally auto-reconcile PAID, PARTIAL, and UNPAID status against 1 to 50 e-invoice XMLs.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "camtXml"
+    ],
+    "properties": {
+     "camtXml": {
+      "type": "string",
+      "description": "Raw ISO 20022 camt.053, camt.052, or camt.054 XML bank statement string."
+     },
+     "invoiceXmlList": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional array of EN 16931 / KSeF / FatturaPA / Facturae XMLs to reconcile."
+     },
+     "csvFormat": {
+      "type": "string",
+      "enum": [
+       "excel-csv",
+       "datev-bank-csv"
+      ],
+      "default": "excel-csv",
+      "description": "CSV export format returned alongside JSON."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "summarize_eu_vat_and_gobd_manifest",
+   "description": "Aggregate 1 to 100 European EN 16931, KSeF, FatturaPA, or Facturae e-invoices (including automatic netting of TypeCode 381 credit notes) into statutory EU VAT return boxes (German ELSTER UStVA Kz 81/86/41/46/66/83, French TVA CA3, Dutch BTW 1a-5g, Belgian Intervat, Polish JPK_V7M, Spanish Modelo 303, Italian LIPE), intra-EU EC Sales Lists (ZM / ICP / Modelo 349), duplicate/compliance anomaly checks, German GoBD / GDPdU Z3 index.xml, and SHA-256 document integrity hashes with zero data retention.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xmlList"
+    ],
+    "properties": {
+     "xmlList": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of 1 to 100 raw EN 16931 / KSeF / FatturaPA / Facturae XML strings (380 invoices & 381 credit notes)."
+     },
+     "jurisdiction": {
+      "type": "string",
+      "enum": [
+       "DE_USTVA",
+       "FR_CA3",
+       "NL_BTW",
+       "BE_INTERVAT",
+       "PL_JPK_V7M",
+       "ES_MODELO_303",
+       "IT_LIQUIDAZIONE_IVA"
+      ],
+      "default": "DE_USTVA",
+      "description": "Target statutory European VAT return jurisdiction."
+     },
+     "companyVatId": {
+      "type": "string",
+      "description": "Optional own company EU VAT ID (auto-splits Outbound AR sales vs Inbound AP purchases)."
+     },
+     "defaultDirection": {
+      "type": "string",
+      "enum": [
+       "AR_OUTBOUND",
+       "AP_INBOUND"
+      ],
+      "default": "AR_OUTBOUND",
+      "description": "Fallback ledger direction when companyVatId is not provided."
+     },
+     "periodLabel": {
+      "type": "string",
+      "description": "Optional archive/tax period label (e.g. \"2026-Q4\" or \"2026-12\")."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "validate_einvoice_xml",
+   "description": "Validate and optionally auto-fix a European EN 16931 electronic invoice XML (German XRechnung 3.0, French Factur-X 1.07, ZUGFeRD 2.3/2.4, Belgian Peppol BIS Billing 3.0 UBL 2.1, UN/CEFACT CII, or Polish KSeF FA(3)) in stateless Cloudflare Edge memory (zero data retention). Returns Schematron rule diagnostics and repaired XML when autoFix is enabled.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xml"
+    ],
+    "properties": {
+     "xml": {
+      "type": "string",
+      "description": "Raw UBL 2.1 Invoice/CreditNote, UN/CEFACT CrossIndustryInvoice (CII), or Polish KSeF FA(3) XML string."
+     },
+     "autoFix": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, deterministically recalculates BR-CO-10..16 exact-cent summations and missing CII @currencyID attributes and returns repairedXml."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "verify_eu_vat_and_peppol_id",
+   "description": "Mathematically verify European VAT IDs, national enterprise numbers (French 14-digit SIRET & 9-digit SIREN Luhn + FR TVA Mod-97, Belgian 10-digit KBO/BCE Mod-97 & Peppol EAS 0208, German USt-IdNr. ISO 7064 Mod 11,10 & Leitweg-ID 0204, Polish NIP Mod-11, Italian Partita IVA Luhn, Spanish NIF/NIE/CIF, Dutch BTW/KvK, Austrian ATU, Swiss CHE MWST) and generate ready-to-paste Peppol UBL & Factur-X CII XML routing tags with zero VIES dependency.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "identifier"
+    ],
+    "properties": {
+     "identifier": {
+      "type": "string",
+      "description": "EU VAT number or national business ID (e.g. \"BE0403170701\", \"73282932000074\", \"FR44732829320\", \"DE136695976\", \"PL5261040828\", \"IT00743110157\", \"ESB12345674\", \"CHE-116.281.710\")."
+     },
+     "countryHint": {
+      "type": "string",
+      "enum": [
+       "AUTO",
+       "DE",
+       "FR",
+       "BE",
+       "NL",
+       "PL",
+       "IT",
+       "ES",
+       "AT",
+       "CH"
+      ],
+      "default": "AUTO",
+      "description": "Optional ISO country hint for bare numeric identifiers such as 8-digit Dutch KvK."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,239 @@
+{
+ "server": "xswap.to",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "create_payment_link",
+   "title": "Create a payment link",
+   "description": "Make a payment link for the user: a page at url where anyone can pay with a coin they hold. Each payment is a swap at a floating rate, paid out in currency to address, so the amount that arrives is close to amount, not exact. Before calling, confirm with the user the currency and its network, the payout address and the amount. Afterwards give the user url to share with payers, and manageUrl (or key) privately: it is shown only once and is the only way to see payments or switch the link off. title, details and contact are shown to payers as plain text and must not contain web links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "currency": {
+      "type": "string",
+      "description": "Currency the user receives. Currency id from search_currencies, for example btc, eth or usdttrc20."
+     },
+     "address": {
+      "type": "string",
+      "description": "The user's wallet address that receives every payment. It must be on the currency's network."
+     },
+     "extraId": {
+      "type": "string",
+      "description": "Memo or tag for the payout address, only when the receiving wallet needs one."
+     },
+     "amount": {
+      "type": "string",
+      "description": "Amount of currency each payment should bring, as a decimal like \"49\". Leave out to let the payer type the amount."
+     },
+     "title": {
+      "type": "string",
+      "description": "What the payment is for, one line up to 80 characters, for example \"Logo design, invoice 12\"."
+     },
+     "details": {
+      "type": "string",
+      "description": "Optional details for the payer, up to 500 characters on up to 10 lines."
+     },
+     "contact": {
+      "type": "string",
+      "description": "Optional contact shown to payers: the user's Telegram username (@name) or email."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "es",
+       "pt",
+       "de",
+       "tr",
+       "ru",
+       "uk",
+       "fa",
+       "ar",
+       "ja",
+       "ko",
+       "zh",
+       "th",
+       "id",
+       "vi"
+      ],
+      "default": "en",
+      "description": "Language of the payment page when shared."
+     }
+    },
+    "required": [
+     "currency",
+     "address"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_swap",
+   "title": "Create a swap",
+   "description": "Create a swap order and get a one-time deposit address. Nothing moves until the user sends the deposit from their own wallet. Before calling, confirm with the user both currencies and their networks, the amount and the payout address. Afterwards tell the user to send exactly amount of the from currency, on its network, to depositAddress, to add depositExtraId as the memo or tag when it is set, and to keep trackUrl. Show any warnings to the user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string",
+      "description": "Currency to send. Currency id from search_currencies, for example btc, eth or usdttrc20."
+     },
+     "to": {
+      "type": "string",
+      "description": "Currency to receive. Currency id from search_currencies, for example btc, eth or usdttrc20."
+     },
+     "amount": {
+      "type": "string",
+      "description": "Amount of the from currency the user will send, as a decimal like \"0.05\"."
+     },
+     "address": {
+      "type": "string",
+      "description": "The user's wallet address that receives the to currency. It must be on the to currency's network."
+     },
+     "extraId": {
+      "type": "string",
+      "description": "Memo or tag for the payout address. Only when the receiving wallet needs one, such as an exchange account with a deposit tag."
+     }
+    },
+    "required": [
+     "from",
+     "to",
+     "amount",
+     "address"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_payment_link",
+   "title": "Get a payment link",
+   "description": "A payment link by its id. With the private key that create_payment_link returned, it also lists the newest payments with their status (waiting, confirming, exchanging, sending, finished, failed, refunded, verifying, expired) and the amount received. A payment is received when its status is finished.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Payment link id, the 10 characters after /pay/ in its url."
+     },
+     "key": {
+      "type": "string",
+      "description": "Optional private key of the link, to see its payments."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_quote",
+   "title": "Get a swap quote",
+   "description": "Estimate how much the user receives for sending an amount, with the minimum and maximum for the pair. Network fees are already taken out of estimatedAmount. The rate floats, so the result is an estimate, not a promise. Show any warnings to the user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "string",
+      "description": "Currency to send. Currency id from search_currencies, for example btc, eth or usdttrc20."
+     },
+     "to": {
+      "type": "string",
+      "description": "Currency to receive. Currency id from search_currencies, for example btc, eth or usdttrc20."
+     },
+     "amount": {
+      "type": "string",
+      "description": "Amount of the from currency, as a decimal like \"0.05\"."
+     }
+    },
+    "required": [
+     "from",
+     "to",
+     "amount"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_swap_status",
+   "title": "Get swap status",
+   "description": "Current status of a swap by its id. Statuses: new, waiting (no deposit seen yet), confirming, exchanging, sending, finished, failed, refunded, verifying (paused for a check), expired.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Swap id that create_swap returned."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_currencies",
+   "title": "Search currencies",
+   "description": "Find coins and tokens by symbol, name or network and get their currency ids. Each id is one coin on one network: usdttrc20 is USDT on TRON, usdterc20 is USDT on Ethereum. Use the ids in get_quote and create_swap.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Symbol, name or network, for example \"usdt\", \"usdt tron\" or \"solana\"."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20,
+      "description": "Most results to return."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "skill://xswap/SKILL.md",
+   "name": "xswap",
+   "title": "xswap skill (SKILL.md)",
+   "description": "Swap one cryptocurrency for another through xswap.to: find currency ids, get floating-rate quotes, create a swap once the user confirms it, follow its status, and make payment links. Works with the xswap.to MCP tools or its REST API. No account or API key needed.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://xswap-quotes/SKILL.md",
+   "name": "xswap-quotes",
+   "title": "xswap-quotes skill (SKILL.md)",
+   "description": "Read-only xswap.to skill: find currency ids and floating-rate quotes for a swap between two cryptocurrencies, without creating a swap or a payment link. Uses the xswap.to MCP tools or its REST API. No API key needed.",
+   "mimeType": "text/markdown"
+  }
+ ]
+}

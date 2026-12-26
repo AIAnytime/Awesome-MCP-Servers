@@ -1,0 +1,172 @@
+{
+ "server": "Apps66 Tools MCP",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "check_audio_loudness_compliance",
+   "title": "Check Audio Loudness Compliance",
+   "description": "Evaluate measured Integrated LUFS, True Peak (dBTP), and optional LRA (LU) against Spotify (-14 LUFS), YouTube (-14 LUFS), Apple Music (-16 LUFS), EBU R128 (-23 LUFS), ATSC A/85 (-24 LKFS), Netflix (-27 LKFS), and Game Audio targets, computing exact playback normalization penalties.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "integrated_lufs",
+     "true_peak_dbtp"
+    ],
+    "properties": {
+     "integrated_lufs": {
+      "type": "number",
+      "description": "Measured Integrated Loudness in LUFS (e.g. -11.4)."
+     },
+     "true_peak_dbtp": {
+      "type": "number",
+      "description": "Measured Maximum True Peak in dBTP (e.g. -0.3)."
+     },
+     "lra_lu": {
+      "type": "number",
+      "description": "Optional Loudness Range (LRA) in LU (0 to 60, e.g. 7.5)."
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "all",
+       "spotify",
+       "youtube",
+       "apple_music",
+       "ebu_r128",
+       "atsc_a85",
+       "netflix",
+       "game_audio"
+      ],
+      "description": "Target delivery platform or \"all\" for full matrix (default: all)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "inspect_game_audio_header",
+   "title": "Inspect Game Audio Header",
+   "description": "Inspect binary magic bytes and header metadata from the first 64 KB of proprietary game audio files (FMOD FSB5/FSB4/BANK, Wwise WEM/BNK, Nintendo BFSTM/BCSTM/BRSTM/BWAV/NUS3AUDIO/IDSP/KTSS, CRIWARE HCA/ADX/AFS2 AWB/ACB, Xbox XWB, PlayStation VAG/MSF, and Sony vs Valve VPK). Accepts base64 or hex header bytes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "header_base64": {
+      "type": "string",
+      "description": "Base64-encoded header bytes (first 64 bytes to 64 KB of the file)."
+     },
+     "header_hex": {
+      "type": "string",
+      "description": "Alternative hex-encoded header bytes (spaces, commas, colons, hyphens, and optional 0x prefixes allowed), e.g. \"4653423501000000\" or \"0x46, 0x53, 0x42, 0x35\"."
+     },
+     "filename": {
+      "type": "string",
+      "description": "Optional original filename (e.g. \"music.fsb\", \"vo_bank.bnk\", \"bgm.bfstm\")."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "preflight_amazon_flat_file",
+   "title": "Preflight Amazon Flat File",
+   "description": "Pre-flight validate Amazon Seller Central CSV or TSV inventory flat-file rows before upload. Checks GTIN/UPC/EAN Mod-10 check digits, Excel scientific-notation corruption (e.g. 1.23E+11), stripped leading zeros, duplicate SKUs, and parent/child variation integrity.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "content"
+    ],
+    "properties": {
+     "content": {
+      "type": "string",
+      "description": "CSV or TSV text with Amazon inventory header row and up to 300 data rows (max 128 KB)."
+     },
+     "delimiter": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "tab",
+       "comma"
+      ],
+      "description": "Column delimiter detection mode (default: auto)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "recommend_apps66_tool",
+   "title": "Find Apps66 Web Utility",
+   "description": "Look up the matching Apps66 web utility URL for a file conversion, exact-KB image compression, marketplace image resize, PDF merge/diff/unlock, game audio extraction, game texture conversion, sprite sheet slicing, EXIF/ComfyUI metadata inspection, loudness check, subtitle QC, or Amazon flat-file task, with execution mode (browser-local vs server-side) and free/paid usage limits.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "task"
+    ],
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "Short description of what the user needs to do (e.g. \"extract unity fsb audio\", \"compress passport photo to 50kb\", \"check netflix subtitle cps\")."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "validate_subtitles",
+   "title": "Validate Subtitles (SRT/VTT)",
+   "description": "Validate SRT or WebVTT subtitle content against Netflix (20 CPS, 42 CPL, 833-7000ms), BBC (17 CPS, 37 CPL, 1000-7000ms), or YouTube (Apps66 recommended 21 CPS, 42 CPL heuristic) QC rules. Detects malformed cue blocks, timestamp overlaps, inverted cues, reading-speed violations, and line-length errors.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "content"
+    ],
+    "properties": {
+     "content": {
+      "type": "string",
+      "description": "Raw SRT or WebVTT subtitle text (up to 128 KB)."
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "netflix",
+       "bbc",
+       "youtube"
+      ],
+      "description": "Target broadcast/platform spec preset (default: netflix)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

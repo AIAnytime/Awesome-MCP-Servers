@@ -1,0 +1,616 @@
+{
+ "server": "ReplyNodes",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "anonymous_brand",
+   "description": "Read public brand intelligence\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Domain validation occurs before admission; cache hits and upstream failures consume one unit. X-RateLimit-Limit is the effective fixed tier limit, X-RateLimit-Remaining is the capability bucket balance, and X-RateLimit-Reset is the next UTC midnight Unix timestamp.\n\nHTTP: GET /{domain}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "anonymous_company_research",
+   "description": "Run the company-research workflow\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Malformed input is rejected before admission; admitted provider failures consume one unit. X-RateLimit-Limit is 3, X-RateLimit-Remaining is the Tier C bucket balance, and X-RateLimit-Reset is the next UTC midnight Unix timestamp. Redis failure returns 503 degraded.\n\nHTTP: GET /v1/company-research",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "anonymous_competitor_research",
+   "description": "Run the competitor-research workflow\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Malformed input (missing/invalid domain, empty/invalid/oversized competitor list) is rejected before admission. See /v1/company-research for the shared quota-header contract.\n\nHTTP: GET /v1/competitor-research",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "anonymous_markdown",
+   "description": "Read a public URL as Markdown\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Admission occurs after method and target/SSRF validation and before cache/upstream work; cache hits and upstream failures consume one unit. X-RateLimit-Limit is the effective fixed tier limit, X-RateLimit-Remaining is the capability bucket balance, and X-RateLimit-Reset is the next UTC midnight Unix timestamp. Redis failure returns 503 degraded. Output format is chosen with request headers because the whole path and query string belong to the target URL: no Accept header, Accept: */*, text/markdown or text/plain returns Markdown (default); Accept: application/json (JSON preferred with q>0) returns the {data, meta} envelope with the same data shape as GET /v1/webcontext/scrape; X-Format: frontmatter returns Markdown preceded by a fixed seven-key YAML front-matter block; an unknown X-Format value, or application/json together with X-Format: frontmatter, returns 400 invalid_request with reason bad_option before any quota is spent. X-Include-Selectors and X-Exclude-Selectors (comma-separated CSS selectors, at most 10 entries and 512 bytes per header, duplicates removed, no control characters or { } ; < >) filter the page; they are part of the cache key; with selectors set, a page that returns an access-check page returns 502 upstream_blocked (no crawl fallback). A page main heading may remain even when it matches an exclude selector. Every error response of this host carries error.reason (a stable value from the closed set in the MarkdownHostError schema) and error.retryable in addition to error.code, error.message and error.request_id. Successful responses set Vary: Accept, X-Format.\n\nHTTP: GET /md/{target}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "app",
+   "description": "Look up one public App Store application\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Look up one public App Store application. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/app",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "brand_fonts",
+   "description": "Get Fonts\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Extract the typography and font stack of a website by domain or URL.\n\nHTTP: GET /v1/brand/fonts",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "brand_logo",
+   "description": "Get Brand Logo\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch the brand logo kit for one company domain: primary logo URL, candidate logo variants, favicon, and og_image.\n\nHTTP: GET /v1/brand/logo",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "brand_retrieve",
+   "description": "Retrieve Brand\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Resolve the full brand profile of a company by domain, or extract brand details from one specific page URL: name, description, primary logo, logos, colors, fonts, social links, favicon, and og_image.\n\nHTTP: GET /v1/brand/retrieve",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "brand_search",
+   "description": "Search Brand\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fuzzy brand or company search by name or domain; returns up to 10 lightweight matches with domain, name, and logo.\n\nHTTP: GET /v1/brand/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "brand_styleguide",
+   "description": "Get Styleguide\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Extract the design system of a website by domain or URL: colors, typography, spacing, and more.\n\nHTTP: GET /v1/brand/styleguide",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "company_hiring_signals",
+   "description": "Get a company's hiring signals by domain\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Precomputed hiring signals for one company domain: open roles, roles posted in the last 7 and 30 days, how long roles have been open, breakdowns by function, seniority, location and workplace, salary ranges, sample roles and a template summary. The input may be a bare domain or a URL; it is reduced to the registrable domain. coverage is covered, no_open_roles, or not_in_dataset. not_in_dataset means the domain is not in the dataset, which is not evidence that the company is not hiring; sources lists what is covered, and coverage is partial and strongest for large employers. With an API key, covered and no_open_roles cost 5 credits and not_in_dataset costs nothing; errors cost nothing. Same-identity calls replay the original response.\n\nHTTP: GET /v1/jobs/company",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "company_search",
+   "description": "Search companies\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Search a catalog of companies by keyword and filters. The query supports quoted phrases (\"vertical farming\"), OR (payroll OR invoicing) and exclusion (-consulting); words are stemmed, and a query needs at least one positive word or phrase. A query that is a bare domain or URL (stripe.com) is an exact domain lookup. Filters combine with AND: countries (ISO-2, any of), industries (separated by |, any of, values from the industry vocabulary in the guide) and headcount overlap (employees_min, employees_max; companies with no known size never match). Results are 10 per page: exact name matches first (at most 3), then by prominence. The cursor is signed and bound to the data build and the parameters; a search returns at most 1,000 results (100 pages), and a cursor from an older build returns 409 stale_cursor. Names, regions and industries are returned as stored. Requires an API key. Each successful page costs 1 credit; a page with no results and every error cost nothing. Each workspace may run 1 search at a time and 60 per minute; a busy service answers 503 with Retry-After. Same-identity calls replay the original response.\n\nHTTP: GET /v1/company/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "developer",
+   "description": "List applications by developer\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. List applications by developer. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/developer",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_agent_status",
+   "description": "Get this API key's status\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Reading status never consumes quota.\n\nHTTP: GET /v1/agent/status",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_company_events",
+   "description": "List Company Changes events for an Entity\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Lists Events for a domain when the organization has a current or retained Watch topic subscription; unentitled Entities return 404.\n\nHTTP: GET /v1/entities/{domain}/events",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_company_history",
+   "description": "Retrieve entitled Entity topic history\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Returns retained canonical topic history for an entitled Entity, including history older than a Watch; unentitled access returns 404.\n\nHTTP: GET /v1/entities/{domain}/history/{topic}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_company_intelligence",
+   "description": "Retrieve entitled Company Changes intelligence\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Returns only entitled topic state and recent events plus shared coverage, never internal Entity scheduling.\n\nHTTP: GET /v1/intelligence/{domain}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_fetcher_healthz",
+   "description": "Health check\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /fetcher/healthz",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_fetcher_readyz",
+   "description": "Readiness (auth/db status)\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /fetcher/readyz",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_gateway_capabilities",
+   "description": "Get gateway capabilities\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Callable discovery is a runtime snapshot, not authorization or billing state.\n\nHTTP: GET /v1/capabilities",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_recent_company_events",
+   "description": "List entitled Company Changes events\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Lists canonical Events covered by the organization's current or retained Watch topic subscriptions.\n\nHTTP: GET /v1/events",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "get_v1_hackernews_capabilities",
+   "description": "List available operations\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/hackernews/capabilities",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_app_details",
+   "description": "Fetch a single Google Play app's public detail record\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch a single Google Play app's public detail record. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/app_details/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_availability",
+   "description": "Fetch a Google Play app's per-storefront availability\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch a Google Play app's per-storefront availability. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/availability/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_categories",
+   "description": "List available Google Play category identifiers\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. List available Google Play category identifiers. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/categories",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_category_apps",
+   "description": "Fetch top public apps in a Google Play category\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch top public apps in a Google Play category. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/category_apps/{category}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_data_safety",
+   "description": "Fetch a Google Play app's declared data-safety disclosure\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch a Google Play app's declared data-safety disclosure. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/data_safety/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_developer",
+   "description": "Fetch public apps published by a Google Play developer\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch public apps published by a Google Play developer. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/developer",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_permissions",
+   "description": "Fetch a Google Play app's declared permissions\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch a Google Play app's declared permissions. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/permissions/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_reviews",
+   "description": "Fetch public reviews for a Google Play app\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch public reviews for a Google Play app. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/reviews/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_search",
+   "description": "Search public Google Play applications by term\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Search public Google Play applications by term. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_similar_apps",
+   "description": "Fetch apps similar to a given Google Play package\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch apps similar to a given Google Play package. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/similar_apps/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "googleplay_suggest",
+   "description": "Fetch Google Play search-term suggestions\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch Google Play search-term suggestions. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/googleplay/suggest",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_item",
+   "description": "Fetch a single Hacker News item and its comment tree\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch a single Hacker News item and its comment tree. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/item/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_search",
+   "description": "Search Hacker News via Algolia\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Search Hacker News via Algolia. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_stories_ask",
+   "description": "Fetch current Ask HN stories\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch current Ask HN stories. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/stories_ask",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_stories_best",
+   "description": "Fetch current Hacker News best stories\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch current Hacker News best stories. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/stories_best",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_stories_job",
+   "description": "Fetch current Hacker News job postings\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch current Hacker News job postings. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/stories_job",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_stories_new",
+   "description": "Fetch current Hacker News new stories\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch current Hacker News new stories. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/stories_new",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_stories_show",
+   "description": "Fetch current Show HN stories\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch current Show HN stories. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/stories_show",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_stories_top",
+   "description": "Fetch current Hacker News top stories\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch current Hacker News top stories. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/stories_top",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hackernews_user",
+   "description": "Fetch a public Hacker News user profile\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch a public Hacker News user profile. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/hackernews/user/{handle}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "hiring_companies_search",
+   "description": "Find companies by hiring filters\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Find companies with a resolved domain that are hiring for a given kind of role. Every filter is evaluated on the same role: a company is returned when at least min_roles of its open roles satisfy all supplied filters together, and matching_roles counts only those roles. Filters: function, seniority, countries (ISO-2), workplace (remote, hybrid and onsite are distinct values; roles with an unknown workplace match none of them), posted_within_days, open_min_days (hard-to-fill roles) and max_open_roles (company size proxy). open_min_days greater than posted_within_days is rejected. Results have a deterministic order; the cursor is opaque and bound to the data build, and a cursor from an older build returns 409 stale_cursor with no charge. Requires an API key. Each successful call costs 10 credits, including an empty result; errors cost nothing. Same-identity calls replay the original response.\n\nHTTP: GET /v1/jobs/companies",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "job_search",
+   "description": "Search Ashby job listings\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Search the hash-verified Ashby snapshot using literal filters and source order. Returns up to 10 jobs with the raw provider field omitted. A fresh successful logical search costs 10 credits, including an empty result; errors cost none. Same-identity calls replay the original response while its terminal snapshot is available. Without X-Idempotency-Key, identity is the canonical endpoint and query, so repeating an identical request replays it; send a new X-Idempotency-Key for a fresh logical search.\n\nHTTP: GET /v1/jobs/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "list",
+   "description": "List applications from an iTunes collection\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. List applications from an iTunes collection. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/list",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "monitor_changes",
+   "description": "List monitor changes\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/monitors/{id}/changes",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "monitor_create",
+   "description": "Create a monitor asynchronously\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: POST /v1/monitors",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "monitor_get",
+   "description": "Get a monitor\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/monitors/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "monitor_list",
+   "description": "List monitors for the authenticated organization\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/monitors",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "monitor_runs",
+   "description": "List monitor runs\n\nMCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/monitors/{id}/runs",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "monitor_update",
+   "description": "Update frequency, pause state, or webhook\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Update frequency, pause state, or webhook configuration. The change is recorded immediately in the monitor service database (scheduling authority) and the external changedetection watch is reconciled asynchronously and with bounded retries; the response monitor object carries sync_state/sync_next_retry_at/sync_error_reason so a degraded engine (for example, a failed pause) is truthful and visible rather than silently dropped.\n\nHTTP: PATCH /v1/monitors/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "post_by_id",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/reddit/post_by_id/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "post_by_permalink",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/reddit/post_by_permalink",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "privacy",
+   "description": "Read public App Store privacy details\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Read public App Store privacy details. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/privacy",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "ratings",
+   "description": "Read public app ratings\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Read public app ratings. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/ratings",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read a public PDF as Markdown for AI agents\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. POST converts one public PDF URL to Markdown. GET and HEAD on the root are documentation-only; allowed methods are GET, HEAD, POST. This PDF to Markdown response is designed for read PDF, PDF for AI agents, extract PDF text, and PDF context workflows. Limits: 10 MiB source/download, 50 pages, 60 seconds, 20 conversions/IP/hour, 2 active conversions/IP, and a maximum encoded JSON response of 1 MiB including the trailing newline. MCP discovery identifies the sole read_document tool at https://mcp.replynodes.com/mcp.\n\nHTTP: POST https://pdf.replynodes.com/",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "reviews",
+   "description": "Read a page of public app reviews\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Read a page of public app reviews. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/reviews",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "search",
+   "description": "Search public App Store applications by term\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Search public App Store applications by term. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "search_posts",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/reddit/search_posts",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "similar",
+   "description": "List apps related to an application\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. List apps related to an application. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/similar",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "subreddit_posts",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/reddit/subreddit_posts/{subreddit}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "suggest",
+   "description": "Suggest public App Store search terms\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Suggest public App Store search terms. Returns the normalized public contract; raw provider records are internal to the runtime boundary and never cross the public gateway.\n\nHTTP: GET /v1/appstore/suggest",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "user_activity",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/reddit/user_activity/{username}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "user_posts",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/reddit/user_posts/{username}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "web_search",
+   "description": "Search the public web\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Search the public web (English only) through the SearXNG-backed provider contract v2. The response `data` is an array of records (id, platform, one-based page rank, title, snippet, domain, url, engines), `pagination` is `{page, next_page: null, has_more: null}` (continuation is never promised; request another page explicitly), and `meta` carries `contract_version: v2`, `generated_at`, `source: searxng`, `availability` (`complete` or `partial`), `engines_requested` and `engines_failed`. A partial response is still billed as a successful read; a response with no verified engine execution is a 502.\n\nHTTP: GET /v1/web/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "webcontext_brand",
+   "description": "Extract public brand identity for a site\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Lightweight brand snapshot for one site URL: logos, colors, fonts, and basic public metadata. Prefer brand_retrieve for a fuller normalized brand profile or brand_search for fuzzy company-name discovery.\n\nHTTP: GET /v1/webcontext/brand",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "webcontext_crawl",
+   "description": "Crawl same-origin links from a URL\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Crawl same-origin links starting from a URL and return normalized page results. max_pages/max_depth are clamped server-side regardless of the requested value.\n\nHTTP: GET /v1/webcontext/crawl",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "webcontext_map",
+   "description": "Discover URLs belonging to a site\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Discover URLs belonging to a site without extracting page content. Results are deduplicated.\n\nHTTP: GET /v1/webcontext/map",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "webcontext_scrape",
+   "description": "Fetch one URL as clean Markdown\n\nMCP tool calls require a ReplyNodes API key or OAuth access token. Fetch one URL and return clean, main-content Markdown plus normalized metadata, links, and images. Backed by a privately deployed webclaw-server instance; upstream implementation details are never exposed.\n\nHTTP: GET /v1/webcontext/scrape",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "youtube_channel",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/youtube/channel/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "youtube_comments",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/youtube/comments/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "youtube_playlist",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/youtube/playlist/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "youtube_related",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/youtube/related/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "youtube_search",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/youtube/search",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "youtube_transcript",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/youtube/transcript/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  },
+  {
+   "name": "youtube_video",
+   "description": "MCP tool calls require a ReplyNodes API key or OAuth access token.\n\nHTTP: GET /v1/youtube/video/{id}",
+   "inputSchema": {
+    "type": "object",
+    "x-omitted": "schema too large to store"
+   }
+  }
+ ],
+ "resources": [],
+ "prompts": []
+}

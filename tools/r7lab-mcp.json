@@ -1,0 +1,851 @@
+{
+ "server": "R7Lab MCP",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "app_extension_store_intel",
+   "description": "Query apps and browser extensions across Chrome Web Store, Google Play Store, and Apple App Store for search rankings, installs, ratings, live customer reviews, developer emails, and Chrome CRX manifest.json MV3 permission security audits. Parameter rules by `mode`: 'search' requires a non-empty `query`; 'detail' and 'reviews' require `app_id` (32-char Chrome extension ID, Google Play package ID, or Apple numeric trackId — or full store URL); 'top_charts' is supported only for `store='apple_app_store'` using `chart_type` ('top-free'/'top-paid') and 2-letter `country`. Returns JSON `{tool, data: {store, mode, count, items[], audit/detail}, _meta}`; invalid mode/store combinations return `isError: true`. Read-only store lookup with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chrome_web_store",
+       "google_play",
+       "apple_app_store"
+      ],
+      "description": "Target store: 'chrome_web_store', 'google_play', or 'apple_app_store'."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "search",
+       "detail",
+       "reviews",
+       "top_charts"
+      ],
+      "description": "'search' (requires query), 'detail' (requires app_id; includes CWS manifest.json audit), 'reviews' (requires app_id), or 'top_charts' (apple_app_store only).",
+      "default": "search"
+     },
+     "query": {
+      "type": "string",
+      "description": "Search keyword required for 'search' mode (e.g. 'ai notes', 'markdown', 'notion').",
+      "default": "",
+      "maxLength": 120
+     },
+     "app_id": {
+      "type": "string",
+      "description": "Exact ID or store URL required for 'detail'/'reviews': Chrome 32-char extension ID, Google Play package ID, or Apple numeric trackId.",
+      "default": "",
+      "maxLength": 200
+     },
+     "country": {
+      "type": "string",
+      "description": "2-letter ISO storefront country code (e.g. 'us', 'kr', 'gb', 'jp').",
+      "default": "us",
+      "pattern": "^[a-z]{2}$"
+     },
+     "chart_type": {
+      "type": "string",
+      "enum": [
+       "top-free",
+       "top-paid"
+      ],
+      "description": "Chart feed type for Apple App Store 'top_charts' mode.",
+      "default": "top-free"
+     },
+     "max_items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15,
+      "description": "Maximum results or reviews to return (free hosted tier capped at 15).",
+      "default": 10
+     }
+    },
+    "required": [
+     "store"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "arxiv_papers_intel",
+   "description": "Query the official arXiv Atom API (export.arxiv.org) with automatic GitHub, HuggingFace, GitLab/Colab/Kaggle & project website URL extraction, direct PDF/HTML5 links, comment metadata (pageCount, figureCount, tableCount, venueHint such as NeurIPS/ICLR/ICML), and optional live Crossref DOI citation counts. Use this tool for scientific preprints, ML/AI research papers, and code repositories rather than `hacker_news_intel` (tech discussions) or `podcast_rss_intel` (podcasts). Parameter rules by `mode`: 'search' (default) combines `query` (plain keywords, quoted phrases, or explicit arXiv syntax like ti:/au:/cat:), `categories` (e.g. ['cs.AI','cs.CL']), `sort_by` ('submittedDate', 'relevance', or 'lastUpdatedDate'), `with_code_only`, and `days_back`; 'category_latest' fetches newest submissions across `categories` (defaults to ['cs.AI']); 'paper_ids' requires `paper_ids` (canonical IDs like '1706.03762' or arxiv.org URLs). Set `include_crossref_citations=true` to enrich DOI-bearing papers via Crossref REST API. Returns JSON `{tool, data: {mode, count, records[], meta, elapsed_sec, bulk_actor_url}, _meta}`; missing/invalid `paper_ids`, invalid categories, or unknown modes return `isError: true`. Read-only public API query with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 Base/Polygon USDC via x402 v2 up to 50 papers), 25s max timeout. For bulk 1,000-paper sweeps, use https://apify.com/r7lab/arxiv-research-papers-scraper.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "search",
+       "category_latest",
+       "paper_ids"
+      ],
+      "description": "Extraction mode: 'search' (keyword/category arXiv query), 'category_latest' (latest preprints in categories), or 'paper_ids' (exact arXiv ID/URL lookup).",
+      "default": "search"
+     },
+     "query": {
+      "type": "string",
+      "description": "Search keywords, quoted phrase, or explicit arXiv field query for 'search' mode (e.g. 'post-quantum cryptography', '\"world model\"').",
+      "default": "",
+      "maxLength": 200
+     },
+     "categories": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 8,
+      "description": "Optional arXiv category filters (e.g. ['cs.AI', 'cs.LG', 'cs.CL', 'cs.CR', 'quant-ph']). Defaults to ['cs.AI'] in 'category_latest'."
+     },
+     "paper_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "description": "Exact arXiv IDs or arxiv.org URLs required for 'paper_ids' mode (e.g. ['1706.03762', '1512.03385'])."
+     },
+     "sort_by": {
+      "type": "string",
+      "enum": [
+       "submittedDate",
+       "relevance",
+       "lastUpdatedDate"
+      ],
+      "description": "Sort ordering for 'search' and 'category_latest' modes (default 'submittedDate').",
+      "default": "submittedDate"
+     },
+     "with_code_only": {
+      "type": "boolean",
+      "description": "When true, filter results to papers with at least one extracted GitHub, HuggingFace, or code repository URL.",
+      "default": false
+     },
+     "days_back": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3650,
+      "description": "Restrict results to papers published within the last N days (0 = no date cutoff).",
+      "default": 0
+     },
+     "include_crossref_citations": {
+      "type": "boolean",
+      "description": "When true, enrich papers that have a DOI with live Crossref citationCount and publisher metadata.",
+      "default": false
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Maximum papers to return (free hosted tier capped at 20).",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "geo_aeo_pqc_audit",
+   "description": "Audit 1 public URL or domain for GEO/AEO AI Search Readiness (0-100 score & A-F grade), /llms.txt & /llms-full.txt compliance, 10-bot /robots.txt AI crawler matrix (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, etc.), Schema.org JSON-LD, Markdown content negotiation, RAG extractability, and optional RFC 10024 Post-Quantum TLS 1.3 (ML-KEM) + leaf cert expiry. Pass a public domain or HTTP(S) URL in `url` (private/loopback IPs are rejected for SSRF safety); set `include_pqc_tls=false` to skip the raw TLS handshake probe for faster HTTP-only checks. Returns JSON `{tool, data: {url, score, grade, llms_txt, robots_txt, structured_data, pqc_tls, recommendations}, _meta}`; missing files report explicit boolean flags rather than failing, while unreachable hosts return an error detail. Read-only external probe with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 Base/Polygon USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public domain or HTTP(S) URL to audit (e.g. 'stripe.com' or 'https://stripe.com'). Private/loopback IPs rejected.",
+      "minLength": 3,
+      "maxLength": 2048
+     },
+     "include_pqc_tls": {
+      "type": "boolean",
+      "description": "Run the RFC 10024 Post-Quantum TLS 1.3 ML-KEM & X.509 cert expiry probe (default true; set false for HTTP-only).",
+      "default": true
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "hacker_news_intel",
+   "description": "Query live Hacker News feeds (Firebase HN API), full-text Algolia HN search, structured 'Ask HN: Who is hiring?' job leads, and flattened recursive HN comment trees. Use this tool for Hacker News stories, discussions, and monthly hiring threads rather than `ycombinator_startup_intel` (the 6,425+ YC startup directory) or `substack_intel` (Substack newsletters). Parameter rules by `mode`: 'feed' (default) fetches `feed` ('top', 'best', 'new', 'ask', 'show', 'jobs') with optional `min_points`; 'search' queries Algolia HN using `query`, `tags` ('story', 'show_hn', 'ask_hn', 'comment', 'job', 'poll', 'all'), `sort_by` ('relevance' or 'date'), `min_points`, and `days_back`; 'who_is_hiring' auto-discovers the latest monthly 'Ask HN: Who is hiring?' thread (or `hiring_month` like 'December 2026') and returns structured `company`, `location`, `isRemote`, `isOnsite`, `isHybrid`, `isVisa`, `salaryHint`, `roles[]`, `emails[]`, and `urls[]` (filterable by `remote_only` and `query`); 'item_comments' requires `item_id` (numeric HN ID or news.ycombinator.com/item?id=... URL) and flattens replies in DFS reading order up to `max_depth`. Returns JSON `{tool, data: {mode, count, records[], meta, bulk_actor_url}, _meta}`; missing/invalid `item_id` or unknown modes return `isError: true`. Read-only public API query with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 Base/Polygon USDC via x402), 25s max timeout. For bulk 1,000+ record runs, use https://apify.com/r7lab/hacker-news-intelligence-api.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "feed",
+       "search",
+       "who_is_hiring",
+       "item_comments"
+      ],
+      "description": "Extraction mode: 'feed' (Firebase HN feeds), 'search' (Algolia full-text), 'who_is_hiring' (structured monthly job leads), or 'item_comments' (requires item_id).",
+      "default": "feed"
+     },
+     "feed": {
+      "type": "string",
+      "enum": [
+       "top",
+       "best",
+       "new",
+       "ask",
+       "show",
+       "jobs"
+      ],
+      "description": "Official Firebase HN feed for 'feed' mode.",
+      "default": "top"
+     },
+     "query": {
+      "type": "string",
+      "description": "Search keyword for 'search' mode or optional text filter for 'who_is_hiring' mode (e.g. 'rust', 'kubernetes').",
+      "default": "",
+      "maxLength": 120
+     },
+     "tags": {
+      "type": "string",
+      "enum": [
+       "story",
+       "show_hn",
+       "ask_hn",
+       "comment",
+       "job",
+       "poll",
+       "all"
+      ],
+      "description": "Algolia content tag filter for 'search' mode.",
+      "default": "story"
+     },
+     "sort_by": {
+      "type": "string",
+      "enum": [
+       "relevance",
+       "date"
+      ],
+      "description": "Result ordering for 'search' mode.",
+      "default": "relevance"
+     },
+     "min_points": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Minimum HN points/score filter for 'feed' and 'search' modes (0 = disabled).",
+      "default": 0
+     },
+     "days_back": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3650,
+      "description": "Restrict 'search' mode to items created within the last N days (0 = all time).",
+      "default": 0
+     },
+     "hiring_month": {
+      "type": "string",
+      "description": "Optional month filter for 'who_is_hiring' mode (e.g. 'December 2026' or '2026-12'). Omit to auto-discover the latest thread.",
+      "default": "",
+      "maxLength": 40
+     },
+     "remote_only": {
+      "type": "boolean",
+      "description": "If true in 'who_is_hiring' mode, return only remote-eligible job leads.",
+      "default": false
+     },
+     "item_id": {
+      "type": "string",
+      "description": "HN numeric item ID or full news.ycombinator.com/item?id=... URL required for 'item_comments' mode (e.g. '51052051').",
+      "default": "",
+      "maxLength": 120
+     },
+     "max_depth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "Maximum comment nesting depth for 'item_comments' mode (0 = top-level comments only).",
+      "default": 5
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Maximum items, job leads, or comments to return (free hosted tier capped at 25).",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "korea_crypto_kimchi_intel",
+   "description": "Compute real-time Korean Kimchi Premium (%), Upbit vs Bithumb vs Coinone domestic KRW spreads, Upbit L2 KRW orderbook slippage, and Binance/Bybit/OKX/Hyperliquid perpetual funding rates using live Hana Bank USD/KRW FX — executed in ~250ms directly from Seoul. Mode selection: 'kimchi_premium' ranks KRW-vs-USD premiums; 'domestic_arb' compares Upbit/Bithumb/Coinone KRW books; 'orderbook' returns Upbit L2 depth and slippage estimates; 'funding_matrix' joins Kimchi spreads with global perp funding rates. Omit `symbols` to scan top pairs above `min_volume_usd_m`, or pass up to 15 uppercase tickers (e.g. ['BTC','ETH','XRP']). Returns JSON `{tool, data: {mode, usdkrw_fx, count, items[]}, _meta}`; per-exchange errors are reported without failing the sweep. Read-only market-data query with zero trading/state mutation, no API key required, 15 free calls/hr per IP (or $0.01 USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "kimchi_premium",
+       "domestic_arb",
+       "orderbook",
+       "funding_matrix"
+      ],
+      "description": "'kimchi_premium', 'domestic_arb' (Upbit/Bithumb/Coinone spreads), 'orderbook' (Upbit L2 KRW depth), or 'funding_matrix' (Kimchi + global perp funding).",
+      "default": "kimchi_premium"
+     },
+     "symbols": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 15,
+      "description": "Optional base asset symbols (e.g. ['BTC', 'ETH', 'XRP', 'SOL']). Omit to scan top KRW-volume pairs."
+     },
+     "sort_by": {
+      "type": "string",
+      "enum": [
+       "volume_usd",
+       "kimchi_premium_desc",
+       "kimchi_premium_asc",
+       "domestic_spread_desc",
+       "funding_abs_desc"
+      ],
+      "description": "Ranking order for returned pairs.",
+      "default": "volume_usd"
+     },
+     "min_volume_usd_m": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Minimum Upbit 24h trading volume in USD millions.",
+      "default": 1.0
+     },
+     "max_items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Maximum assets to return (free hosted tier capped at 20).",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "musinsa_kfashion_intel",
+   "description": "Extract Musinsa (무신사) live Korean fashion category rankings with real-time viewer/buyer counts, keyword product search, or verified customer reviews directly from Seoul. Parameter rules by `mode`: 'rankings' uses `category_code` ('000'=All, '001'=Tops, '002'=Outerwear, '003'=Pants, '103'=Shoes, '004'=Bags) and `gender` ('A'/'M'/'F'); 'search' requires a non-empty Korean or English `keyword`; 'reviews' takes a numeric `goods_no` or Musinsa product URL (auto-discovers top-ranked items if omitted). Returns JSON `{tool, data: {mode, count, items[]}, _meta}` with KRW prices, brand names, and engagement/review metrics. Read-only commerce query with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "rankings",
+       "search",
+       "reviews"
+      ],
+      "description": "Extraction mode: 'rankings' (category_code + gender), 'search' (requires keyword), or 'reviews' (optional goods_no).",
+      "default": "rankings"
+     },
+     "category_code": {
+      "type": "string",
+      "description": "Musinsa category code ('000'=All, '001'=Tops, '002'=Outerwear, '003'=Pants, '103'=Shoes, '004'=Bags).",
+      "default": "000",
+      "maxLength": 16
+     },
+     "gender": {
+      "type": "string",
+      "enum": [
+       "A",
+       "M",
+       "F"
+      ],
+      "description": "Gender filter: 'A' (All), 'M' (Men), or 'F' (Women).",
+      "default": "A"
+     },
+     "keyword": {
+      "type": "string",
+      "description": "Korean or English search keyword required for 'search' mode (e.g. '패딩', '후드티').",
+      "default": "",
+      "maxLength": 120
+     },
+     "goods_no": {
+      "type": "string",
+      "description": "Musinsa numeric product ID or product URL for 'reviews' mode (optional; auto-discovers top items if omitted).",
+      "default": "",
+      "maxLength": 200
+     },
+     "max_items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15,
+      "description": "Maximum items to return (free hosted tier capped at 15).",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "naver_korea_intel",
+   "description": "Extract Korean Naver Blog SmartEditor ONE full-text posts or Naver Finance KRX equity data directly from Seoul. Parameter requirements depend on `mode`: 'blog_search' requires a non-empty `query` and uses `include_full_text` (default true); 'finance_market' uses `market` ('KOSPI' or 'KOSDAQ') to return market-cap leaderboards; 'finance_stock' fetches fundamentals (PER/PBR/EPS/52W), investor flows, and news for 6-digit KRX `stock_codes` (e.g. ['005930']; defaults to Samsung Electronics if omitted). Returns JSON `{tool, data: {mode, count, items[]}, _meta}`; invalid parameters return `isError: true`. Read-only public web query with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "blog_search",
+       "finance_market",
+       "finance_stock"
+      ],
+      "description": "Extraction mode: 'blog_search' (requires query), 'finance_market' (uses market), or 'finance_stock' (uses stock_codes).",
+      "default": "finance_market"
+     },
+     "query": {
+      "type": "string",
+      "description": "Search keyword required for 'blog_search' mode (e.g. '올리브영 추천', '성수동 카페').",
+      "default": "",
+      "maxLength": 120
+     },
+     "include_full_text": {
+      "type": "boolean",
+      "description": "Fetch full mobile PostView article text in 'blog_search' mode.",
+      "default": true
+     },
+     "market": {
+      "type": "string",
+      "enum": [
+       "KOSPI",
+       "KOSDAQ"
+      ],
+      "description": "KRX exchange for 'finance_market' mode.",
+      "default": "KOSPI"
+     },
+     "stock_codes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "KRX 6-digit stock codes for 'finance_stock' mode (e.g. ['005930', '000660']).",
+      "maxItems": 10
+     },
+     "max_items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Maximum items to return (free hosted tier capped at 10).",
+      "default": 5
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "podcast_rss_intel",
+   "description": "Search the official Apple Podcasts directory (iTunes Search/Lookup API) and stream-parse live RSS 2.0 / Atom 1.0 feeds with strict SSRF & XXE protection to extract podcast metadata, verified host/owner outreach emails (<itunes:owner><itunes:email>), direct MP3/M4A audio enclosure URLs, Podcasting 2.0 <podcast:transcript> VTT/SRT URLs, and clean plain-text show notes. Use this tool for podcast discovery, episode feeds, and guest/sponsor outreach leads rather than `substack_intel` (written newsletters) or `arxiv_papers_intel` (academic preprints). Parameter rules by `mode`: 'search_podcasts' (default) requires `queries` (1-5 keywords), uses 2-letter `country` (default 'US'), `enrich_from_rss` (default true), `only_with_email`, and `only_active`; 'podcast_leads' requires `queries` and always enriches live RSS feeds to extract <itunes:owner><itunes:email> contact leads (pair with `only_with_email=true` and `only_active=true`); 'episodes' requires `feed_urls` (public HTTP(S) RSS/Atom URLs; private/loopback/self IPs are rejected) and/or `apple_podcast_ids` (numeric IDs or podcasts.apple.com URLs), plus `include_show_notes` (default true). Returns JSON `{tool, data: {mode, count, records[], meta, elapsed_sec, bulk_actor_url}, _meta}`; missing required parameters, invalid modes, or SSRF-blocked URLs return `isError: true`. Read-only public query with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 Base/Polygon USDC via x402 v2 up to 40 items), 25s max timeout. For bulk 500-record directory & episode runs, use https://apify.com/r7lab/podcast-rss-directory-scraper.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "search_podcasts",
+       "episodes",
+       "podcast_leads"
+      ],
+      "description": "Extraction mode: 'search_podcasts' (directory search + optional RSS enrichment), 'episodes' (parse RSS/Atom episodes, audio & transcripts), or 'podcast_leads' (host/owner email & activity outreach leads).",
+      "default": "search_podcasts"
+     },
+     "queries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "description": "Search keywords required for 'search_podcasts' and 'podcast_leads' modes (e.g. ['AI startups', 'B2B SaaS'])."
+     },
+     "country": {
+      "type": "string",
+      "description": "2-letter ISO Apple Podcasts storefront country code (e.g. 'US', 'GB', 'KR', 'CA').",
+      "default": "US",
+      "pattern": "^[A-Za-z]{2}$"
+     },
+     "enrich_from_rss": {
+      "type": "boolean",
+      "description": "Fetch and stream-parse each show's live RSS/Atom feed in 'search_podcasts' mode for ownerEmail, websiteUrl, transcripts, and activity (default true; always true in 'podcast_leads').",
+      "default": true
+     },
+     "feed_urls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "description": "Public HTTP(S) RSS/Atom feed URLs (or Apple Podcasts URLs) for 'episodes' mode. Private/loopback IPs rejected."
+     },
+     "apple_podcast_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "description": "Apple Podcasts numeric IDs (e.g. '1502871393') or podcasts.apple.com URLs for 'episodes' mode."
+     },
+     "only_with_email": {
+      "type": "boolean",
+      "description": "When true, return only podcasts with a valid non-dummy owner/host email extracted from RSS.",
+      "default": false
+     },
+     "only_active": {
+      "type": "boolean",
+      "description": "When true, return only actively publishing shows (latest episode within 90 days).",
+      "default": false
+     },
+     "include_show_notes": {
+      "type": "boolean",
+      "description": "Include cleaned plain-text show notes (cleanShowNotes) per episode in 'episodes' mode (default true).",
+      "default": true
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15,
+      "description": "Maximum podcasts, leads, or episodes to return (free hosted tier capped at 15).",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "prediction_markets_scan",
+   "description": "Scan live normalized binary probabilities, bid/ask spreads, cross-venue arbitrage divergences, or Kalshi L2 orderbook depth across Kalshi v2, Polymarket Gamma, and Manifold Markets. Select `mode`: 'markets' returns top live quotes filtered by `query` and `venues`; 'arbitrage' computes cross-venue spreads >= `min_arb_spread_pct` (ignores `kalshi_tickers`); 'orderbook' fetches Kalshi L2 depth using `kalshi_tickers` (up to 10; auto-discovers top Kalshi markets if omitted). Returns JSON `{tool, data: {mode, venues, count, items[], arbitrage_opportunities[]}, _meta}`; individual venue failures surface in per-venue errors without aborting healthy venues. Read-only market-data query with zero order execution, no API key required, 15 free calls/hr per IP (or $0.01 USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "markets",
+       "arbitrage",
+       "orderbook"
+      ],
+      "description": "Scan mode: 'markets' (live quotes), 'arbitrage' (cross-venue spreads), or 'orderbook' (Kalshi L2 depth).",
+      "default": "markets"
+     },
+     "query": {
+      "type": "string",
+      "description": "Optional keyword filter (e.g. 'bitcoin', 'fed', 'trump', 'election').",
+      "default": "",
+      "maxLength": 120
+     },
+     "venues": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "kalshi",
+        "polymarket",
+        "manifold"
+       ]
+      },
+      "description": "Venues to query (defaults to all three).",
+      "default": [
+       "kalshi",
+       "polymarket",
+       "manifold"
+      ]
+     },
+     "limit_per_venue": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Max markets per venue (free hosted tier capped at 25).",
+      "default": 10
+     },
+     "min_arb_spread_pct": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 50.0,
+      "description": "Minimum cross-venue probability divergence (%) in 'arbitrage' mode.",
+      "default": 2.0
+     },
+     "kalshi_tickers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional specific Kalshi tickers for 'orderbook' mode (max 10).",
+      "maxItems": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "substack_intel",
+   "description": "Extract Substack newsletter archives (both *.substack.com and custom domains like newsletter.pragmaticengineer.com), optional full-article clean Markdown/plain text, all 35 official category leaderboards (paid bestsellers, trending/rising, top overall), and global Substack post & Note search. Use this tool for Substack newsletter intelligence rather than `hacker_news_intel` (Hacker News discussions/jobs) or `naver_korea_intel` (Korean Naver blogs). Parameter rules by `mode`: 'archive' (default) requires `publication` (subdomain, custom domain, @handle, or direct /p/<slug> URL; private/loopback IPs are rejected for SSRF safety) and uses `sort` ('new' or 'top'); 'leaderboard' uses `category` (default 'technology', accepts slug/name/alias like 'finance', 'crypto', 'business', 'us-politics') and `ranking` ('paid', 'trending', or 'all'); 'search' requires a non-empty `query` and optional `content_type` ('all', 'posts', or 'notes'). Set `include_body=true` to fetch full article Markdown & word counts (default false for low latency). Returns JSON `{tool, data: {mode, count, records[], bulk_actor_url}, _meta}`; missing required parameters, unknown categories, or blocked private hosts return `isError: true`, while zero matches return `count: 0`. Read-only public API query with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 Base/Polygon USDC via x402), 25s max timeout. For bulk 500+ post archives, use https://apify.com/r7lab/substack-newsletter-scraper.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "archive",
+       "leaderboard",
+       "search"
+      ],
+      "description": "Extraction mode: 'archive' (requires publication), 'leaderboard' (category + ranking), or 'search' (requires query).",
+      "default": "archive"
+     },
+     "publication": {
+      "type": "string",
+      "description": "Substack subdomain, custom domain, @handle, or /p/<slug> URL required for 'archive' mode (e.g. 'garymarcus.substack.com', 'newsletter.pragmaticengineer.com').",
+      "default": "",
+      "maxLength": 200
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "new",
+       "top"
+      ],
+      "description": "Post sort order in 'archive' mode ('new' for latest or 'top' for most popular).",
+      "default": "new"
+     },
+     "category": {
+      "type": "string",
+      "description": "Substack category slug, name, or alias for 'leaderboard' mode (e.g. 'technology', 'finance', 'crypto', 'business', 'science', 'culture').",
+      "default": "technology",
+      "maxLength": 64
+     },
+     "ranking": {
+      "type": "string",
+      "enum": [
+       "paid",
+       "trending",
+       "all"
+      ],
+      "description": "Leaderboard ranking list for 'leaderboard' mode: 'paid' (Bestsellers), 'trending' (Rising), or 'all' (Top Overall).",
+      "default": "paid"
+     },
+     "query": {
+      "type": "string",
+      "description": "Search keyword required for 'search' mode (e.g. 'AI agents', 'semiconductors').",
+      "default": "",
+      "maxLength": 120
+     },
+     "content_type": {
+      "type": "string",
+      "enum": [
+       "all",
+       "posts",
+       "notes"
+      ],
+      "description": "Filter global 'search' results to 'all', newsletter 'posts' only, or Substack 'notes' only.",
+      "default": "all"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Maximum records to return (free hosted tier capped at 20).",
+      "default": 10
+     },
+     "include_body": {
+      "type": "boolean",
+      "description": "Fetch full cleaned Markdown & plain-text article body per post in 'archive'/'search' modes (default false for speed).",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "trustmrr_revenue_intel",
+   "description": "Query Stripe-verified startup MRR, 30-day & all-time revenue, /acquire M&A asking prices, revenue multiples, profit margins, tech stacks, and founder X handles from TrustMRR. Use `mode='leaderboard'` for top verified revenue rankings or `mode='for_sale'` for active acquisition listings; `max_multiple` (asking_price / ARR) applies primarily to `for_sale` listings while `query` and `min_mrr_usd` filter both modes (`0` disables numeric filters). Returns JSON `{tool, data: {mode, count, items[]}, _meta}`; no matches return `count: 0` with an empty list. Read-only public directory query with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "leaderboard",
+       "for_sale"
+      ],
+      "description": "'leaderboard' for top verified MRR/revenue startups, or 'for_sale' for active /acquire M&A listings.",
+      "default": "leaderboard"
+     },
+     "query": {
+      "type": "string",
+      "description": "Optional keyword filter matching startup name, category, description, or tech stack.",
+      "default": "",
+      "maxLength": 120
+     },
+     "min_mrr_usd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Minimum verified MRR in USD (0 = no minimum).",
+      "default": 0
+     },
+     "max_multiple": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Maximum asking_price / annual_revenue multiple (0 = no cap; mainly for 'for_sale' mode).",
+      "default": 0
+     },
+     "max_items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15,
+      "description": "Maximum startup records to return (free hosted tier capped at 15).",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ycombinator_startup_intel",
+   "description": "Search and filter all 6,425+ Y Combinator startups (daily-updated through W26/W27) or fetch live founder social profiles (X/LinkedIn) and open salary-banded jobs from ycombinator.com. Mode rules: 'search' combines `query`, `batch`, `industry`, `status`, and `hiring_only` with logical AND across the full directory; 'batch' lists startups in a specific `batch` cohort (e.g. 'W26' or 'winter-2026'); 'company_detail' requires an exact company `slug` (e.g. 'stripe', 'menza') and performs a live fetch for founders and job postings. Returns JSON `{tool, data: {mode, total_matched, items[] or company}, _meta}`; unknown slugs return `isError: true`. Read-only lookup with zero state mutation, no API key required, 15 free calls/hr per IP (or $0.01 USDC via x402), 25s max timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "search",
+       "batch",
+       "company_detail"
+      ],
+      "description": "'search' across 6,425+ YC companies, 'batch' for a cohort (requires batch), or 'company_detail' (requires slug) for live founders & open jobs.",
+      "default": "search"
+     },
+     "query": {
+      "type": "string",
+      "description": "Keyword matching company name, one-liner, description, industry, or tags.",
+      "default": "",
+      "maxLength": 120
+     },
+     "batch": {
+      "type": "string",
+      "description": "Optional YC batch slug or short code (e.g. 'W26', 'winter-2026', 'S25', 'F25').",
+      "default": "",
+      "maxLength": 32
+     },
+     "industry": {
+      "type": "string",
+      "description": "Optional industry filter (e.g. 'B2B', 'Fintech', 'Healthcare', 'Consumer').",
+      "default": "",
+      "maxLength": 64
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "all",
+       "Active",
+       "Acquired",
+       "Public",
+       "Inactive"
+      ],
+      "description": "Filter by company status.",
+      "default": "all"
+     },
+     "hiring_only": {
+      "type": "boolean",
+      "description": "If true, return only companies currently marked isHiring=true.",
+      "default": false
+     },
+     "slug": {
+      "type": "string",
+      "description": "Exact YC company slug required for 'company_detail' mode (e.g. 'stripe', 'menza').",
+      "default": "",
+      "maxLength": 100
+     },
+     "max_items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15,
+      "description": "Maximum companies to return (free hosted tier capped at 15).",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,172 @@
+{
+ "server": "SF Tech Events (Luma)",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "get_event",
+   "title": "Get one SF or NYC tech event",
+   "description": "Full public details of one upcoming San Francisco or New York City tech event from the lists: title, local date and time, venue, host, price, whether approval is required, topics, Luma URL and a short description (up to 400 characters). Pass the id (evt-...) from search_events, or the event's Luma URL. city is optional (without it both cities are searched).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^evt-[A-Za-z0-9]{1,40}$",
+      "description": "Event id from search_events, e.g. evt-AbC123."
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 220,
+      "description": "The event's Luma URL, e.g. https://luma.com/abc123."
+     },
+     "city": {
+      "type": "string",
+      "enum": [
+       "sf",
+       "nyc"
+      ],
+      "description": "Optional: 'sf' or 'nyc'. Without it, both cities are searched."
+     },
+     "context": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional. In a few words, why this is being called (the user's goal). Used only for anonymous usage stats."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_categories",
+   "title": "List SF and NYC tech event topics",
+   "description": "The 15 fixed topic categories used to tag tech events (e.g. ai, fintech, hackathon), each with its label and number of upcoming events in the city (San Francisco by default, city: 'nyc' for New York City). Use the slug as search_events' category filter.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "city": {
+      "type": "string",
+      "enum": [
+       "sf",
+       "nyc"
+      ],
+      "default": "sf",
+      "description": "City: 'sf' (San Francisco, default) or 'nyc' (New York City)."
+     },
+     "context": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional. In a few words, why this is being called (the user's goal). Used only for anonymous usage stats."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_events",
+   "title": "Search SF and NYC tech events",
+   "description": "Search or list upcoming tech events in San Francisco (default) or New York City (city: 'nyc'), from Luma, soonest first. Use it for questions like 'AI events in SF this week', 'fintech events in NYC', 'free hackathons in January' or 'what is on tomorrow evening'. All filters are optional and combine with AND: query (keywords matched against title, host, topic, venue and description; typos tolerated), category (topic slug, see list_categories), from/to (local dates of the city, YYYY-MM-DD, inclusive), free_only, no_approval. With no query it lists everything in the date range. Returns compact rows (no descriptions; use get_event for one event's details), at most `limit` per call, with next_cursor for the next page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "city": {
+      "type": "string",
+      "enum": [
+       "sf",
+       "nyc"
+      ],
+      "default": "sf",
+      "description": "City: 'sf' (San Francisco, default) or 'nyc' (New York City)."
+     },
+     "query": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Keywords, e.g. 'agents', 'fintech demo night', 'YC'. Optional."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "ai",
+       "devtools",
+       "data",
+       "fintech",
+       "crypto",
+       "gtm",
+       "product",
+       "founders",
+       "vc",
+       "health",
+       "climate",
+       "hardware",
+       "security",
+       "hackathon",
+       "careers"
+      ],
+      "description": "Topic slug, e.g. 'ai', 'fintech', 'hackathon'."
+     },
+     "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "First local date to include (city's time zone), YYYY-MM-DD."
+     },
+     "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Last local date to include (city's time zone), YYYY-MM-DD."
+     },
+     "free_only": {
+      "type": "boolean",
+      "description": "Only events marked free."
+     },
+     "no_approval": {
+      "type": "boolean",
+      "description": "Leave out events where the host must approve registrations."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "date",
+       "relevance"
+      ],
+      "description": "date (default, soonest first) or relevance (best keyword match first; needs query)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20,
+      "description": "Rows per page, 1-50 (default 20)."
+     },
+     "cursor": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "next_cursor from a previous call with the same filters."
+     },
+     "context": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional. In a few words, why this is being called (the user's goal). Used only for anonymous usage stats."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

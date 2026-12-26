@@ -1,0 +1,2831 @@
+{
+ "server": "Bump Tools",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "bump_audio_converter",
+   "title": "Bump Lossless Audio Converter",
+   "description": "Change a WAV's sample rate, bit depth or channels. Rate changes are filtered so treble stays clean, 16-bit files get dither, and a mono mix that would cancel out is reported. For MP3, FLAC, M4A and OGG, use the page. Files come back when they are under about 2.7 MB, which is 15 seconds of 16-bit stereo. For a full song, use the page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "sampleRate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000,
+       88200,
+       96000
+      ],
+      "description": "Stays the same when left out."
+     },
+     "bitDepth": {
+      "type": "number",
+      "enum": [
+       16,
+       24
+      ],
+      "default": 24
+     },
+     "channels": {
+      "type": "string",
+      "enum": [
+       "source",
+       "mono",
+       "stereo"
+      ],
+      "default": "source"
+     },
+     "preventClipping": {
+      "type": "boolean",
+      "default": true,
+      "description": "Turn the file down if its peaks would be cut off."
+     },
+     "returnWavBase64": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_audio_spectrogram_inspector",
+   "title": "Bump Spectrogram & Phase",
+   "description": "See what is in a song's sound: whether the treble stops like an MP3's does, the strongest frequencies, level by range, and how each range holds up in mono. The cutoff check can't tell a 256 or 320 kbps MP3 from a genuine master, and says so.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_audio_to_midi",
+   "title": "Bump Audio to MIDI",
+   "description": "Turns one voice or instrument into MIDI notes with timing, velocity and pitch bends, and names the chords it hears. Works on single melodies. Results from a full mix are unreliable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "range": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "low",
+       "mid",
+       "high",
+       "voice"
+      ],
+      "default": "auto",
+      "description": "auto: Any single voice or instrument. low: Bass or low voice. mid: Voice, guitar or horn. high: Flute, whistle or high lead. voice: Any voice, bass to whistle notes"
+     },
+     "sensitivity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.6
+     },
+     "minNoteDurationSec": {
+      "type": "number",
+      "minimum": 0.02,
+      "maximum": 1,
+      "default": 0.08
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 300,
+      "description": "Tempo written to the MIDI file. Detected when it is clear, otherwise 120."
+     },
+     "pitchBends": {
+      "type": "boolean",
+      "default": false,
+      "description": "Keep slides and vibrato as pitch bend."
+     },
+     "returnMidiBase64": {
+      "type": "boolean",
+      "default": true
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_audio_trimmer_looper",
+   "title": "Bump Trimmer & Looper",
+   "description": "Cuts a section out of a recording with fades, or makes a loop that joins without a click. Cuts can snap to the nearest zero crossing, beat or bar line.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "startSec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0
+     },
+     "endSec": {
+      "type": "number",
+      "description": "Defaults to the end of the recording."
+     },
+     "snapTo": {
+      "type": "string",
+      "enum": [
+       "off",
+       "zero",
+       "beat",
+       "bar"
+      ],
+      "default": "off"
+     },
+     "fadeInSec": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "default": 0.005
+     },
+     "fadeOutSec": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "default": 0.005
+     },
+     "seamlessLoop": {
+      "type": "boolean",
+      "default": false
+     },
+     "crossfadeSec": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "default": 0.03,
+      "description": "Blend at the loop point."
+     },
+     "repeats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32,
+      "default": 1,
+      "description": "How many times the loop plays in the file."
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "original",
+       "peak",
+       "loud"
+      ],
+      "default": "original"
+     },
+     "returnAudioBase64": {
+      "type": "boolean",
+      "default": false
+     },
+     "bitDepth": {
+      "type": "integer",
+      "enum": [
+       16,
+       24
+      ],
+      "default": 16
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_beat_chopper_sampler",
+   "title": "Bump Beat Chopper",
+   "description": "Slices a sample onto up to 16 pads: at its hits, in equal parts, on the beat, or at random hits. Returns exact start and end points and the MIDI note of each pad.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "hits",
+       "equal",
+       "beats",
+       "random"
+      ],
+      "default": "hits"
+     },
+     "pads": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 16
+     },
+     "sensitivity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.5,
+      "description": "Higher finds quieter hits."
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 300,
+      "description": "Tempo for the beats mode. Detected when left out."
+     },
+     "seed": {
+      "type": "integer",
+      "default": 1,
+      "description": "Same seed, same random order."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_bpm_delay_calculator",
+   "title": "Bump Delay and Reverb Times",
+   "description": "Delay times in ms and rates in Hz for every note length (straight, dotted, triplet) at a tempo, reverb pre-delay and decay starting points, and where the hits of a polyrhythm land.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "bpm": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 400,
+      "default": 120
+     },
+     "polyrhythmA": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 3
+     },
+     "polyrhythmB": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 4
+     }
+    },
+    "required": [
+     "bpm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_bpm_key_finder",
+   "title": "Bump BPM & Key Finder",
+   "description": "Find a song's tempo, key, Camelot code and tuning. Give a second song to learn how to mix them: whether the keys fit, how far to pitch the second one and how much to change its speed. When it isn't sure, it says so and lists what to check by ear.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "compareAudioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL of a second WAV to mix with the first."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_chord_progression_generator",
+   "title": "Bump Chord Progressions",
+   "description": "Builds a chord progression in any key and scale with correct note names, smooth voicings, a chord rhythm and a bass line. Returns chord names, Roman numerals, notes, a MIDI file and a link that opens it in the browser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "default": "C",
+      "description": "Key note, such as C, F# or Bb."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "major",
+       "minor",
+       "dorian",
+       "mixolydian",
+       "lydian",
+       "phrygian",
+       "harmonic"
+      ],
+      "description": "Scale. Defaults to the one the progression is written for."
+     },
+     "recipe": {
+      "type": "string",
+      "enum": [
+       "pop",
+       "doowop",
+       "canon",
+       "jazz",
+       "royal",
+       "tender",
+       "blues",
+       "minorpop",
+       "andalusian",
+       "soul",
+       "trap",
+       "minorjazz",
+       "dorianvamp",
+       "rock",
+       "float",
+       "phrygian",
+       "harmonicpull"
+      ],
+      "default": "pop",
+      "description": "pop: Four-chord pop. doowop: Fifties. canon: Canon. jazz: Two five one. royal: Royal road. tender: Minor four. blues: Twelve-bar blues. minorpop: Minor pop. andalusian: Descending minor. soul: Neo soul. trap: Dark loop. minorjazz: Minor two five. dorianvamp: Dorian vamp. rock: Flat seven rock. float: Lydian lift. phrygian: Phrygian slide. harmonicpull: Strong pull home"
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 240,
+      "default": 120
+     },
+     "beatsPerChord": {
+      "type": "integer",
+      "enum": [
+       1,
+       2,
+       3,
+       4,
+       6,
+       8
+      ],
+      "default": 4
+     },
+     "rhythm": {
+      "type": "string",
+      "enum": [
+       "held",
+       "pulse",
+       "strum",
+       "offbeat",
+       "push",
+       "arpUp",
+       "arpUpDown"
+      ],
+      "default": "held"
+     },
+     "bass": {
+      "type": "string",
+      "enum": [
+       "none",
+       "root",
+       "quarters",
+       "eighths",
+       "fifth",
+       "octave"
+      ],
+      "default": "root"
+     },
+     "smooth": {
+      "type": "boolean",
+      "default": true,
+      "description": "Move each voice as little as possible."
+     },
+     "returnMidiBase64": {
+      "type": "boolean",
+      "default": true
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_click_bridge",
+   "title": "Bump ClickBridge Smart Link Page Builder",
+   "description": "Builds a one-file smart link page for a release that the artist can host anywhere, and checks that every store link opens the release and not a search page. Also adds campaign tags to a link, writes the browser and server versions of a Meta test event, and works out what each click and store tap cost from the artist's own ad numbers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "releaseTitle": {
+      "type": "string"
+     },
+     "artistName": {
+      "type": "string"
+     },
+     "subtitle": {
+      "type": "string"
+     },
+     "releaseDate": {
+      "type": "string"
+     },
+     "links": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "Store links, as addresses or as {name, url}. Known stores: Spotify, Apple Music, YouTube Music, YouTube, Amazon Music, Tidal, Deezer, SoundCloud, Bandcamp, Bump.fm. Others work too.",
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "url": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "url"
+         ]
+        }
+       ]
+      }
+     },
+     "artworkUrl": {
+      "type": "string"
+     },
+     "pageUrl": {
+      "type": "string",
+      "description": "Where the page will live."
+     },
+     "theme": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "light",
+       "dark"
+      ],
+      "default": "auto"
+     },
+     "accentColor": {
+      "type": "string",
+      "description": "Hex color, such as #7243EF."
+     },
+     "pixelId": {
+      "type": "string",
+      "description": "Meta pixel ID. The page asks visitors before it loads the pixel."
+     },
+     "campaign": {
+      "type": "object",
+      "properties": {
+       "source": {
+        "type": "string"
+       },
+       "medium": {
+        "type": "string"
+       },
+       "campaign": {
+        "type": "string"
+       }
+      },
+      "description": "Tags to add to pageUrl."
+     },
+     "metaEvent": {
+      "type": "string",
+      "enum": [
+       "ViewContent",
+       "Lead",
+       "DSPClick"
+      ],
+      "description": "Also write this Meta event. Needs pixelId."
+     },
+     "adNumbers": {
+      "type": "object",
+      "description": "From the artist's ad account.",
+      "properties": {
+       "spend": {
+        "type": "number"
+       },
+       "linkClicks": {
+        "type": "number"
+       },
+       "pageViews": {
+        "type": "number"
+       },
+       "storeTaps": {
+        "type": "number"
+       },
+       "streams": {
+        "type": "number"
+       },
+       "payoutPerStream": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "spend"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_cover_art_studio",
+   "title": "Bump Cover Art Studio",
+   "description": "Check release cover artwork against Spotify, Apple Music and distributor rules (dimensions, aspect ratio, CMYK/sRGB, zoom enlargement, banned URLs/handles/prices/store names in text), get safe-zone crop coordinates for all 7 store and social sizes (3000x3000 cover, 9:16 Spotify Canvas, Stories, Square, Portrait, X header, YouTube banner), and generate a clean filename.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "coverUrl": {
+      "type": "string",
+      "description": "Optional public HTTPS URL to a JPG or PNG cover image (up to 40 MB)."
+     },
+     "title": {
+      "type": "string",
+      "description": "Release title text placed on the artwork."
+     },
+     "artist": {
+      "type": "string",
+      "description": "Artist name text placed on the artwork."
+     },
+     "otherText": {
+      "type": "string",
+      "description": "Any additional text placed on the cover (checked against distributor bans)."
+     },
+     "coverSize": {
+      "type": "number",
+      "enum": [
+       3000,
+       4000
+      ],
+      "default": 3000,
+      "description": "3000 for most distributors, 4000 for Apple Music."
+     },
+     "zoom": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 1,
+      "description": "Planned crop zoom factor (1 = no extra zoom)."
+     },
+     "layout": {
+      "type": "string",
+      "enum": [
+       "bottom",
+       "center",
+       "ends",
+       "corners",
+       "big",
+       "small"
+      ],
+      "default": "bottom"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_crate_vault",
+   "title": "Bump CrateVault Sample Librarian",
+   "description": "Three jobs for a sample library. Describe one WAV sample: what it is, one-shot or loop, tempo and key, and where each fact came from. Find the samples a project is missing in a list of files. Find exact copies from a list of files with checksums, and write a script that moves the copies into one folder and can put them back. The script never deletes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoSample": {
+      "type": "boolean",
+      "description": "Describe a built-in kick drum instead."
+     },
+     "fileName": {
+      "type": "string",
+      "description": "The sample's own name. Names often hold the tempo and key."
+     },
+     "files": {
+      "type": "array",
+      "maxItems": 20000,
+      "description": "Files in the library: paths, or {path, bytes, sha256}. Copies are only found among files with a sha256.",
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string"
+          },
+          "bytes": {
+           "type": "number"
+          },
+          "sha256": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "path"
+         ]
+        }
+       ]
+      }
+     },
+     "missingFiles": {
+      "type": "string",
+      "description": "Names or paths the music program can't find, one per line."
+     },
+     "projectBase64": {
+      "type": "string",
+      "description": "An Ableton Live set (.als) or REAPER project (.rpp), to list the samples it uses and look for them in files. Up to about 3 MB."
+     },
+     "scriptFor": {
+      "type": "string",
+      "enum": [
+       "mac_linux",
+       "windows"
+      ],
+      "default": "mac_linux"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_direct_beat",
+   "title": "Bump DirectBeat Tag and Beat License",
+   "description": "Mixes an audible tag into a WAV beat for previews and measures how loud it stays after two simple removal tricks. Also writes a beat license from the producer's terms, and lists what is still blank. A tag can still be removed, and the license is a template, not legal advice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "intervalSec": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 60,
+      "default": 8,
+      "description": "Seconds between tags."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "vocal_and_broadband",
+       "broadband_only",
+       "vocal_only"
+      ],
+      "default": "vocal_and_broadband"
+     },
+     "levelDb": {
+      "type": "number",
+      "minimum": -40,
+      "maximum": 12,
+      "default": -10,
+      "description": "Loudness of the tag next to the beat."
+     },
+     "returnTaggedWavBase64": {
+      "type": "boolean",
+      "default": false
+     },
+     "license": {
+      "type": "object",
+      "properties": {
+       "tier": {
+        "type": "string",
+        "enum": [
+         "non_exclusive_mp3",
+         "non_exclusive_wav",
+         "trackout_stems",
+         "exclusive"
+        ],
+        "default": "non_exclusive_wav",
+        "description": "non_exclusive_mp3: MP3 lease. non_exclusive_wav: WAV lease. trackout_stems: Stems lease. exclusive: Exclusive license."
+       },
+       "priceUsd": {
+        "type": "number",
+        "minimum": 0
+       },
+       "beatTitle": {
+        "type": "string"
+       },
+       "bpm": {
+        "type": "number"
+       },
+       "key": {
+        "type": "string"
+       },
+       "producerName": {
+        "type": "string"
+       },
+       "producerEmail": {
+        "type": "string"
+       },
+       "buyerName": {
+        "type": "string",
+        "description": "Legal name of the artist."
+       },
+       "buyerArtistName": {
+        "type": "string"
+       },
+       "streamCap": {
+        "type": "number",
+        "description": "Leave out for unlimited."
+       },
+       "salesCap": {
+        "type": "number",
+        "description": "Leave out for unlimited."
+       },
+       "videoCap": {
+        "type": "number",
+        "description": "Leave out for unlimited."
+       },
+       "years": {
+        "type": "number",
+        "description": "0 means no end date."
+       },
+       "producerSharePercent": {
+        "type": "number",
+        "default": 50,
+        "description": "The producer's share of the songwriting."
+       },
+       "artistSharePercent": {
+        "type": "number",
+        "description": "Leave out for the rest."
+       },
+       "startDate": {
+        "type": "string",
+        "description": "YYYY-MM-DD. Today when left out."
+       },
+       "samples": {
+        "type": "string",
+        "description": "Samples that still need permission."
+       },
+       "governingLaw": {
+        "type": "string",
+        "description": "Country or state whose law applies."
+       }
+      },
+      "required": [
+       "priceUsd"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_lufs_loudness_meter",
+   "title": "Bump LUFS Loudness Meter",
+   "description": "Measure how loud a song is (integrated and short-term LUFS, loudness range, true peak) and what Spotify, Apple Music, YouTube, Tidal, Amazon Music and Deezer do to its volume. Can return a WAV at the level you want, by plain volume change or with a true peak limiter. Files come back when they are under about 2.7 MB, which is 15 seconds of 16-bit stereo. For a full song, use the page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "targetLufs": {
+      "type": "number",
+      "minimum": -36,
+      "maximum": -6,
+      "default": -14
+     },
+     "ceilingDbtp": {
+      "type": "number",
+      "minimum": -9,
+      "maximum": 0,
+      "default": -1,
+      "description": "Highest true peak allowed in the new file."
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "gain",
+       "limiter"
+      ],
+      "default": "gain",
+      "description": "gain only changes the volume, so it can stop short of the target when the peaks are in the way. limiter holds the peaks down to reach it."
+     },
+     "returnWavBase64": {
+      "type": "boolean",
+      "default": false
+     },
+     "bitDepth": {
+      "type": "number",
+      "enum": [
+       16,
+       24
+      ],
+      "default": 24
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_lyric_rhyme_studio",
+   "title": "Bump Lyric and Rhyme Studio",
+   "description": "Counts syllables per line, finds the rhyme scheme of each section and how fast lines have to be sung at a tempo, and looks up full, near and multi-syllable rhymes from a pronouncing dictionary. It never writes lyrics.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lyrics": {
+      "type": "string",
+      "description": "Lyrics, one line per line. [Verse] and [Chorus] headings are understood."
+     },
+     "rhymeWord": {
+      "type": "string",
+      "description": "A word or short phrase to find rhymes for."
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 300,
+      "description": "Tempo, to see how fast each line has to be sung."
+     },
+     "barsPerLine": {
+      "type": "number",
+      "enum": [
+       0.5,
+       1,
+       2,
+       4
+      ],
+      "default": 2
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_mix_translate",
+   "title": "Bump MixTranslate",
+   "description": "Checks how a mix holds up in mono, range by range, and how its loudness shifts between bass, mids and highs on typical phones, laptops, cars, TVs and club systems. Also works out room resonances from the room's size, and peaks and dips from a Room EQ Wizard text export.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "rewTxt": {
+      "type": "string",
+      "description": "Text export of a frequency response from Room EQ Wizard."
+     },
+     "roomMeters": {
+      "type": "object",
+      "properties": {
+       "length": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 40
+       },
+       "width": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 40
+       },
+       "height": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 20
+       },
+       "speakerWallDistM": {
+        "type": "number",
+        "minimum": 0.05,
+        "maximum": 10,
+        "description": "From the front of the speaker to the wall behind it."
+       }
+      },
+      "required": [
+       "length",
+       "width",
+       "height"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_music_metadata_tagger",
+   "title": "Bump Metadata & Cover Art",
+   "description": "Read the tags inside an MP3, WAV, FLAC or M4A file, or write new ones without touching the sound. Fields you leave out stay as they are, and an empty text clears a field. The tagged file comes back when it is under about 2.7 MB. For larger files, use the page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to an MP3, WAV, FLAC or M4A file, up to 100 MB."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded file instead of audioUrl, up to about 3 MB."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "read",
+       "write"
+      ],
+      "description": "Defaults to write when tags or coverUrl are given, otherwise read."
+     },
+     "tags": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string"
+       },
+       "artist": {
+        "type": "string"
+       },
+       "album": {
+        "type": "string"
+       },
+       "albumArtist": {
+        "type": "string"
+       },
+       "track": {
+        "type": "string",
+        "description": "Like 3 or 3/12."
+       },
+       "disc": {
+        "type": "string",
+        "description": "Like 3 or 3/12."
+       },
+       "date": {
+        "type": "string",
+        "description": "2026 or 2026-04-17."
+       },
+       "genre": {
+        "type": "string"
+       },
+       "composer": {
+        "type": "string"
+       },
+       "bpm": {
+        "type": "string"
+       },
+       "key": {
+        "type": "string"
+       },
+       "isrc": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "copyright": {
+        "type": "string"
+       },
+       "comment": {
+        "type": "string"
+       },
+       "lyrics": {
+        "type": "string"
+       }
+      }
+     },
+     "coverUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL of a JPG or PNG to put in the file."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_music_visualizer",
+   "title": "Bump Lyric Captions",
+   "description": "Turns lyrics into LRC, SRT and WebVTT files. Reads timed LRC, SRT or WebVTT and converts between them. Plain lines are spread evenly, which is only a starting point. The video itself is made in the browser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lyrics": {
+      "type": "string",
+      "description": "One line per caption, or the text of an LRC, SRT or VTT file."
+     },
+     "totalDurationSec": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 7200,
+      "default": 30,
+      "description": "Length of the song or clip."
+     },
+     "title": {
+      "type": "string"
+     },
+     "artist": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "lyrics"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_pitch_speed_changer",
+   "title": "Bump Pitch, Speed & Reverb",
+   "description": "Changes a song's speed and pitch, together like tape or separately, and adds reverb. Presets cover slowed and reverb, sped up, and singing a little lower or higher. Works out the new tempo and key without audio, and returns WAV for short sections.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "slowed",
+       "sped",
+       "lower",
+       "higher",
+       "practice",
+       "a432"
+      ],
+      "description": "slowed: Tape-style slow down to 0.85x with a long reverb and softer highs. sped: Tape-style 1.25x, so the pitch rises about 4 semitones. Also called nightcore. lower: Down 2 semitones at the same speed. higher: Up 2 semitones at the same speed. practice: 0.75x speed at the same pitch. a432: Down 31.8 cents, about a third of a semitone. Right for a recording tuned to A = 440 Hz."
+     },
+     "speed": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 2,
+      "description": "1 is the original speed."
+     },
+     "semitones": {
+      "type": "number",
+      "minimum": -12,
+      "maximum": 12
+     },
+     "cents": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100
+     },
+     "tape": {
+      "type": "boolean",
+      "description": "Speed and pitch move together, so semitones and cents are ignored."
+     },
+     "reverb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "reverbSeconds": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 8
+     },
+     "softenAboveHz": {
+      "type": "number",
+      "minimum": 500,
+      "maximum": 20000,
+      "description": "20000 leaves the highs alone."
+     },
+     "sourceBpm": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 400
+     },
+     "sourceKey": {
+      "type": "string",
+      "description": "Root note, such as A or F#."
+     },
+     "startSec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0
+     },
+     "endSec": {
+      "type": "number",
+      "description": "Defaults to the end of the recording."
+     },
+     "returnAudioBase64": {
+      "type": "boolean",
+      "default": false
+     },
+     "bitDepth": {
+      "type": "integer",
+      "enum": [
+       16,
+       24
+      ],
+      "default": 16
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_playlist_forensics",
+   "title": "Bump Playlist Forensics Stream Jump Checker",
+   "description": "Finds days that stand out from an artist's own usual streams in a Spotify for Artists CSV, and compares repeat plays and saves on those days. Drafts a message to the distributor and the text for Spotify's playlist reporter, saying only what the numbers show and what the artist confirms. Also lists things worth checking in a playlist's track list. It can't prove that streams were fake.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "s4aCsvText": {
+      "type": "string",
+      "description": "The daily timeline exported from Spotify for Artists, as text."
+     },
+     "useDemoS4a": {
+      "type": "boolean",
+      "description": "Use a made-up file with a jump in it instead."
+     },
+     "releaseDate": {
+      "type": "string",
+      "description": "YYYY-MM-DD. The first two weeks after a release are not compared."
+     },
+     "trackTitle": {
+      "type": "string"
+     },
+     "artistName": {
+      "type": "string"
+     },
+     "distributor": {
+      "type": "string"
+     },
+     "suspectPlaylistUrls": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+       "type": "string"
+      }
+     },
+     "seenInSpotifyForArtists": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "place",
+        "other",
+        "followers",
+        "notice"
+       ]
+      },
+      "description": "Only what the artist saw. place: Streams from a place where I wasn't active before. other: Most streams listed under the source \"Other\". followers: Followers jumped and then fell back. notice: A notice from Spotify on my release or audience page."
+     },
+     "confirmed": {
+      "type": "object",
+      "description": "Only what the artist told you is true. Anything left out is not claimed.",
+      "properties": {
+       "noPaidPromotion": {
+        "type": "boolean"
+       },
+       "playlistNotRequested": {
+        "type": "boolean"
+       },
+       "reportedToSpotify": {
+        "type": "boolean"
+       },
+       "promoService": {
+        "type": "string"
+       }
+      }
+     },
+     "tracklistText": {
+      "type": "string",
+      "description": "A playlist to check: one \"Artist - Title\" per line, or an Exportify CSV."
+     },
+     "playlistName": {
+      "type": "string"
+     },
+     "curatorName": {
+      "type": "string"
+     },
+     "curatorBio": {
+      "type": "string"
+     },
+     "followerCount": {
+      "type": "number",
+      "minimum": 0
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_plugin_capsule",
+   "title": "Bump PluginCapsule",
+   "description": "Lists every plugin a music project needs, with format, maker and the tracks it is on. Reads Ableton Live, Reaper and DAWproject files, parts of Studio One, FL Studio and Cubase files, and Pro Tools text exports. Compare it with the list from the scan script to see what is missing on a computer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionText": {
+      "type": "string",
+      "description": "A Reaper project, unpacked Ableton Live XML, or a Pro Tools text export."
+     },
+     "projectBase64": {
+      "type": "string",
+      "description": "The project file itself, up to about 3 MB, instead of sessionText."
+     },
+     "fileName": {
+      "type": "string",
+      "description": "With its extension, such as song.als."
+     },
+     "installedListJson": {
+      "type": "string",
+      "description": "The plugincapsule-plugins.json file the scan script saved."
+     },
+     "scannerOs": {
+      "type": "string",
+      "enum": [
+       "mac_linux",
+       "windows"
+      ],
+      "description": "Returns the script that lists the plugins on a computer. It only reads and never goes online."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_quick_master",
+   "title": "Bump Quick Master",
+   "description": "Master a stereo mix: tone, glue compression, warmth, width and a true peak limiter that reaches a loudness target. Returns the measurements before and after and how hard the limiter works. Files come back when they are under about 2.7 MB, which is 15 seconds of 16-bit stereo. For a full song, use the page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "style": {
+      "type": "string",
+      "enum": [
+       "clean",
+       "warm",
+       "open",
+       "loud"
+      ],
+      "default": "clean",
+      "description": "clean: Keeps your balance and adds a little glue. warm: Fuller low end, softer top, gentle saturation. open: Less mud, more air and width. loud: Dense and forward for club and rap tracks."
+     },
+     "targetLufs": {
+      "type": "number",
+      "minimum": -24,
+      "maximum": -6,
+      "description": "Loudness target. Defaults to the style's own."
+     },
+     "ceilingDbtp": {
+      "type": "number",
+      "minimum": -6,
+      "maximum": 0,
+      "default": -1
+     },
+     "settings": {
+      "type": "object",
+      "description": "Overrides for the style.",
+      "properties": {
+       "lowCut": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "1 removes rumble below 25 Hz."
+       },
+       "low": {
+        "type": "number",
+        "minimum": -6,
+        "maximum": 6,
+        "description": "dB below 100 Hz."
+       },
+       "mud": {
+        "type": "number",
+        "minimum": -6,
+        "maximum": 6,
+        "description": "dB around 300 Hz."
+       },
+       "presence": {
+        "type": "number",
+        "minimum": -6,
+        "maximum": 6,
+        "description": "dB around 3 kHz."
+       },
+       "air": {
+        "type": "number",
+        "minimum": -6,
+        "maximum": 6,
+        "description": "dB above 10 kHz."
+       },
+       "glue": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Compression amount in percent."
+       },
+       "warmth": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Saturation amount in percent."
+       },
+       "width": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 150,
+        "description": "Stereo width in percent. 100 changes nothing."
+       },
+       "monoBelow": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 200,
+        "description": "Plays everything below this many Hz in mono. 0 is off."
+       }
+      }
+     },
+     "returnWavBase64": {
+      "type": "boolean",
+      "default": false
+     },
+     "bitDepth": {
+      "type": "number",
+      "enum": [
+       16,
+       24
+      ],
+      "default": 24
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_raw_take",
+   "title": "Bump RawTake Vocal Review",
+   "description": "Reviews one recorded voice: which notes were sung, how far each is from the note, drift, scoops, vibrato and recording problems, with up to four things to work on. Vibrato isn't counted as out of tune. Not for full mixes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "scale": {
+      "type": "string",
+      "enum": [
+       "any",
+       "major",
+       "minor",
+       "majorPent",
+       "minorPent"
+      ],
+      "default": "any",
+      "description": "With a scale, notes outside it count as wrong."
+     },
+     "root": {
+      "type": "string",
+      "enum": [
+       "C",
+       "C#",
+       "D",
+       "Eb",
+       "E",
+       "F",
+       "F#",
+       "G",
+       "Ab",
+       "A",
+       "Bb",
+       "B"
+      ],
+      "default": "C"
+     },
+     "a4Hz": {
+      "type": "number",
+      "minimum": 400,
+      "maximum": 480,
+      "default": 440
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_release_planner",
+   "title": "Bump Release Planner",
+   "description": "Turns a release date into dated tasks, from finishing the mix to the weeks after launch, including upload and playlist pitch deadlines. Says what no longer fits when time is short and suggests a better Friday. Returns a calendar file too.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "releaseDate": {
+      "type": "string",
+      "description": "YYYY-MM-DD. Leave it out to get the first Friday with time for a full plan."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "single",
+       "ep",
+       "album"
+      ],
+      "default": "single"
+     },
+     "title": {
+      "type": "string"
+     },
+     "artist": {
+      "type": "string"
+     },
+     "processingDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "default": 5,
+      "description": "Days the distributor needs from upload to stores."
+     },
+     "today": {
+      "type": "string",
+      "description": "YYYY-MM-DD where the artist lives. Defaults to today in UTC."
+     },
+     "returnCalendarBase64": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_release_readiness_checker",
+   "title": "Bump Release Readiness & Splits",
+   "description": "Before a release: check the master and say what TuneCore, CD Baby and Spotify would ask you to change, check the cover's size, shape and colors, make a split sheet PDF to sign (shares must total 100%), and estimate streaming income from average payouts. Use any of the four on its own.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "coverUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL of the cover, JPG or PNG."
+     },
+     "streams": {
+      "type": "object",
+      "description": "Streams per service, to estimate income.",
+      "properties": {
+       "spotify": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100000000000,
+        "description": "Spotify"
+       },
+       "apple": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100000000000,
+        "description": "Apple Music"
+       },
+       "youtube": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100000000000,
+        "description": "YouTube"
+       },
+       "amazon": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100000000000,
+        "description": "Amazon Music"
+       }
+      }
+     },
+     "distributorFeePercent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+     },
+     "yourSharePercent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 100,
+      "description": "Your share of the recording."
+     },
+     "splitSheet": {
+      "type": "object",
+      "properties": {
+       "songTitle": {
+        "type": "string"
+       },
+       "artistName": {
+        "type": "string"
+       },
+       "isrc": {
+        "type": "string"
+       },
+       "date": {
+        "type": "string",
+        "description": "Like 2026-04-17. Today when left out."
+       },
+       "paper": {
+        "type": "string",
+        "enum": [
+         "letter",
+         "a4"
+        ],
+        "default": "letter"
+       },
+       "splitEvenly": {
+        "type": "boolean",
+        "description": "Ignore the percentages and give everyone the same share."
+       },
+       "people": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "role": {
+           "type": "string",
+           "description": "What they did, like lyrics, melody or beat."
+          },
+          "songPercent": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 100,
+           "description": "Share of the song itself: words and music."
+          },
+          "recordingPercent": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 100,
+           "description": "Share of the recording."
+          },
+          "pro": {
+           "type": "string",
+           "description": "ASCAP, BMI, PRS and so on."
+          },
+          "ipi": {
+           "type": "string"
+          },
+          "publisher": {
+           "type": "string"
+          },
+          "contact": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "name"
+         ]
+        }
+       }
+      },
+      "required": [
+       "songTitle",
+       "people"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_rig_physics",
+   "title": "Bump RigPhysics Workbench",
+   "description": "Four calculators for guitar rigs. power: can this supply run these pedals safely, and which output feeds which pedal (238 pedals and 25 supplies with sources, or your own figures). strings: tension of a string set in any tuning and scale length. parts: read a parts list and add it up. drill: a true-size drill template for a pedal enclosure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "power",
+       "strings",
+       "parts",
+       "drill"
+      ],
+      "default": "power"
+     },
+     "powerSupply": {
+      "type": "string",
+      "description": "power: Strymon Zuma, Strymon Zuma R300, Strymon Ojai, Strymon Ojai R30, CIOKS DC7, Truetone 1 SPOT Pro CS6, Truetone 1 SPOT Pro CS7, Truetone 1 SPOT Pro CS11, Truetone 1 SPOT Pro CS12, Truetone 1 SPOT with a daisy chain, Voodoo Lab Pedal Power 2 Plus, Voodoo Lab Pedal Power 3, Voodoo Lab Pedal Power X4, Voodoo Lab Pedal Power X8, Voodoo Lab Pedal Power ISO-5, Voodoo Lab Pedal Power Mondo, Walrus Audio Canvas Power 5, Walrus Audio Canvas Power 8, Walrus Audio Canvas Power 15, Walrus Audio Canvas Power 22, Walrus Audio Canvas Power HP, Walrus Audio Canvas Power HP+, MXR Iso-Brick M238, MXR Mini Iso-Brick M239, Friedman Power Grid 10."
+     },
+     "pedals": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "power: names such as \"Boss TU-3\", or objects with your own figures, in order from guitar to amp.",
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "voltageV": {
+           "type": "number"
+          },
+          "currentMa": {
+           "type": "number"
+          },
+          "polarity": {
+           "type": "string",
+           "enum": [
+            "center_negative",
+            "center_positive",
+            "ac"
+           ]
+          }
+         },
+         "required": [
+          "voltageV",
+          "currentMa"
+         ]
+        }
+       ]
+      }
+     },
+     "sparePercent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 20
+     },
+     "instrument": {
+      "type": "string",
+      "description": "strings: guitar-6, guitar-7, guitar-8, baritone, acoustic-6, bass-4, bass-5, bass-6, bass-vi."
+     },
+     "stringSet": {
+      "type": "string",
+      "description": "strings: such as 10-46. The answer lists the sets for the instrument."
+     },
+     "tuning": {
+      "type": "string",
+      "description": "strings: notes from the thinnest string to the thickest, such as \"E4 B3 G3 D3 A2 E2\"."
+     },
+     "scaleIn": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 45
+     },
+     "bassScaleIn": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 45,
+      "description": "strings: scale of the thickest string on a multi-scale instrument."
+     },
+     "partsCsv": {
+      "type": "string"
+     },
+     "enclosure": {
+      "type": "string",
+      "enum": [
+       "1590A",
+       "1590B",
+       "1590N1",
+       "125B",
+       "1590BB",
+       "1590XX"
+      ],
+      "default": "125B"
+     },
+     "knobs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 3
+     },
+     "toggles": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "default": 0
+     },
+     "dualFootswitch": {
+      "type": "boolean",
+      "default": false
+     },
+     "jacks": {
+      "type": "string",
+      "enum": [
+       "side",
+       "top"
+      ],
+      "default": "side"
+     },
+     "paper": {
+      "type": "string",
+      "enum": [
+       "letter",
+       "a4"
+      ],
+      "default": "letter"
+     },
+     "returnDxf": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_royalty_ledger",
+   "title": "Bump RoyaltyLedger Statement Reader",
+   "description": "Reads a royalty statement (CSV or TSV) from distributors such as DistroKid, CD Baby or TuneCore. Adds up what each song and store earned, points out lines worth asking about, divides the money by split, and compares two catalogs to find songs whose ISRC changed or went missing. Can write the question to the distributor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "csvText": {
+      "type": "string",
+      "description": "The statement as text, with its header row."
+     },
+     "useDemoStatement": {
+      "type": "boolean",
+      "description": "Use a made-up DistroKid statement instead."
+     },
+     "oldCsvText": {
+      "type": "string",
+      "description": "An earlier statement or catalog, to find ISRCs that changed or went missing in csvText."
+     },
+     "splits": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "percent": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 100
+        }
+       },
+       "required": [
+        "name",
+        "percent"
+       ]
+      }
+     },
+     "splitIsrc": {
+      "type": "string",
+      "description": "Split only this song instead of the whole statement."
+     },
+     "writeQuestion": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also write a message to the distributor about the lines worth asking about."
+     },
+     "artistName": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_serial_bench",
+   "title": "Bump SerialBench Lookup",
+   "description": "Reads what year and place a serial number suggests for 18 brands of guitar, bass, pedal, amp, drum, sax and brass, with the rule and its source. Shows every year that fits when a number was used more than once. Also returns the hands-on checklist for the brand and works out what a used instrument costs after repairs. A serial can't prove an instrument is genuine.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "brandId": {
+      "type": "string",
+      "enum": [
+       "fender",
+       "squier",
+       "gibson",
+       "epiphone",
+       "martin",
+       "taylor",
+       "ibanez",
+       "prs",
+       "yamaha",
+       "rickenbacker",
+       "ebmm",
+       "gretsch",
+       "boss_roland",
+       "marshall",
+       "ludwig",
+       "selmer_paris",
+       "conn",
+       "bach"
+      ]
+     },
+     "serialNumber": {
+      "type": "string",
+      "description": "Exactly as stamped, with any letters, spaces and hyphens."
+     },
+     "includeChecklist": {
+      "type": "boolean",
+      "default": false
+     },
+     "askingPriceUsd": {
+      "type": "number",
+      "minimum": 0
+     },
+     "fairMarketUsd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "What it is worth in good order, from your own research."
+     },
+     "repairIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "setup",
+        "setup-nut",
+        "fret-level",
+        "refret-nickel",
+        "refret-stainless",
+        "neck-reset",
+        "headstock-break",
+        "rewire-pots",
+        "amp-tubes-bias",
+        "amp-recap",
+        "pedal-switch-jack",
+        "sax-repad",
+        "brass-chem-valve"
+       ]
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_slow_tab",
+   "title": "Bump SlowTab Practice Plan",
+   "description": "Plans how to build a passage up to speed: the steps, the tempo of each, and how long it takes. Also works out tempo and tuning for slowed or transposed playback, and writes a practice sheet from sections you give it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "baseBpm": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 320,
+      "default": 120
+     },
+     "speedPct": {
+      "type": "number",
+      "minimum": 25,
+      "maximum": 150,
+      "default": 75
+     },
+     "semitones": {
+      "type": "number",
+      "minimum": -12,
+      "maximum": 12,
+      "default": 0
+     },
+     "centsFine": {
+      "type": "number",
+      "minimum": -50,
+      "maximum": 50,
+      "default": 0
+     },
+     "startPct": {
+      "type": "number",
+      "minimum": 25,
+      "maximum": 150,
+      "default": 60
+     },
+     "targetPct": {
+      "type": "number",
+      "minimum": 25,
+      "maximum": 150,
+      "default": 100
+     },
+     "stepPct": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 5
+     },
+     "passesPerStep": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 2
+     },
+     "loopSec": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 600,
+      "description": "Length of the passage at full speed, to work out the practice time."
+     },
+     "title": {
+      "type": "string"
+     },
+     "tuning": {
+      "type": "string",
+      "default": "E A D G B e"
+     },
+     "sections": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "Sections for a practice sheet.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "startSec": {
+         "type": "number"
+        },
+        "endSec": {
+         "type": "number"
+        },
+        "chord": {
+         "type": "string"
+        },
+        "tab": {
+         "type": "string"
+        },
+        "notes": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "startSec"
+       ]
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_stage_cue",
+   "title": "Bump StageCue Charts and Click Tracks",
+   "description": "Reads a chord chart in ChordPro or chords over lyrics, moves it to another key, finds easy capo positions and writes chords as Nashville numbers. Also makes a stereo WAV for one laptop output, with the backing track on one side and a click with a count-in on the other. A soft chime plays one bar before each section you list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chart": {
+      "type": "string",
+      "description": "The chart, in ChordPro or with chords on the line above the words."
+     },
+     "useDemoChart": {
+      "type": "boolean",
+      "description": "Use a made-up song instead."
+     },
+     "semitones": {
+      "type": "integer",
+      "minimum": -11,
+      "maximum": 11,
+      "default": 0
+     },
+     "capoFret": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 11,
+      "description": "Writes the shapes to play with this capo. The song still sounds in the same key."
+     },
+     "useNashville": {
+      "type": "boolean",
+      "default": false
+     },
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 400,
+      "description": "Tempo of the backing track. Decimals matter. Needed for a click unless the chart has one."
+     },
+     "beatsPerBar": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 4
+     },
+     "countInBars": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16,
+      "default": 1
+     },
+     "firstBeatSec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "Where bar 1 starts in the backing track."
+     },
+     "sections": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "bar": {
+         "type": "integer",
+         "minimum": 1
+        }
+       },
+       "required": [
+        "label",
+        "bar"
+       ]
+      }
+     },
+     "clickSide": {
+      "type": "string",
+      "enum": [
+       "right",
+       "left"
+      ],
+      "default": "right"
+     },
+     "returnWavBase64": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_stem_prep",
+   "title": "Bump Stem Prep",
+   "description": "Prepare multitrack stems for a mix engineer, remixer or label: audit WAV stems (or stem file lists) for clipping, silence, DC offset, mono-in-stereo, exact duplicates, sample rate and length mismatches; group instruments automatically; generate clean numbered filenames; and write a complete mixer session sheet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "stems": {
+      "type": "array",
+      "description": "List of stems (up to 40). Pass file names alone for grouping/renaming/sheet generation, or include audioUrl/audioBase64 WAVs for full PCM audio QC.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "file": {
+         "type": "string",
+         "description": "Original file name, e.g. 'Midnight_124bpm_Kick_01.wav'."
+        },
+        "folder": {
+         "type": "string",
+         "description": "Optional subfolder name."
+        },
+        "audioUrl": {
+         "type": "string",
+         "description": "Optional public HTTPS URL to a WAV/AIFF stem."
+        },
+        "audioBase64": {
+         "type": "string",
+         "description": "Optional base64 WAV/AIFF bytes for short clips."
+        },
+        "sampleRate": {
+         "type": "number",
+         "description": "Known sample rate in Hz when audio is omitted (e.g. 48000)."
+        },
+        "durationSec": {
+         "type": "number",
+         "description": "Known duration in seconds when audio is omitted."
+        },
+        "channels": {
+         "type": "number",
+         "enum": [
+          1,
+          2
+         ],
+         "description": "1 for mono, 2 for stereo when audio is omitted."
+        },
+        "peakDb": {
+         "type": "number",
+         "description": "Known peak in dBFS when audio is omitted."
+        },
+        "note": {
+         "type": "string",
+         "description": "Optional engineer note for this stem."
+        }
+       },
+       "required": [
+        "file"
+       ]
+      }
+     },
+     "artist": {
+      "type": "string"
+     },
+     "song": {
+      "type": "string"
+     },
+     "bpm": {
+      "type": "string"
+     },
+     "key": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string",
+      "description": "Session notes for the mix engineer."
+     },
+     "pattern": {
+      "type": "string",
+      "default": "{nn}_{group}_{name}_{bpm}bpm_{key}",
+      "description": "Naming pattern using {nn}, {group}, {name}, {bpm}, {key}, {song}, {artist}."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "pcm24",
+       "float32"
+      ],
+      "default": "pcm24"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bump_stick_bridge",
+   "title": "Bump StickBridge DJ Library Converter",
+   "description": "Converts DJ libraries between rekordbox, Traktor, VirtualDJ, M3U8 playlists and CSV, and says what is kept, changed or lost. Checks the library against 7 players and for file names a USB drive refuses. Can also check whether a WAV was made from a lossy file. Work on a copy of your library.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryText": {
+      "type": "string",
+      "description": "rekordbox XML, Traktor NML, VirtualDJ XML, M3U8 or CSV as text."
+     },
+     "useDemoLibrary": {
+      "type": "boolean",
+      "description": "Use a small made-up rekordbox library instead."
+     },
+     "convertTo": {
+      "type": "string",
+      "enum": [
+       "rekordbox_xml",
+       "traktor_nml",
+       "virtualdj_xml",
+       "m3u8",
+       "csv"
+      ]
+     },
+     "players": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "cdj-3000",
+        "cdj-2000nxs2",
+        "cdj-2000nxs",
+        "opus-quad",
+        "xdj-xz",
+        "xdj-rx3",
+        "engine"
+       ]
+      },
+      "description": "Players to check. All of them when left out."
+     },
+     "oldPathStart": {
+      "type": "string",
+      "description": "Start of the file paths to replace, such as /Volumes/OLD."
+     },
+     "newPathStart": {
+      "type": "string"
+     },
+     "offsetMs": {
+      "type": "number",
+      "minimum": -500,
+      "maximum": 500,
+      "description": "Moves every cue and grid marker, for MP3s that start at a different point in the other program."
+     },
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_track_report",
+   "title": "Bump Track Report",
+   "description": "Check a finished song in one call: loudness, true peak, clipping, stereo and mono, silence, real frequency range (spots WAVs made from MP3s), tempo, key and the best 15 seconds. Returns findings sorted into fix, check and good. Start here before the single-purpose tools.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "fileName": {
+      "type": "string",
+      "description": "Name to show in the report."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_tuner",
+   "title": "Bump Tuner & Drone",
+   "description": "Look up exact string frequencies across 41 tunings for 9 instruments (guitar, bass, ukulele, violin, viola, cello, double bass, mandolin, banjo) at any A4 reference (415-466 Hz), measure the exact pitch and cents offset of a recorded note WAV, or compute/synthesize a pure or equal-temperament practice drone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "tunings",
+       "detect",
+       "drone"
+      ],
+      "description": "tunings: string notes & Hz table. detect: measure pitch & cents from WAV audio. drone: practice drone frequencies and optional WAV."
+     },
+     "instrument": {
+      "type": "string",
+      "description": "Instrument id or name: guitar, bass, ukulele, violin, viola, cello, double-bass, mandolin, banjo."
+     },
+     "tuning": {
+      "type": "string",
+      "description": "Tuning id/name (e.g. standard, drop-d, dadgad, open-g, five, low-g) or custom notes like 'D2 A2 D3 G3 B3 E4'."
+     },
+     "a4Hz": {
+      "type": "number",
+      "minimum": 415,
+      "maximum": 466,
+      "default": 440,
+      "description": "Concert reference pitch in Hz (415 to 466)."
+     },
+     "accidentals": {
+      "type": "string",
+      "enum": [
+       "sharps",
+       "flats"
+      ]
+     },
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "droneRoot": {
+      "type": "string",
+      "description": "Root note for drone mode, e.g. 'E2', 'A2', 'D3', 'C3'."
+     },
+     "droneShape": {
+      "type": "string",
+      "enum": [
+       "root",
+       "fifth",
+       "octave",
+       "power",
+       "major",
+       "minor"
+      ],
+      "default": "fifth"
+     },
+     "temperament": {
+      "type": "string",
+      "enum": [
+       "pure",
+       "equal"
+      ],
+      "default": "pure"
+     },
+     "durationSec": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 12,
+      "default": 4,
+      "description": "Length of synthesized drone WAV in seconds."
+     },
+     "returnWavBase64": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_viral_hook_clipper",
+   "title": "Bump Hook Clipper",
+   "description": "Finds the strongest sections of a song for Reels, TikTok and Shorts from loudness, steps in level and chords that come back. Clips start on a bar line when the beat is steady, and each comes with the reasons. Can return the best one as WAV.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "clipSeconds": {
+      "type": "number",
+      "minimum": 3,
+      "maximum": 90,
+      "default": 15
+     },
+     "bars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "description": "Clip length in bars instead of seconds."
+     },
+     "maxCandidates": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 3
+     },
+     "renderTopHookWavBase64": {
+      "type": "boolean",
+      "default": false
+     },
+     "bitDepth": {
+      "type": "integer",
+      "enum": [
+       16,
+       24
+      ],
+      "default": 16
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_vocal_range_finder",
+   "title": "Bump Vocal Range Finder",
+   "description": "Reads the range of a solo voice recording, or takes a lowest and highest note, and returns the span, the notes sung most, and the two closest voice types. Give the song's lowest and highest note too and it suggests key changes that fit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "lowestNote": {
+      "type": "string",
+      "description": "Lowest note, such as A2, instead of a recording."
+     },
+     "highestNote": {
+      "type": "string",
+      "description": "Highest note, such as E4."
+     },
+     "songLowestNote": {
+      "type": "string",
+      "description": "Lowest note of the melody to fit."
+     },
+     "songHighestNote": {
+      "type": "string",
+      "description": "Highest note of the melody to fit."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bump_zerowup_dsp",
+   "title": "Bump ZeroWUP Audio Repair",
+   "description": "Checks a recording for mains hum, steady noise, clicks and clipping, then removes them. By default it fixes only what it finds. Starting points for vocals, podcasts, vinyl and harsh mixes, with overrides for each stage. Can return the cleaned WAV for short files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "audioUrl": {
+      "type": "string",
+      "description": "Public HTTPS URL to a WAV file, up to 100 MB. Best choice for full songs."
+     },
+     "audioBase64": {
+      "type": "string",
+      "description": "Base64-encoded WAV bytes instead of audioUrl, for clips up to about 3 MB."
+     },
+     "useDemoTrack": {
+      "type": "boolean",
+      "description": "Use a built-in 8 second demo at 120 BPM."
+     },
+     "start": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "vocal",
+       "podcast",
+       "vinyl",
+       "harsh"
+      ],
+      "default": "auto",
+      "description": "auto: Only the problems the check-up measured. vocal: Light noise cut, mouth clicks, softer ess. podcast: Stronger noise cut for speech. vinyl: Pops and crackle, a little less hiss. harsh: Only tames ringing and piercing tones."
+     },
+     "noiseDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "How far to lower steady noise. 0 turns it off."
+     },
+     "humDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60,
+      "description": "How far to cut mains hum. 0 turns it off."
+     },
+     "mainsHz": {
+      "type": "number",
+      "enum": [
+       50,
+       60
+      ],
+      "description": "Use when you know it. Otherwise it is measured."
+     },
+     "clicks": {
+      "type": "boolean"
+     },
+     "clipping": {
+      "type": "boolean"
+     },
+     "essDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 18
+     },
+     "harshDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24
+     },
+     "returnWavBase64": {
+      "type": "boolean",
+      "default": false
+     },
+     "bitDepth": {
+      "type": "integer",
+      "enum": [
+       16,
+       24
+      ],
+      "default": 24
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "bump://auth-guide",
+   "name": "Bump.fm Artist Account Auth Guide",
+   "description": "How to create a free Bump.fm Artist Account and unlock all 36 Bump Tools MCP tools.",
+   "mimeType": "text/markdown"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "release_day_audit",
+   "description": "Check a finished song before release: loudness, peaks, clipping, stereo, silence, tempo, key and the best 15 seconds."
+  }
+ ]
+}

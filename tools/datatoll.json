@@ -1,0 +1,793 @@
+{
+ "server": "DataToll",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "extract_app_reviews_intel",
+   "title": "App Store & Google Play Reviews",
+   "description": "Apple App Store and Google Play user reviews, 1-star bug filter, developer replies, and release notes; up to 20 validated items per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/app-reviews-intel to export CSV/JSON/Excel ($0 start fee, $0.06/1k). Apify $5/mo free credit covers 83,000+ reviews on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "app": {
+      "description": "Store URL, app ID, Apple/Play ID pair, or search keyword.",
+      "examples": [
+       "com.openai.chatgpt"
+      ],
+      "maxLength": 300,
+      "title": "App",
+      "type": "string"
+     },
+     "store": {
+      "default": "both",
+      "description": "App stores to search.",
+      "enum": [
+       "both",
+       "apple",
+       "google_play"
+      ],
+      "title": "Store",
+      "type": "string"
+     },
+     "country": {
+      "default": "us",
+      "description": "Two-letter storefront code.",
+      "pattern": "^[A-Za-z]{2}$",
+      "title": "Country",
+      "type": "string"
+     },
+     "language": {
+      "default": "en",
+      "description": "Store language.",
+      "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$",
+      "title": "Language",
+      "type": "string"
+     },
+     "star_rating": {
+      "anyOf": [
+       {
+        "maximum": 5,
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Return reviews with this star rating.",
+      "title": "Star Rating"
+     },
+     "include_versions": {
+      "default": true,
+      "description": "Include Apple releases unless filtering by stars.",
+      "title": "Include Versions",
+      "type": "boolean"
+     },
+     "max_results": {
+      "default": 20,
+      "description": "Maximum records per call (1 to 20).",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max Results",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "app"
+    ],
+    "title": "_AppReviewsQuery",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_ats_jobs_radar",
+   "title": "Multi-ATS Job Board Postings",
+   "description": "Extract live job postings, departments, remote flags, and compensation bands across Ashby, Greenhouse, Lever, and SmartRecruiters company boards; up to 20 validated items per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/ats-jobs-radar to export CSV/JSON/Excel ($0 start fee, $0.90/1k). Apify $5/mo free credit covers 5,500+ jobs on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "provider": {
+      "description": "ATS platform hosting the company board.",
+      "enum": [
+       "ashby",
+       "greenhouse",
+       "lever",
+       "smartrecruiters"
+      ],
+      "examples": [
+       "ashby"
+      ],
+      "title": "Provider",
+      "type": "string"
+     },
+     "company": {
+      "description": "Company slug from the public job board URL, without the hostname.",
+      "examples": [
+       "linear"
+      ],
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "title": "Company",
+      "type": "string"
+     },
+     "max_results": {
+      "default": 20,
+      "description": "Job posting limit (1 to 20).",
+      "examples": [
+       20
+      ],
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max Results",
+      "type": "integer"
+     },
+     "keyword": {
+      "default": "",
+      "description": "Case-insensitive substring of a job title, department, or location.",
+      "examples": [
+       "engineer"
+      ],
+      "title": "Keyword",
+      "type": "string"
+     },
+     "remote_only": {
+      "default": false,
+      "description": "Set to true to return only jobs marked remote.",
+      "examples": [
+       true
+      ],
+      "title": "Remote Only",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "provider",
+     "company"
+    ],
+    "title": "_AtsJobs",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_google_ads_intel",
+   "title": "Google Ads Transparency Creatives",
+   "description": "Extract active Google Ads Transparency creatives, ad formats (TEXT/IMAGE/VIDEO), date windows, and preview URLs by advertiser domain or AR ID; up to 20 validated items per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/google-ads-intel to export CSV/JSON/Excel ($0 start fee, $0.60/1k). Apify $5/mo free credit covers 8,300+ ad creatives on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "anyOf": [
+     {
+      "properties": {
+       "domain": {
+        "minLength": 1
+       }
+      },
+      "required": [
+       "domain"
+      ]
+     },
+     {
+      "properties": {
+       "advertiser_id": {
+        "minLength": 1
+       }
+      },
+      "required": [
+       "advertiser_id"
+      ]
+     }
+    ],
+    "properties": {
+     "domain": {
+      "default": "",
+      "description": "Advertiser domain without a URL scheme or path.",
+      "examples": [
+       "shopify.com"
+      ],
+      "title": "Domain",
+      "type": "string"
+     },
+     "advertiser_id": {
+      "default": "",
+      "description": "Google advertiser ID: AR followed by digits.",
+      "examples": [
+       "AR123456789"
+      ],
+      "pattern": "^(AR[0-9]+)?$",
+      "title": "Advertiser Id",
+      "type": "string"
+     },
+     "max_results": {
+      "default": 20,
+      "description": "Creative limit (1 to 20).",
+      "examples": [
+       20
+      ],
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max Results",
+      "type": "integer"
+     }
+    },
+    "title": "_GoogleAds",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_google_patents_intel",
+   "title": "Google Patents Search & Details",
+   "description": "Search public patents, abstracts, CPC codes, claims and citations; up to 20 validated items per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/google-patents-intel to export CSV/JSON/Excel ($0 start fee, $0.80/1k). Apify $5/mo free credit covers 6,200+ patents on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "default": "",
+      "description": "Supply a patent search query or patent_number.",
+      "examples": [
+       "solid state battery"
+      ],
+      "title": "Query",
+      "type": "string"
+     },
+     "patent_number": {
+      "default": "",
+      "description": "Publication number or HTTPS Google Patents document URL.",
+      "examples": [
+       "EP3763291A1"
+      ],
+      "title": "Patent Number",
+      "type": "string"
+     },
+     "assignee": {
+      "default": "",
+      "description": "Filter by assignee.",
+      "title": "Assignee",
+      "type": "string"
+     },
+     "inventor": {
+      "default": "",
+      "description": "Filter by inventor.",
+      "title": "Inventor",
+      "type": "string"
+     },
+     "country": {
+      "default": "",
+      "description": "Patent office code.",
+      "pattern": "^(?:[A-Z]{2})?$",
+      "title": "Country",
+      "type": "string"
+     },
+     "status": {
+      "default": "",
+      "description": "Patent status.",
+      "enum": [
+       "",
+       "GRANT",
+       "APPLICATION"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "sort": {
+      "default": "relevance",
+      "description": "Sort order.",
+      "enum": [
+       "relevance",
+       "new",
+       "old"
+      ],
+      "title": "Sort",
+      "type": "string"
+     },
+     "after_date": {
+      "default": "",
+      "description": "Lower priority date (YYYY-MM-DD).",
+      "title": "After Date",
+      "type": "string"
+     },
+     "before_date": {
+      "default": "",
+      "description": "Upper priority date (YYYY-MM-DD).",
+      "title": "Before Date",
+      "type": "string"
+     },
+     "include_details": {
+      "default": false,
+      "description": "Read details for each search hit.",
+      "title": "Include Details",
+      "type": "boolean"
+     },
+     "max_results": {
+      "default": 20,
+      "description": "Result limit (1 to 20).",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max Results",
+      "type": "integer"
+     }
+    },
+    "title": "_GooglePatents",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_shopify_intel",
+   "title": "Shopify Product Prices & Inventory",
+   "description": "Extract public Shopify storefront products, variant prices, markdown percentages, SKUs, and live stock availability by store domain; up to 20 validated items per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/shopify-intel to export CSV/JSON/Excel ($0 start fee, $0.50/1k). Apify $5/mo free credit covers 10,000 products on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "domain": {
+      "description": "Public Shopify storefront hostname, without a product path.",
+      "examples": [
+       "www.beardbrand.com"
+      ],
+      "title": "Domain",
+      "type": "string"
+     },
+     "collection": {
+      "default": "",
+      "description": "Shopify collection handle, without a path.",
+      "examples": [
+       "best-sellers"
+      ],
+      "maxLength": 255,
+      "pattern": "^[\\w-]*$",
+      "title": "Collection",
+      "type": "string"
+     },
+     "max_products": {
+      "default": 20,
+      "description": "Product limit (1 to 20).",
+      "examples": [
+       20
+      ],
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max Products",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "title": "_Shopify",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_telegram_channel_intel",
+   "title": "Telegram Public Channel Messages",
+   "description": "Extract public Telegram channel posts, views, reactions, links and hashtags; up to 20 validated items per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/telegram-channel-intel to export CSV/JSON/Excel ($0 start fee, $0.35/1k). Apify $5/mo free credit covers 14,200+ messages on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "channel": {
+      "description": "Public channel username or HTTPS channel URL.",
+      "examples": [
+       "telegram"
+      ],
+      "title": "Channel",
+      "type": "string"
+     },
+     "since_date": {
+      "default": "",
+      "description": "Earliest message date (YYYY-MM-DD).",
+      "title": "Since Date",
+      "type": "string"
+     },
+     "keyword": {
+      "default": "",
+      "description": "Match text, hashtags or forwarding source.",
+      "title": "Keyword",
+      "type": "string"
+     },
+     "max_messages": {
+      "default": 20,
+      "description": "Result limit (1 to 20).",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max Messages",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "channel"
+    ],
+    "title": "_TelegramChannel",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_uk_companies_house",
+   "title": "UK Companies House Register & Officers",
+   "description": "Search UK company profiles, SIC codes, filing deadlines and officers; up to 20 validated items per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/uk-companies-house to export CSV/JSON/Excel ($0 start fee, $0.90/1k). Apify $5/mo free credit covers 5,500+ companies on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "default": "",
+      "description": "Supply a company name or company_number.",
+      "examples": [
+       "deepmind"
+      ],
+      "title": "Query",
+      "type": "string"
+     },
+     "company_number": {
+      "default": "",
+      "description": "Company number or HTTPS Companies House register URL.",
+      "examples": [
+       "07386350"
+      ],
+      "title": "Company Number",
+      "type": "string"
+     },
+     "include_details": {
+      "default": true,
+      "description": "Include company overview fields.",
+      "title": "Include Details",
+      "type": "boolean"
+     },
+     "include_officers": {
+      "default": false,
+      "description": "Include officer appointments.",
+      "title": "Include Officers",
+      "type": "boolean"
+     },
+     "active_only": {
+      "default": false,
+      "description": "Return only active companies.",
+      "title": "Active Only",
+      "type": "boolean"
+     },
+     "max_results": {
+      "default": 20,
+      "description": "Result limit (1 to 20).",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max Results",
+      "type": "integer"
+     }
+    },
+    "title": "_UkCompanies",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_youtube_transcript_intel",
+   "title": "YouTube Video Transcripts & Chapters",
+   "description": "Extract YouTube video full transcripts, timestamped segments, description chapters, and channel metadata by video URL or ID; up to 2 videos per call; $0, no API key; 20 free calls/24h per IP. Run on Apify Store at https://apify.com/tokenkite/youtube-transcript-intel to export CSV/JSON/Excel ($0 start fee, $0.60/1k). Apify $5/mo free credit covers 8,300+ videos on a free account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "video": {
+      "description": "YouTube video URL or 11-character ID. For a comma-separated list, up to 2 videos are processed per call.",
+      "examples": [
+       "aircAruvnKk",
+       "https://www.youtube.com/watch?v=aircAruvnKk"
+      ],
+      "minLength": 1,
+      "title": "Video",
+      "type": "string"
+     },
+     "language": {
+      "default": "en",
+      "description": "Preferred caption language code (falls back to primary available track).",
+      "examples": [
+       "en"
+      ],
+      "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$",
+      "title": "Language",
+      "type": "string"
+     },
+     "max_videos": {
+      "default": 2,
+      "description": "Video limit per call (1 to 2).",
+      "examples": [
+       2
+      ],
+      "maximum": 2,
+      "minimum": 1,
+      "title": "Max Videos",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "video"
+    ],
+    "title": "_YouTubeTranscript",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "preview_datatoll_sample",
+   "title": "Unified Commercial Data Preview (All 8 Sources)",
+   "description": "Query any of the eight SchemaGuard-validated public commercial data sources by passing `source` plus its source-specific arguments; up to 20 validated items per call (2 videos for YouTube); $0, no API key; 20 free calls/24h per IP.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "source": {
+      "description": "Data source to sample.",
+      "enum": [
+       "google_ads_intel",
+       "ats_jobs_radar",
+       "shopify_intel",
+       "youtube_transcript_intel",
+       "app_reviews_intel",
+       "google_patents_intel",
+       "telegram_channel_intel",
+       "uk_companies_house"
+      ],
+      "examples": [
+       "shopify_intel"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "domain": {
+      "default": "",
+      "description": "Required for Shopify. For Google Ads, supply this advertiser domain or an advertiser_id.",
+      "examples": [
+       "shopify.com",
+       "www.beardbrand.com"
+      ],
+      "title": "Domain",
+      "type": "string"
+     },
+     "advertiser_id": {
+      "default": "",
+      "description": "Google advertiser ID: AR followed by digits.",
+      "examples": [
+       "AR123456789"
+      ],
+      "pattern": "^(AR[0-9]+)?$",
+      "title": "Advertiser Id",
+      "type": "string"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "enum": [
+         "ashby",
+         "greenhouse",
+         "lever",
+         "smartrecruiters"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Required for ATS job boards.",
+      "examples": [
+       "ashby"
+      ],
+      "title": "Provider"
+     },
+     "company": {
+      "default": "",
+      "description": "Company board slug; required for ATS job boards.",
+      "examples": [
+       "linear"
+      ],
+      "title": "Company",
+      "type": "string"
+     },
+     "keyword": {
+      "default": "",
+      "description": "Case-insensitive substring of a job title, department, or location.",
+      "examples": [
+       "engineer"
+      ],
+      "title": "Keyword",
+      "type": "string"
+     },
+     "remote_only": {
+      "default": false,
+      "description": "Set to true to return only jobs marked remote.",
+      "examples": [
+       true
+      ],
+      "title": "Remote Only",
+      "type": "boolean"
+     },
+     "collection": {
+      "default": "",
+      "description": "Shopify collection handle, without a path.",
+      "examples": [
+       "best-sellers"
+      ],
+      "maxLength": 255,
+      "pattern": "^[\\w-]*$",
+      "title": "Collection",
+      "type": "string"
+     },
+     "video": {
+      "default": "",
+      "description": "Required for YouTube Transcripts: video URL or 11-character video ID.",
+      "examples": [
+       "aircAruvnKk"
+      ],
+      "title": "Video",
+      "type": "string"
+     },
+     "language": {
+      "default": "en",
+      "description": "Language code for YouTube captions or app stores.",
+      "examples": [
+       "en"
+      ],
+      "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$",
+      "title": "Language",
+      "type": "string"
+     },
+     "app": {
+      "default": "",
+      "description": "Store URL, app ID, Apple/Play ID pair, or search keyword.",
+      "examples": [
+       "com.openai.chatgpt"
+      ],
+      "maxLength": 300,
+      "title": "App",
+      "type": "string"
+     },
+     "store": {
+      "default": "both",
+      "description": "App stores to search.",
+      "enum": [
+       "both",
+       "apple",
+       "google_play"
+      ],
+      "title": "Store",
+      "type": "string"
+     },
+     "country": {
+      "default": "us",
+      "description": "Two-letter storefront code.",
+      "pattern": "^[A-Za-z]{2}$",
+      "title": "Country",
+      "type": "string"
+     },
+     "star_rating": {
+      "anyOf": [
+       {
+        "maximum": 5,
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Filter app reviews to this star rating.",
+      "title": "Star Rating"
+     },
+     "include_versions": {
+      "default": true,
+      "description": "Include Apple releases unless filtering by stars.",
+      "title": "Include Versions",
+      "type": "boolean"
+     },
+     "query": {
+      "default": "",
+      "description": "Search query for Google Patents or UK Companies House.",
+      "examples": [
+       "solid state battery",
+       "deepmind"
+      ],
+      "title": "Query",
+      "type": "string"
+     },
+     "patent_number": {
+      "default": "",
+      "description": "Google Patents publication number or HTTPS patent URL.",
+      "examples": [
+       "EP3763291A1"
+      ],
+      "title": "Patent Number",
+      "type": "string"
+     },
+     "channel": {
+      "default": "",
+      "description": "Public Telegram channel username or t.me URL.",
+      "examples": [
+       "telegram"
+      ],
+      "title": "Channel",
+      "type": "string"
+     },
+     "company_number": {
+      "default": "",
+      "description": "UK Companies House 8-character registration number or register URL.",
+      "examples": [
+       "07386350"
+      ],
+      "title": "Company Number",
+      "type": "string"
+     },
+     "include_details": {
+      "default": false,
+      "description": "Include full patent claims/CPC or UK company overview fields.",
+      "title": "Include Details",
+      "type": "boolean"
+     },
+     "include_officers": {
+      "default": false,
+      "description": "Include UK Companies House officer appointments.",
+      "title": "Include Officers",
+      "type": "boolean"
+     },
+     "active_only": {
+      "default": false,
+      "description": "Return only active UK Companies House entities.",
+      "title": "Active Only",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "source"
+    ],
+    "title": "_Preview",
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

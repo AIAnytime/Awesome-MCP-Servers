@@ -1,0 +1,311 @@
+{
+ "server": "VidTidy",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "create_enhance_task",
+   "title": "创建高清修复任务",
+   "description": "对自有或已获授权视频做 AI 画质修复/高清增强。参考价 0.54 元/分钟（按秒计费，最低 0.5 元起，最长 10 分钟），实际扣费以 VidTidy 服务端返回的 cost 为准。异步任务：立即返回 task_id，之后用 get_task(kind=enhance) 查询。输入须为视频直链，分享链接先解析、本地文件先上传。付费工具：调用会从用户自己的 VidTidy API 钱包扣费（响应含 cost 与 balance），失败自动退回。调用前应先向用户说明费用并取得确认，confirm 必须为 true 才会真正提交。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "视频直链（fileUrl）"
+     },
+     "duration_seconds": {
+      "description": "视频时长（秒），建议传以便准确计费",
+      "type": "number"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "计费确认：必须先向用户说明费用并取得同意后设为 true，否则不提交、不扣费。"
+     }
+    },
+    "required": [
+     "url",
+     "confirm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_erase_task",
+   "title": "创建字幕/区域擦除任务",
+   "description": "对自有或已获授权视频做 AI 消除：自动识别并擦除硬字幕、水印、贴纸等，像素级补绘不模糊。用户指定位置时传 region_hint（如底部字幕 bottom_subtitles、右上角水印 top_right_watermark），或用 region 传归一化坐标框 {x,y,w,h}（0~1）；服务端全屏自动检测擦除，区域参数用于标注目标位置。参考价 0.54 元/分钟（按秒计费，30 秒内统一按 30 秒计费，最长 10 分钟），实际扣费以 VidTidy 服务端返回的 cost 为准。异步任务：立即返回 task_id，处理需数分钟，之后用 get_task(kind=erase) 查询，不要重复创建。输入须为视频直链，分享链接请先用 parse_video_link 解析，本地文件先用 get_upload_url 上传。付费工具：调用会从用户自己的 VidTidy API 钱包扣费（响应含 cost 与 balance），失败自动退回。调用前应先向用户说明费用并取得确认，confirm 必须为 true 才会真正提交。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "视频直链（fileUrl）"
+     },
+     "duration_seconds": {
+      "description": "视频时长（秒），建议传以便准确计费",
+      "type": "number"
+     },
+     "region_hint": {
+      "description": "擦除目标位置：底部字幕/右上角水印/左上角台标/右下角水印/画面中部文字；不传为 auto 全屏自动检测",
+      "type": "string",
+      "enum": [
+       "auto",
+       "bottom_subtitles",
+       "top_right_watermark",
+       "top_left_logo",
+       "bottom_right_watermark",
+       "center_text"
+      ]
+     },
+     "region": {
+      "description": "自定义擦除区域归一化坐标（左上角 x,y 与宽高 w,h，均 0~1）",
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "y": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "w": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "h": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "x",
+       "y",
+       "w",
+       "h"
+      ]
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "计费确认：必须先向用户说明费用并取得同意后设为 true，否则不提交、不扣费。"
+     }
+    },
+    "required": [
+     "url",
+     "confirm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_transcript",
+   "title": "提取视频文案",
+   "description": "提取视频语音文案/字幕文本，适合整理采访、课程、口播。参考价 0.15 元/次，实际扣费以 VidTidy 服务端返回的 cost 为准。最长 20 分钟。异步任务：返回 task_id 后用 get_task(kind=transcript) 查询，完成后含 content 文案。付费工具：调用会从用户自己的 VidTidy API 钱包扣费（响应含 cost 与 balance），失败自动退回。调用前应先向用户说明费用并取得确认，confirm 必须为 true 才会真正提交。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "视频链接（分享链接或直链）"
+     },
+     "need_srt": {
+      "description": "是否同时返回 SRT 字幕",
+      "type": "boolean"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "计费确认：必须先向用户说明费用并取得同意后设为 true，否则不提交、不扣费。"
+     }
+    },
+    "required": [
+     "url",
+     "confirm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_balance",
+   "title": "查询账户余额",
+   "description": "免费。查询当前 API Key 所属账户的可用余额（元）。付费工具调用前先查余额：余额不足时不要反复重试付费调用，应提示用户到 https://api.vidtidy.cn 充值后再继续。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_credits",
+   "title": "查询积分/余额",
+   "description": "免费。查询当前 API Key 所属账户的可用余额与积分（元）。返回 success 与 balance 字段；付费工具调用前先查，余额不足时提示用户充值。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_task",
+   "title": "查询任务结果",
+   "description": "按 task_id 查询异步任务状态，免费。kind 须与创建工具对应：erase/enhance/transcript/infer。完成时返回结果（视频直链/文案/提示词），建议间隔 5~10 秒轮询。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "创建任务时返回的 task_id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "erase",
+       "enhance",
+       "transcript",
+       "infer"
+      ],
+      "description": "任务类型，与创建工具对应"
+     }
+    },
+    "required": [
+     "task_id",
+     "kind"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_upload_url",
+   "title": "获取本地文件上传地址",
+   "description": "免费。本地视频文件先调本工具拿到 uploadUrl 与 formFields，按 POST multipart 直传文件（formFields 逐项填入、文件字段名为 file），再把返回的 fileUrl 传给 create_erase_task / create_enhance_task。文件直传存储，不经服务器，几百 MB 也可以。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "file_name": {
+      "type": "string",
+      "description": "文件名，如 video.mp4"
+     }
+    },
+    "required": [
+     "file_name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "parse_video_link",
+   "title": "解析视频链接",
+   "description": "解析抖音/快手/小红书/B站等 30+ 平台的视频分享链接，同步返回视频直链、标题与作者。url 可直接传整段分享文案（含口令），服务端会自动提取链接、展开短链并多形态重试；失败时返回结构化错误与恢复建议。参考价 0.015 元/次，实际扣费以 VidTidy 服务端返回的 cost 为准。仅处理用户自有或已获授权的视频内容，不得用于去除他人水印搬运等侵权用途。付费工具：调用会从用户自己的 VidTidy API 钱包扣费（响应含 cost 与 balance），失败自动退回。调用前应先向用户说明费用并取得确认，confirm 必须为 true 才会真正提交。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "视频分享链接，或整段分享文案（自动提取其中链接）"
+     },
+     "source": {
+      "default": "auto",
+      "description": "链接来源：微信视频号链接选 wechat，其余 auto",
+      "type": "string",
+      "enum": [
+       "auto",
+       "wechat"
+      ]
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "计费确认：必须先向用户说明费用并取得同意后设为 true，否则不提交、不扣费。"
+     }
+    },
+    "required": [
+     "url",
+     "confirm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "reverse_prompt",
+   "title": "反推视频提示词",
+   "description": "分析视频画面与内容，反推可用于 AI 视频生成的提示词。参考价 按分钟计时计费，实际扣费以 VidTidy 服务端返回的 cost 为准。异步任务：返回 task_id 后用 get_task(kind=infer) 查询。付费工具：调用会从用户自己的 VidTidy API 钱包扣费（响应含 cost 与 balance），失败自动退回。调用前应先向用户说明费用并取得确认，confirm 必须为 true 才会真正提交。",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "视频链接（分享链接或直链）"
+     },
+     "duration_seconds": {
+      "description": "视频时长（秒），建议传以便准确计费",
+      "type": "number"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "计费确认：必须先向用户说明费用并取得同意后设为 true，否则不提交、不扣费。"
+     }
+    },
+    "required": [
+     "url",
+     "confirm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

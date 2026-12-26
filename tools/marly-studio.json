@@ -1,0 +1,290 @@
+{
+ "server": "Marly Studio",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "marly_abort_multipart_upload",
+   "description": "Abort an agent-created multipart file upload and cancel its job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     },
+     "uploadId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobId",
+     "uploadId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_complete_multipart_upload",
+   "description": "Complete an agent-created multipart file upload after every part has been PUT to its part URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     },
+     "uploadId": {
+      "type": "string"
+     },
+     "uploadedPartNumbers": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 10000
+      },
+      "maxItems": 10000
+     }
+    },
+    "required": [
+     "jobId",
+     "uploadId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_complete_video_upload",
+   "description": "Complete an agent-created single-part file upload after bytes have been PUT to the upload plan URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_create_video_import",
+   "description": "Create a public http(s) video URL import job for a supported non-YouTube source. YouTube audiovisual import is disabled while prior written Google approval is pending.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "videoUrl": {
+      "type": "string"
+     },
+     "requestedClipCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "interestingnessThreshold": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 7.5
+     }
+    },
+    "required": [
+     "videoUrl"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_create_video_upload",
+   "description": "Create a file upload job and return a short-lived upload plan. Small files get a single-part plan (complete with marly_complete_video_upload); larger files get a multipart plan (complete with marly_complete_multipart_upload). In relay-transport deployments the response is uploadStrategy 'relay_via_app' with a relay target instead. POST the raw bytes to it with your bearer token, which finalizes the job in one request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+     },
+     "fileSizeBytes": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "durationSeconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "mimeType": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "requestedClipCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "interestingnessThreshold": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 7.5
+     }
+    },
+    "required": [
+     "fileName",
+     "fileSizeBytes"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_get_job_results",
+   "description": "Read safe completion metadata and sanitized decision explanations for one owned job. Clip metadata is included only when clip.metadata.read is granted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_get_job_status",
+   "description": "Read safe status metadata for one owned job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_get_manifest",
+   "description": "Read the authenticated marly.studio agent capability manifest.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_list_jobs",
+   "description": "List recent owned jobs with safe status fields.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "maxLength": 128
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "marly_refresh_multipart_upload",
+   "description": "Refresh the part URLs for an agent-created multipart file upload and list the parts already received.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     },
+     "uploadId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "jobId",
+     "uploadId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "marly://agent/manifest",
+   "name": "marly.studio agent manifest",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "marly://agent/safe-workflow",
+   "name": "marly.studio safe agent workflow",
+   "mimeType": "application/json"
+  }
+ ]
+}

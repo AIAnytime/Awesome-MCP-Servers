@@ -1,0 +1,384 @@
+{
+ "server": "HARD",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "check_app_safety",
+   "title": "Is this app safe?",
+   "description": "Use this when someone asks about an app by name: \"Is Temu safe?\", \"Should I let my mum use Zelle?\", \"Is this the real WhatsApp?\", \"Who makes CapCut?\", \"What does TikTok collect?\", \"Does Telegram have known flaws?\". Gives HARD’s published verdict where it has reviewed the app, plus maker, data collected, breaches, scams, flaws, newest version and settings to change. No verdict for unreviewed apps. Not for judging a message, link, email or phone number someone received (use check_for_scam).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "The app’s name, e.g. \"Temu\" or \"Cash App\"."
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "mac",
+       "windows",
+       "iphone",
+       "android"
+      ],
+      "description": "The device, if known, e.g. \"iphone\". Narrows versions, flaws and how to check the app is real."
+     }
+    },
+    "required": [
+     "app"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_company_breaches",
+   "title": "Company breach check",
+   "description": "Use this when someone asks about a data breach at a company, app or website: \"Was AT&T hacked?\", \"Has Ticketmaster had a data breach?\", \"What was stolen in the Yazio breach?\", \"What should I do about the 23andMe breach?\". Returns the breaches HARD has on record: when, how many accounts, what was taken, the source and what to do. It does NOT check whether a person's own email address or password was in a breach; never pass an email address. For a suspicious message, link, email or phone number someone received, use check_for_scam. HARD's list is not every breach.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "company": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "The company, app or website, by name or web address. Examples: \"AT&T\", \"Yazio\", \"linkedin.com\"."
+     }
+    },
+    "required": [
+     "company"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_company_for_agents",
+   "title": "Check a company before signing in",
+   "description": "Before an AI agent signs in to or acts at a company: reads its Personal Agent Protocol card (/.well-known/poppy.json) and says ok, caution, danger or none, with findings. Catches lookalike domains, brand names on someone else's domain, cards that fail the protocol's checks, sign-in that wants the password, and permissions that can't be undone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "description": "The company's website, like example.com."
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_for_scam",
+   "title": "Check for a scam",
+   "description": "Check a message, email, link or phone number for a scam. Returns a verdict (scam, likely_scam, unclear, likely_safe), a one-line headline, the reasons and what to do, and a link to a page the user can share with family. Each check is saved for 30 days to make that page, with emails, phone numbers, card numbers and codes masked on it; nothing else changes. Up to 6000 characters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "The message, email, link or phone number exactly as received. For a call, add what the caller said, e.g. \"+1 202 555 0143, said they were the IRS\".",
+      "maxLength": 6000
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "message",
+       "email",
+       "website",
+       "phone"
+      ],
+      "description": "What it is. Leave it out and HARD guesses."
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_for_update",
+   "title": "Should I update?",
+   "description": "Start here when someone asks whether to install an update or whether their app, phone or computer is out of date: \"Should I install iOS 27.3.1?\", \"Is Chrome 158 out of date?\", \"What's the latest macOS?\", \"Is Windows 11 24H2 still supported?\", \"Is my version of Slack safe?\". Use this when you have a product name, with or without a version. Returns update now, update soon, up to date or can't tell, the version to get, security fixes missed, attacks, and how to install. Not for judging a message, link, email or phone number someone received (use check_for_scam).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "product": {
+      "type": "string",
+      "description": "The app or system, without the version, such as \"iOS\", \"Chrome\", \"Windows 11\", \"Samsung Galaxy\" or \"Slack\"."
+     },
+     "version": {
+      "type": "string",
+      "description": "The version installed on their device now, such as \"158.0.8127.107\", \"26.7.1\", \"26100.9711\" or an Android security patch date like \"2026-11-05\". Leave out if not known."
+     },
+     "target": {
+      "type": "string",
+      "description": "An update they are being offered or asking about but have not installed, such as \"27.3.1\" in \"Should I install iOS 27.3.1?\"."
+     },
+     "platform": {
+      "type": "string",
+      "description": "What it runs on: \"mac\", \"windows\", \"iphone\" or \"android\"."
+     }
+    },
+    "required": [
+     "product"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "data_broker_removal_status",
+   "title": "Data broker removal progress",
+   "description": "Start here when someone wants HARD to get data brokers to delete them (\"Get data brokers to delete everything they have on me\"), or asks how their removal is going. Returns what is left to set up, how many companies HARD wrote to, and which ones need the user. For a company that only takes its own web form, returns the form address and the text to paste. Needs a HARD account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "show": {
+      "type": "string",
+      "enum": [
+       "needs_you",
+       "waiting",
+       "done",
+       "all"
+      ],
+      "description": "Which companies to list. Default needs_you."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "How many companies to list. Default 10."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_breach_settlements",
+   "title": "Breach settlements",
+   "description": "Use this when someone asks about money from a data breach: \"Can I claim from the AT&T breach?\", \"Which data breach settlements are open?\", \"When does the Comcast settlement pay out?\", \"Is this settlement real?\". Gives whether claims are open today, the deadline, who can claim, what people can get, the official claim site and payment status, for the US class settlements HARD lists (not all of them). Not for judging a message, link, email or number someone received (use check_for_scam), or for whether a company was breached.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "company": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "The company that was breached, e.g. \"AT&T\" or \"Comcast\". Leave it out to list the settlements still open to claims."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_current_scams",
+   "title": "Scams going around now",
+   "description": "Use this when someone asks which scams are going around or how to spot one: \"Is there a USPS text scam?\", \"What should my parents watch for this month?\", \"How do I spot a fake PayPal invoice?\", \"What are the Christmas scams?\". Returns HARD's guides and dated reports: what it looks like, how to tell, what to do after clicking or paying. Not for judging a message, link, email or phone number someone received: use check_for_scam for that.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "about": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "A company, a kind of scam, or how it reaches people, in a few words, e.g. \"USPS text\", \"PayPal invoice\", \"Christmas\", \"romance\". Leave out for the newest. Never the received message itself."
+     },
+     "country": {
+      "type": "string",
+      "description": "Two-letter country code, to put reports from there first, e.g. \"AU\" or \"US\"."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_data_broker_opt_out",
+   "title": "Data broker opt-out",
+   "description": "Use this when someone wants to get their details off a data broker or people-search site, or asks what one is: \"How do I get off Spokeo?\", \"Remove me from BeenVerified\", \"What does Acxiom know about me?\", \"Is Whitepages a data broker?\", \"Who owns TruthFinder?\". Takes the broker's name or website. Returns who runs it, its own opt-out page or privacy contact, and the request and denial figures it reported. It cannot see what a broker holds about a person and sends nothing. Not for judging a message, link, email or phone number someone received (use check_for_scam), or for data breaches.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "broker": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "The data broker or people-search site, by name or website, for example \"Spokeo\" or \"truepeoplesearch.com\"."
+     }
+    },
+    "required": [
+     "broker"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mark_broker_form_sent",
+   "title": "Mark a company’s form as sent",
+   "description": "Records that the user has sent a data broker's own web form, so HARD starts the legal deadline and follows up. Use only after the form was really submitted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "company": {
+      "type": "string",
+      "description": "The company's id from data_broker_removal_status.",
+      "maxLength": 120
+     }
+    },
+    "required": [
+     "company"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_data_broker_removal_details",
+   "title": "Save details for data broker removal",
+   "description": "Saves the details data brokers need to find the signed-in user: full name, addresses and emails. Use only what the user gave for this. Replaces details saved earlier, and stops working once the user has signed. Sends nothing to any company: the user then signs and pays (US$49 once) on a hard.fyi page this returns.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Full legal name.",
+      "maxLength": 200
+     },
+     "otherNames": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+       "type": "string",
+       "description": "A maiden name, nickname or other spelling.",
+       "maxLength": 200
+      }
+     },
+     "addresses": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "Current address first, then earlier ones.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "line1": {
+         "type": "string",
+         "description": "Street line.",
+         "maxLength": 200
+        },
+        "line2": {
+         "type": "string",
+         "description": "Apartment or unit.",
+         "maxLength": 200
+        },
+        "city": {
+         "type": "string",
+         "description": "City.",
+         "maxLength": 200
+        },
+        "region": {
+         "type": "string",
+         "description": "State or region.",
+         "maxLength": 200
+        },
+        "postcode": {
+         "type": "string",
+         "description": "ZIP or postcode.",
+         "maxLength": 20
+        },
+        "country": {
+         "type": "string",
+         "description": "Country, as a two-letter code like US.",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "line1",
+        "city",
+        "country"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "emails": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+       "type": "string",
+       "description": "An email address companies may hold.",
+       "maxLength": 254
+      }
+     }
+    },
+    "required": [
+     "name",
+     "addresses",
+     "emails"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

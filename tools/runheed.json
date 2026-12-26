@@ -1,0 +1,440 @@
+{
+ "server": "Runheed",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "runheed_create_project",
+   "title": "Create a project",
+   "description": "Creates a project in the workspace and returns its DSN: the value an app sets as the RUNHEED_DSN environment variable so that runheed.init() reports its errors to this project. Check runheed_list_projects first to reuse a project that already exists. Next: set the DSN in the app, then runheed_send_test_event to confirm it works.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Project name, usually the app or service name, for example shop-api"
+     },
+     "platform": {
+      "description": "The app's platform (browser = plain JavaScript in the page)",
+      "type": "string",
+      "enum": [
+       "node",
+       "python",
+       "browser",
+       "react",
+       "other"
+      ]
+     },
+     "slug": {
+      "description": "Optional URL-safe slug; derived from the name when left out",
+      "type": "string",
+      "maxLength": 50,
+      "pattern": "^[a-z0-9-]+$"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_get_error",
+   "title": "Get an error",
+   "description": "Returns one error group in full: message, status, counts, first and last seen, environment, agent context, the top stack frames (line, column, in-app or library) with the source lines around the crash when the event carried them, and the latest breadcrumbs, plus its latest events (when each happened, release, environment, event ID). If the error came back after it was marked resolved, it also shows the note it was resolved with, so you can see what the last fix tried. For a resolved error it reports whether the fix held: events since, releases deployed since and whether the fixing commit is live. Start here before changing code for an error. Next: runheed_get_error_context for the breadcrumbs, the affected user and extra data, then runheed_resolve_error once the fix ships.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "errorId": {
+      "type": "string",
+      "description": "The error ID to get details for"
+     },
+     "events": {
+      "default": 5,
+      "description": "How many of the latest events to list, newest first (0 to 20), to see which releases and environments it is still happening in",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20
+     }
+    },
+    "required": [
+     "errorId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_get_error_context",
+   "title": "Get error context",
+   "description": "Returns everything recorded around an error: the latest 50 breadcrumbs, platform, runtime, OS, environment, release, the request (method, URL and headers, secrets redacted), the affected user, the agent session and extra data (long breadcrumb trails and extra data are trimmed to about 8 KB each, with a note saying what was left out). All of it comes from the group's latest event only, so earlier occurrences may have had other users, releases or breadcrumbs. Call runheed_get_error first for the stack trace and fix history, then this when the trace alone doesn't explain what led to the failure.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "errorId": {
+      "type": "string",
+      "description": "The error ID to get context for"
+     }
+    },
+    "required": [
+     "errorId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_get_project_health",
+   "title": "Get project health",
+   "description": "Returns a 0 to 100 health score for a project (or the whole workspace), errors in the last 24 hours, the unresolved count and the error rate, then the error to fix first (its ID and events in the last 24 hours) and every error that came back after a fix (its ID and the note it was resolved with), then recent issues and recommendations. Start here when asked what to fix.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "description": "Project id or slug (e.g. shop-api); all projects if not specified",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_get_recent",
+   "title": "Get recent errors",
+   "description": "Returns the error groups seen most recently, newest first, with status, type, message, route, top stack frame, event count, last-seen time and ID. Use it to see what is breaking right now; to find a specific route, message or release, use runheed_search_errors. Next: runheed_get_error with an ID.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "default": 10,
+      "description": "Number of recent errors to return",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "projectId": {
+      "description": "Filter by project id or slug (e.g. shop-api)",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_get_trends",
+   "title": "Get error trends",
+   "description": "Returns error statistics for the last 24 hours, 7 days or 30 days: total, new and resolved counts, the most frequent errors, the hourly error rate and the releases seen in the period, newest first, with how many errors each introduced. Use it to see whether errors are rising or falling and what changed since a deploy, then runheed_search_errors with release and newInRelease for that release's new errors. For what to fix first, call runheed_get_project_health; for one error, runheed_get_error.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "period": {
+      "default": "24h",
+      "description": "Time period to analyze",
+      "type": "string",
+      "enum": [
+       "24h",
+       "7d",
+       "30d"
+      ]
+     },
+     "projectId": {
+      "description": "Filter by project id or slug (e.g. shop-api)",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_ignore_error",
+   "title": "Ignore an error",
+   "description": "Marks one error group ignored (errorId), or up to 100 at once (errorIds), for known or expected errors such as browser noise, so new occurrences stop alerting. Without forHours, untilMoreEvents or untilNextRelease it stays ignored for good; with any of them it reopens and alerts on the first event after the first one is reached. For a real bug you fixed, use runheed_resolve_error instead; runheed_unignore_error undoes this. Returns what changed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "errorId": {
+      "description": "The error ID to ignore",
+      "type": "string"
+     },
+     "errorIds": {
+      "description": "Several error IDs to ignore with the same reason (up to 100)",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "reason": {
+      "description": "Reason for ignoring this error",
+      "type": "string"
+     },
+     "forHours": {
+      "description": "Snooze: come back if it happens after this many hours (24 = a day, 168 = a week)",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 8760
+     },
+     "untilMoreEvents": {
+      "description": "Snooze: come back once it has happened this many more times",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "untilNextRelease": {
+      "description": "Snooze: come back when it happens in a release other than its latest one",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_list_projects",
+   "title": "List projects",
+   "description": "Lists the workspace's projects with each project's ID, slug, platform and DSN (the value an app sets as RUNHEED_DSN to report errors). Call it before runheed_create_project to reuse a project that already exists, and to get the projectId or slug the other tools filter by.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_merge_errors",
+   "title": "Merge duplicate errors",
+   "description": "Merges error groups that are the same bug into one: their events move to the target group (targetId) and new events with their fingerprints join it too. With groupByMessagePrefix, new events of the target's type whose message starts with that text also join it, for messages that differ only by an ID or a number. Use it when runheed_search_errors or runheed_get_recent shows several groups for one bug; resolve the target with runheed_resolve_error once the fix ships. Returns what was merged.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "targetId": {
+      "type": "string",
+      "description": "The error group to keep"
+     },
+     "errorIds": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Error groups to merge into the target (same project)"
+     },
+     "groupByMessagePrefix": {
+      "description": "Optional message prefix: new events of the target's type whose message starts with it are grouped into the target",
+      "type": "string"
+     }
+    },
+    "required": [
+     "targetId",
+     "errorIds"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_resolve_error",
+   "title": "Resolve an error",
+   "description": "Marks one error group resolved (errorId), or up to 100 at once (errorIds) for duplicates fixed by the same change. Call it after the fix ships (merged and deployed), not when the change is only written. Pass the fixing commit SHA as commit and/or the release that ships it as release: runheed_get_error's fix check then matches them exactly against releases your SDK reports, to tell whether the fix is deployed and held. comment is a free-text note. A group reopens on its own if the error happens again. Returns what changed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "errorId": {
+      "description": "The error ID to resolve",
+      "type": "string"
+     },
+     "errorIds": {
+      "description": "Several error IDs to resolve with the same note (up to 100)",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "comment": {
+      "description": "A short note on what changed, for example \"null-check the cart total\"",
+      "type": "string"
+     },
+     "commit": {
+      "description": "The fixing commit hash (7 to 40 hex characters), e.g. from git rev-parse HEAD",
+      "type": "string"
+     },
+     "release": {
+      "description": "The release that ships the fix, exactly as the SDK reports it (e.g. 1.4.2 or the deploy's commit)",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_search_errors",
+   "title": "Search errors",
+   "description": "Searches the workspace's error groups by text (type, message, route, file or extra data), status, project and release (including only the errors a release introduced). Sorts by last seen (default), event count or first seen. Returns how many groups match in total and each group on this page with its status, type, message, route, top stack frame, event count, last-seen time and ID; when more match, it gives the offset for the next page. Use it to find a known error by route, file or message, or right after a deploy with release and newInRelease to see what that deploy broke. Next: runheed_get_error with an ID for the stack trace and fix history.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "Text to find in the error type, message, route, stack frames or extra data, for example a route or a file name",
+      "type": "string"
+     },
+     "status": {
+      "description": "Filter by error status",
+      "type": "string",
+      "enum": [
+       "unresolved",
+       "resolved",
+       "ignored"
+      ]
+     },
+     "projectId": {
+      "description": "Filter by project id or slug (e.g. shop-api)",
+      "type": "string"
+     },
+     "release": {
+      "description": "Only errors with an event from this release (the release value the app passes to init, often a commit SHA)",
+      "type": "string"
+     },
+     "newInRelease": {
+      "description": "With release: only errors that first appeared in that release, to check what a deploy introduced",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 20,
+      "description": "Maximum number of errors to return",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "sort": {
+      "default": "recent",
+      "description": "recent: last seen first (default). count: most events first. new: first seen most recently first",
+      "type": "string",
+      "enum": [
+       "recent",
+       "count",
+       "new"
+      ]
+     },
+     "offset": {
+      "default": 0,
+      "description": "Skip this many matches, for the next page: pass the offset the previous result gave",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_send_test_event",
+   "title": "Send a test event",
+   "description": "Sends one test error (RunheedTestEvent) to a project through the normal ingest path, which shows whether the project and its send key work. Call it after creating a project or setting RUNHEED_DSN. The test error appears in runheed_get_recent, is not counted as a monthly event, and is resolved automatically when the first real error arrives in the project.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "description": "Project id or slug"
+     }
+    },
+    "required": [
+     "projectId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "runheed_unignore_error",
+   "title": "Stop ignoring an error",
+   "description": "Moves one ignored error group (errorId), or up to 100 (errorIds), back to unresolved, so new occurrences alert again. Use it when an ignored error turns out to matter; resolve it with runheed_resolve_error after the fix ships. Returns what changed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "errorId": {
+      "description": "The error ID to unignore",
+      "type": "string"
+     },
+     "errorIds": {
+      "description": "Several error IDs to unignore (up to 100)",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,217 @@
+{
+ "server": "Litmiq MCP Security Server",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "check_lethal_trifecta",
+   "title": "Check a set of servers for the lethal trifecta",
+   "description": "Check whether a set of MCP servers used in one session combines private data access, untrusted content and external communication. Uses typical abilities of known server types, which you can override, and adds Litmiq grades where the repository is indexed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "servers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "description": "Servers in the session.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Server name, package name or owner/repo, for example github, filesystem or microsoft/playwright-mcp."
+        },
+        "abilities": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "private_data",
+           "untrusted_content",
+           "external_communication"
+          ]
+         },
+         "description": "Optional. Overrides the typical abilities."
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "servers"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_mcp_config",
+   "title": "Check an MCP client config",
+   "description": "Review an MCP client configuration (Claude Desktop, Claude Code, Cursor, VS Code and similar JSON) for plaintext secrets, unpinned packages, broad file access, unencrypted transport and the lethal trifecta. Static rules only: no server is started or contacted. Replace secret values with placeholders such as ${GITHUB_TOKEN} before you call this tool. The config is processed in memory, not stored or logged, and secret values are never repeated in the result.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "config": {
+      "type": "string",
+      "description": "The JSON text of the config file, with secret values replaced by placeholders. Up to 40,000 characters."
+     }
+    },
+    "required": [
+     "config"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_servers",
+   "title": "Compare indexed MCP servers",
+   "description": "Compare 2 to 4 repositories from the public Litmiq Security Index side by side: grade, score, findings by severity and category, known dependency advisories, OpenSSF Scorecard, license and scan date.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repos": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+       "type": "string"
+      },
+      "description": "GitHub repositories as owner/repo, for example [\"microsoft/playwright-mcp\", \"executeautomation/mcp-playwright\"]."
+     }
+    },
+    "required": [
+     "repos"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_benchmark_stats",
+   "title": "Get 2026 MCP & AI Agent Security Benchmark stats",
+   "description": "Return the latest aggregate statistics from the Litmiq MCP & AI Agent Security Benchmark: total scanned repos, grade distribution, median score, percentage with high-severity signals, and top rule prevalence.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_scorecard",
+   "title": "Get indexed Litmiq security scorecard",
+   "description": "Look up a repository's pre-computed security scorecard from the Litmiq Security Index (public MCP servers and AI agent repos), including grade, score, findings, scorecard URL, and SVG badge markdown. Falls back to a live scan if not yet indexed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as 'owner/repo' or full GitHub URL."
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "scan_repo",
+   "title": "Scan a public GitHub MCP/AI agent repo",
+   "description": "Run a live static security scan on any public GitHub MCP server or AI agent repository (owner/repo or GitHub URL). Returns 0-100 score, A+-F grade, severity counts, findings with file paths, scorecard URL, and README badge markdown. Static pattern-based security analysis of public GitHub repositories (up to 12 key source/manifest files plus repository metadata). Findings are review signals, not proof of exploitability. No live third-party endpoints are contacted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "Public GitHub repository as 'owner/repo' or full GitHub URL (e.g. 'modelcontextprotocol/servers')."
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_security_index",
+   "title": "Search the Litmiq MCP Security Index",
+   "description": "Search and filter the public Litmiq Security Index of graded MCP servers and AI agent repositories by keyword, letter grade (A+, A, B, C, D, F), or primary language.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional keyword matching repo name or description."
+     },
+     "grade": {
+      "type": "string",
+      "enum": [
+       "A+",
+       "A",
+       "B",
+       "C",
+       "D",
+       "F"
+      ],
+      "description": "Optional letter grade filter."
+     },
+     "language": {
+      "type": "string",
+      "description": "Optional programming language filter (e.g. 'TypeScript', 'Python')."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Max repositories to return (default 10, max 25)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

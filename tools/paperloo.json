@@ -1,0 +1,1806 @@
+{
+ "server": "Paperloo",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "add_site",
+   "title": "Register a Website in Paperloo",
+   "description": "Creates an owned record for a named public website with default jurisdiction settings. New sites are pending and have no audit score or grade until audited. Does not run an audit or install anything.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Human-readable brand or website display name.",
+      "examples": [
+       "Acme SaaS Platform",
+       "Acme Store"
+      ]
+     },
+     "url": {
+      "type": "string",
+      "minLength": 4,
+      "format": "uri",
+      "pattern": "^https?://[^\\s]+$",
+      "description": "Full public HTTP or HTTPS URL of the website to monitor.",
+      "examples": [
+       "https://acme-saas.com"
+      ]
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "nextjs",
+       "react",
+       "wordpress",
+       "webflow",
+       "shopify",
+       "vue",
+       "custom"
+      ],
+      "description": "Web framework or CMS powering the site.",
+      "default": "custom",
+      "examples": [
+       "nextjs",
+       "shopify",
+       "wordpress"
+      ]
+     },
+     "jurisdictions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string",
+       "minLength": 2,
+       "description": "Regulatory framework identifier (e.g. 'GDPR', 'CCPA').",
+       "examples": [
+        "GDPR",
+        "CCPA",
+        "PIPEDA",
+        "EU_AI_ACT"
+       ]
+      },
+      "description": "Regulatory references to save for the site.",
+      "default": [
+       "GDPR",
+       "CCPA"
+      ],
+      "examples": [
+       [
+        "GDPR",
+        "CCPA"
+       ]
+      ]
+     },
+     "agency_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Managing digital agency or client organization name.",
+      "default": "Default Agency",
+      "examples": [
+       "Apex Digital Media"
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "audit_accessibility",
+   "title": "Test a page against WCAG 2.1 AA",
+   "description": "Renders the page in a browser and runs an automated accessibility engine (axe-core) against the rendered DOM, then reports every WCAG 2.1 AA success criterion as failed, passed, or needing a human check, with each finding mapped to the criterion it breaks. It tests against WCAG 2.1 AA; it does not certify conformance, it is not a manual audit, and it is not legal advice. Automated testing covers part of the standard, so criteria it cannot decide come back as needs_human_check with the passes a person has to run. Returns an accessibility statement generated from the result. Read-only. When the page cannot be rendered, status is not_measured and nothing is claimed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 4,
+      "format": "uri",
+      "pattern": "^https?://[^\\s]+$",
+      "description": "Full public HTTP or HTTPS URL of the webpage to audit for accessibility.",
+      "examples": [
+       "https://paperloo.vercel.app"
+      ]
+     },
+     "standard": {
+      "type": "string",
+      "enum": [
+       "WCAG_2.1_AA",
+       "WCAG_2.1_AAA",
+       "Section_508"
+      ],
+      "description": "Reference setting for internal scoring of selected HTML indicators. Does not test full conformance.",
+      "default": "WCAG_2.1_AA",
+      "examples": [
+       "WCAG_2.1_AA",
+       "WCAG_2.1_AAA"
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_ai_transparency",
+   "title": "Check AI Disclosure Signals in Page HTML",
+   "description": "Looks for known chatbot markers and AI or synthetic-content disclosure text in the fetched HTML. Widgets injected by JavaScript may not appear. The legacy status is a signal for review, not a finding of AI Act or GDPR compliance or automated-decision readiness. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 4,
+      "format": "uri",
+      "pattern": "^https?://[^\\s]+$",
+      "description": "Full public HTTP or HTTPS URL of the website to evaluate for EU AI Act transparency obligations.",
+      "examples": [
+       "https://paperloo.vercel.app"
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_site",
+   "title": "Inspect Website Privacy and Security Signals",
+   "description": "Checks a public page's HTTPS, response headers, cookie headers, tracker references, consent settings visible in HTML, and policy link markers. By default, also checks selected accessibility and AI disclosure indicators in the HTML; set deep_scan: false to skip those checks. browser_mode: true can add a separate rendered scan when available. The 0–100 score and the letter band are the workspace's prioritisation numbers for the static checks; they are not a compliance verdict, a legal assessment, or proof that tags were blocked. Check evidence for unreadable or challenged pages. With an owned siteId, records audit results against that site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 4,
+      "format": "uri",
+      "pattern": "^https?://[^\\s]+$",
+      "description": "Full public HTTP or HTTPS URL of the website to audit.",
+      "examples": [
+       "https://paperloo.vercel.app",
+       "https://example.com"
+      ]
+     },
+     "deep_scan": {
+      "type": "boolean",
+      "description": "When true (default), inspects fetched HTML for selected accessibility and AI disclosure signals. When false, skips those checks and still inspects transport, headers, trackers, consent markers, and policy link markers. This setting does not enable browser rendering.",
+      "default": true,
+      "examples": [
+       true,
+       false
+      ]
+     },
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional registered site UUID owned by your organization. When supplied, records audit results against that site.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "browser_mode": {
+      "type": "boolean",
+      "description": "When true, requests a separate browser pass. Check rendered_scan to see whether it ran and what it observed. Defaults to false, which reads the HTTP response and HTML without running scripts.",
+      "default": false,
+      "examples": [
+       true,
+       false
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "configure_cookie_banner",
+   "title": "Configure Site Cookie Consent Banner",
+   "description": "Saves the site's banner appearance, copy, and settings for Google Consent Mode v2 and tracker blocking. Returns a preview link and embed snippet. It does not install the banner or test which tags run on the live site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID owned by your organization or exact registered domain URL.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "theme": {
+      "type": "string",
+      "enum": [
+       "dark",
+       "light",
+       "glassmorphism",
+       "auto"
+      ],
+      "description": "Visual appearance preset for the consent banner.",
+      "default": "dark",
+      "examples": [
+       "dark",
+       "glassmorphism"
+      ]
+     },
+     "position": {
+      "type": "string",
+      "enum": [
+       "bottom",
+       "top",
+       "bottom_right",
+       "bottom_left",
+       "center_modal"
+      ],
+      "description": "Viewport anchor position for the banner or consent modal.",
+      "default": "bottom",
+      "examples": [
+       "bottom",
+       "bottom_right"
+      ]
+     },
+     "banner_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Primary heading displayed at the top of the cookie consent notice.",
+      "default": "Privacy & Cookie Preferences",
+      "examples": [
+       "Privacy & Cookie Preferences"
+      ]
+     },
+     "banner_message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "description": "Explanatory consent body copy shown to visitors before choice selection.",
+      "examples": [
+       "We use essential and analytics cookies to measure traffic and improve your experience."
+      ]
+     },
+     "enable_gcm_v2": {
+      "type": "boolean",
+      "description": "Enable automatic synchronization with Google Consent Mode v2 signals.",
+      "default": true,
+      "examples": [
+       true
+      ]
+     },
+     "auto_block_trackers": {
+      "type": "boolean",
+      "description": "Withhold non-essential analytics and marketing tags until affirmative user opt-in.",
+      "default": true,
+      "examples": [
+       true
+      ]
+     },
+     "accent_color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "description": "6-digit hexadecimal color code for primary accept buttons and highlights.",
+      "default": "#c8f135",
+      "examples": [
+       "#c8f135",
+       "#10b981"
+      ]
+     }
+    },
+    "required": [
+     "siteId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "configure_gtm_integration",
+   "title": "Save Google Tag Manager and Consent Settings",
+   "description": "Saves the container ID, supported storage-signal defaults and consent-update trigger settings for an owned site. Does not install or publish a GTM container or test the live site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID owned by your organization or exact registered URL.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "gtm_container_id": {
+      "type": "string",
+      "pattern": "^GTM-[A-Z0-9]{4,12}$",
+      "description": "Google Tag Manager Container ID starting with 'GTM-' followed by 4-12 uppercase alphanumeric characters.",
+      "examples": [
+       "GTM-PAPERLOO",
+       "GTM-W89K2P"
+      ]
+     },
+     "default_ad_storage": {
+      "type": "string",
+      "enum": [
+       "denied",
+       "granted"
+      ],
+      "description": "Initial GCM v2 default for advertising cookies before user interaction.",
+      "default": "denied",
+      "examples": [
+       "denied"
+      ]
+     },
+     "default_analytics_storage": {
+      "type": "string",
+      "enum": [
+       "denied",
+       "granted"
+      ],
+      "description": "Initial GCM v2 default for analytics cookies before user interaction.",
+      "default": "denied",
+      "examples": [
+       "denied"
+      ]
+     },
+     "default_ad_user_data": {
+      "type": "string",
+      "enum": [
+       "denied",
+       "granted"
+      ],
+      "description": "Initial GCM v2 default for sending user data to Google for advertising.",
+      "default": "denied",
+      "examples": [
+       "denied"
+      ]
+     },
+     "default_ad_personalization": {
+      "type": "string",
+      "enum": [
+       "denied",
+       "granted"
+      ],
+      "description": "Initial GCM v2 default for personalized advertising / remarketing.",
+      "default": "denied",
+      "examples": [
+       "denied"
+      ]
+     },
+     "trigger_events": {
+      "type": "boolean",
+      "description": "Dispatch a custom 'paperloo_consent_update' event to window.dataLayer whenever visitor consent changes.",
+      "default": true,
+      "examples": [
+       true
+      ]
+     }
+    },
+    "required": [
+     "siteId",
+     "gtm_container_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_site",
+   "title": "Delete a Website Record and Its Data",
+   "description": "Permanently removes an owned site's Paperloo record and associated settings, audit and scan history, and stored documents. Requires the site ID, matching hostname and explicit confirmation. Does not delete the external website.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID belonging to your organization to permanently delete.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "confirm": {
+      "type": "boolean",
+      "enum": [
+       true
+      ],
+      "description": "Mandatory destructive confirmation flag. Must be boolean true to proceed with permanent deletion.",
+      "examples": [
+       true
+      ]
+     },
+     "domain": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Exact hostname of the site being deleted (e.g. 'example.com') to prevent accidental deletion.",
+      "examples": [
+       "example.com"
+      ]
+     }
+    },
+    "required": [
+     "siteId",
+     "confirm",
+     "domain"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "export_documents",
+   "title": "Export Stored Website Documents",
+   "description": "Returns documents already attached to an owned site as Markdown, HTML or JSON. Returns an empty list if none are attached. Does not change, publish or validate the documents.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID owned by your organization or exact registered URL whose documents should be exported.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "html",
+       "json"
+      ],
+      "description": "Target export representation: raw 'markdown', semantic '<article>' 'html', or serialized section-parsed 'json'.",
+      "default": "markdown",
+      "examples": [
+       "markdown",
+       "html",
+       "json"
+      ]
+     }
+    },
+    "required": [
+     "siteId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_docs_questionnaire",
+   "title": "Draft Website Policies from Questionnaire Answers",
+   "description": "Uses answers from the intake questionnaire to draft website policies, terms and notices. Saves drafts only if an owned siteId is supplied. Review against actual practices before publishing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional owned site ID from list_sites or add_site. When supplied, saves drafts without changing audit scores. Otherwise no site data is written.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "company_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Full legal entity or registered company name inserted as the Data Controller / Contracting Party.",
+      "examples": [
+       "Acme Technologies Inc."
+      ]
+     },
+     "website_url": {
+      "type": "string",
+      "minLength": 4,
+      "format": "uri",
+      "pattern": "^https?://[^\\s]+$",
+      "description": "Canonical HTTP or HTTPS URL of the website covered by the generated legal documents.",
+      "examples": [
+       "https://acme-saas.com"
+      ]
+     },
+     "contact_email": {
+      "type": "string",
+      "minLength": 5,
+      "format": "email",
+      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+      "description": "Public legal, support, and DSAR privacy contact email address printed inside the policies.",
+      "examples": [
+       "privacy@acme-saas.com"
+      ]
+     },
+     "physical_address": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Registered company mailing address to include in the draft.",
+      "default": "[Registered Mailing Address]",
+      "examples": [
+       "[Registered Mailing Address]"
+      ]
+     },
+     "jurisdictions": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 2,
+       "description": "Jurisdiction or regulation identifier (e.g. 'GDPR', 'CCPA', 'UK_GDPR', 'PIPEDA', 'LGPD', 'EU_AI_ACT').",
+       "examples": [
+        "GDPR",
+        "CCPA",
+        "UK_GDPR",
+        "PIPEDA",
+        "LGPD",
+        "EU_AI_ACT"
+       ]
+      },
+      "description": "Regulatory regimes to incorporate into governing law, consumer rights, and AI disclosure clauses (e.g. 'GDPR', 'CCPA', 'UK_GDPR', 'PIPEDA', 'LGPD', 'EU_AI_ACT'). There is no default: with no jurisdiction supplied, governing law is emitted as a placeholder the client completes.",
+      "examples": [
+       [
+        "GDPR",
+        "CCPA",
+        "EU_AI_ACT"
+       ]
+      ]
+     },
+     "collects_cookies": {
+      "type": "boolean",
+      "description": "Whether the website stores cookies, localStorage, or similar client identifiers. No default: omit it and the policy describes no cookies rather than assuming any.",
+      "examples": [
+       true
+      ]
+     },
+     "uses_google_analytics": {
+      "type": "boolean",
+      "description": "Whether Google Analytics 4 or Google Tag Manager is included in the sub-processor disclosures. No default: Google is named only when this is true.",
+      "examples": [
+       true
+      ]
+     },
+     "uses_meta_pixel": {
+      "type": "boolean",
+      "description": "Whether the site uses Meta advertising pixels, as reported by the caller.",
+      "default": false,
+      "examples": [
+       false
+      ]
+     },
+     "uses_hotjar": {
+      "type": "boolean",
+      "description": "Whether Hotjar session recording or heatmap telemetry is disclosed in the Privacy Policy sub-processor section.",
+      "default": false,
+      "examples": [
+       false
+      ]
+     },
+     "processes_payments": {
+      "type": "boolean",
+      "description": "Whether payments or recurring subscriptions are processed (adds billing, Stripe sub-processor, and refund sections).",
+      "default": false,
+      "examples": [
+       true
+      ]
+     },
+     "has_user_accounts": {
+      "type": "boolean",
+      "description": "Whether end-users can create authenticated accounts or user profiles.",
+      "default": false,
+      "examples": [
+       true
+      ]
+     },
+     "collects_minors": {
+      "type": "boolean",
+      "description": "Whether the service is directed at minors or knowingly collects their data, as reported by the caller. Used to select draft language for review.",
+      "default": false,
+      "examples": [
+       false
+      ]
+     },
+     "refund_period_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 365,
+      "description": "Number of calendar days to use in the draft refund or withdrawal terms.",
+      "default": 14,
+      "examples": [
+       14,
+       30
+      ]
+     },
+     "data_retention_months": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120,
+      "description": "Standard personal data retention duration in months disclosed in the Privacy Policy.",
+      "default": 24,
+      "examples": [
+       24
+      ]
+     },
+     "dpo_email": {
+      "type": "string",
+      "minLength": 5,
+      "format": "email",
+      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+      "description": "Optional dedicated Data Protection Officer (DPO) email address referenced in the Privacy Policy user-rights section.",
+      "examples": [
+       "dpo@acme-saas.com"
+      ]
+     },
+     "document_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "privacy_policy",
+        "terms_of_service",
+        "cookie_policy",
+        "eula",
+        "acceptable_use",
+        "disclaimer",
+        "return_policy",
+        "accessibility_statement"
+       ],
+       "description": "Supported draft document type key."
+      },
+      "description": "Subset of documents to draft. Omit to generate privacy policy, terms of service, cookie policy, EULA, acceptable use policy, and disclaimer.",
+      "default": [
+       "privacy_policy",
+       "terms_of_service",
+       "cookie_policy",
+       "eula",
+       "acceptable_use",
+       "disclaimer"
+      ],
+      "examples": [
+       [
+        "privacy_policy",
+        "terms_of_service",
+        "cookie_policy"
+       ]
+      ]
+     },
+     "accessibility_result": {
+      "type": "object",
+      "description": "Optional. The automated accessibility result an audit returned, passed in whole, used to write the accessibility statement from a real measurement instead of a template. Without it the statement says that no result is attached and makes no conformance claim. Automated testing covers part of WCAG 2.1 AA: the statement this produces cannot certify conformance, and is not a manual audit or legal advice.",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "measured",
+         "not_measured"
+        ],
+        "description": "measured: the engine ran against the rendered page. not_measured: it did not, so no conformance claim is made."
+       },
+       "standard": {
+        "type": "string",
+        "description": "The standard tested, normally WCAG 2.1 AA."
+       },
+       "testedUrl": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The URL the engine actually tested."
+       },
+       "testedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "When the page was tested, ISO-8601."
+       },
+       "engine": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "The engine that produced the result.",
+        "properties": {
+         "name": {
+          "type": "string",
+          "description": "Engine name, e.g. axe-core."
+         },
+         "version": {
+          "type": "string",
+          "description": "Engine version."
+         }
+        },
+        "required": [
+         "name",
+         "version"
+        ],
+        "additionalProperties": false
+       },
+       "coverage": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "How much of the standard the automated run could speak to.",
+        "properties": {
+         "criteriaTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Success criteria in the standard (50 for WCAG 2.1 AA)."
+         },
+         "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria where an automated check failed."
+         },
+         "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria whose automated checks ran on this page and found nothing."
+         },
+         "needsHumanCheck": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria no automated check covers, or that it could not decide."
+         },
+         "withAutomatedRules": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria any automated rule targets at all."
+         },
+         "withoutAutomatedRules": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria outside what any automated engine can decide."
+         }
+        },
+        "required": [
+         "criteriaTotal",
+         "failed",
+         "passed",
+         "needsHumanCheck",
+         "withAutomatedRules",
+         "withoutAutomatedRules"
+        ],
+        "additionalProperties": false
+       },
+       "automated": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "The raw counts behind the coverage figures.",
+        "properties": {
+         "violations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Elements that failed an automated check."
+         },
+         "undecided": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Elements an automated check could not decide."
+         },
+         "passedChecks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Element checks that passed."
+         },
+         "rulesRun": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Automated rules that ran."
+         }
+        },
+        "required": [
+         "violations"
+        ],
+        "additionalProperties": false
+       },
+       "criteria": {
+        "type": "array",
+        "description": "Every success criterion with its status. The statement names the ones that failed.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "num": {
+           "type": "string",
+           "description": "Criterion number, e.g. '1.4.3'."
+          },
+          "name": {
+           "type": "string",
+           "description": "Criterion name."
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "failed",
+            "passed",
+            "needs_human_check"
+           ],
+           "description": "Status on this page."
+          },
+          "violations": {
+           "type": "integer",
+           "minimum": 0,
+           "description": "Elements that failed for this criterion."
+          }
+         },
+         "required": [
+          "num",
+          "name",
+          "status"
+         ],
+         "additionalProperties": true
+        }
+       },
+       "humanChecklist": {
+        "type": "array",
+        "description": "The passes a person still has to run, ordered so the first covers the most.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "description": "Stable identifier for the pass."
+          },
+          "title": {
+           "type": "string",
+           "description": "What to do, in plain words."
+          },
+          "openCriteria": {
+           "type": "integer",
+           "minimum": 0,
+           "description": "How many open criteria this pass covers."
+          }
+         },
+         "required": [
+          "id",
+          "title",
+          "openCriteria"
+         ],
+         "additionalProperties": true
+        }
+       },
+       "disclosure": {
+        "type": "string",
+        "description": "The sentence that limits the result: automated testing checks part of WCAG 2.1 AA and cannot certify conformance."
+       }
+      },
+      "required": [
+       "status"
+      ],
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "company_name",
+     "website_url",
+     "contact_email"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_documents",
+   "title": "Generate Legal Document Suite",
+   "description": "Drafts website policies, terms and related notices for review using company details, jurisdiction choices and reported data practices. Saves drafts to an owned siteId if supplied; otherwise returns drafts without saving. Review before publishing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional owned site ID from list_sites or add_site. When supplied, saves drafts without changing audit scores. Otherwise no site data is written.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "company_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Full legal entity or registered company name inserted as the Data Controller / Contracting Party.",
+      "examples": [
+       "Acme Technologies Inc."
+      ]
+     },
+     "website_url": {
+      "type": "string",
+      "minLength": 4,
+      "format": "uri",
+      "pattern": "^https?://[^\\s]+$",
+      "description": "Canonical HTTP or HTTPS URL of the website covered by the generated legal documents.",
+      "examples": [
+       "https://acme-saas.com"
+      ]
+     },
+     "contact_email": {
+      "type": "string",
+      "minLength": 5,
+      "format": "email",
+      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+      "description": "Public legal, support, and DSAR privacy contact email address printed inside the policies.",
+      "examples": [
+       "privacy@acme-saas.com"
+      ]
+     },
+     "physical_address": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Registered company mailing address to include in the draft.",
+      "default": "[Registered Mailing Address]",
+      "examples": [
+       "[Registered Mailing Address]"
+      ]
+     },
+     "jurisdictions": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 2,
+       "description": "Jurisdiction or regulation identifier (e.g. 'GDPR', 'CCPA', 'UK_GDPR', 'PIPEDA', 'LGPD', 'EU_AI_ACT').",
+       "examples": [
+        "GDPR",
+        "CCPA",
+        "UK_GDPR",
+        "PIPEDA",
+        "LGPD",
+        "EU_AI_ACT"
+       ]
+      },
+      "description": "Regulatory regimes to incorporate into governing law, consumer rights, and AI disclosure clauses (e.g. 'GDPR', 'CCPA', 'UK_GDPR', 'PIPEDA', 'LGPD', 'EU_AI_ACT'). There is no default: with no jurisdiction supplied, governing law is emitted as a placeholder the client completes.",
+      "examples": [
+       [
+        "GDPR",
+        "CCPA",
+        "EU_AI_ACT"
+       ]
+      ]
+     },
+     "collects_cookies": {
+      "type": "boolean",
+      "description": "Whether the website stores cookies, localStorage, or similar client identifiers. No default: omit it and the policy describes no cookies rather than assuming any.",
+      "examples": [
+       true
+      ]
+     },
+     "uses_google_analytics": {
+      "type": "boolean",
+      "description": "Whether Google Analytics 4 or Google Tag Manager is included in the sub-processor disclosures. No default: Google is named only when this is true.",
+      "examples": [
+       true
+      ]
+     },
+     "uses_meta_pixel": {
+      "type": "boolean",
+      "description": "Whether the site uses Meta advertising pixels, as reported by the caller.",
+      "default": false,
+      "examples": [
+       false
+      ]
+     },
+     "uses_hotjar": {
+      "type": "boolean",
+      "description": "Whether Hotjar session recording or heatmap telemetry is disclosed in the Privacy Policy sub-processor section.",
+      "default": false,
+      "examples": [
+       false
+      ]
+     },
+     "processes_payments": {
+      "type": "boolean",
+      "description": "Whether payments or recurring subscriptions are processed (adds billing, Stripe sub-processor, and refund sections).",
+      "default": false,
+      "examples": [
+       true
+      ]
+     },
+     "has_user_accounts": {
+      "type": "boolean",
+      "description": "Whether end-users can create authenticated accounts or user profiles.",
+      "default": false,
+      "examples": [
+       true
+      ]
+     },
+     "collects_minors": {
+      "type": "boolean",
+      "description": "Whether the service is directed at minors or knowingly collects their data, as reported by the caller. Used to select draft language for review.",
+      "default": false,
+      "examples": [
+       false
+      ]
+     },
+     "refund_period_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 365,
+      "description": "Number of calendar days to use in the draft refund or withdrawal terms.",
+      "default": 14,
+      "examples": [
+       14,
+       30
+      ]
+     },
+     "data_retention_months": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120,
+      "description": "Standard personal data retention duration in months disclosed in the Privacy Policy.",
+      "default": 24,
+      "examples": [
+       24
+      ]
+     },
+     "dpo_email": {
+      "type": "string",
+      "minLength": 5,
+      "format": "email",
+      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+      "description": "Optional dedicated Data Protection Officer (DPO) email address referenced in the Privacy Policy user-rights section.",
+      "examples": [
+       "dpo@acme-saas.com"
+      ]
+     },
+     "document_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "privacy_policy",
+        "terms_of_service",
+        "cookie_policy",
+        "eula",
+        "acceptable_use",
+        "disclaimer",
+        "return_policy",
+        "accessibility_statement"
+       ],
+       "description": "Supported draft document type key."
+      },
+      "description": "Subset of documents to draft. Omit to generate privacy policy, terms of service, cookie policy, EULA, acceptable use policy, and disclaimer.",
+      "default": [
+       "privacy_policy",
+       "terms_of_service",
+       "cookie_policy",
+       "eula",
+       "acceptable_use",
+       "disclaimer"
+      ],
+      "examples": [
+       [
+        "privacy_policy",
+        "terms_of_service",
+        "cookie_policy"
+       ]
+      ]
+     },
+     "accessibility_result": {
+      "type": "object",
+      "description": "Optional. The automated accessibility result an audit returned, passed in whole, used to write the accessibility statement from a real measurement instead of a template. Without it the statement says that no result is attached and makes no conformance claim. Automated testing covers part of WCAG 2.1 AA: the statement this produces cannot certify conformance, and is not a manual audit or legal advice.",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "measured",
+         "not_measured"
+        ],
+        "description": "measured: the engine ran against the rendered page. not_measured: it did not, so no conformance claim is made."
+       },
+       "standard": {
+        "type": "string",
+        "description": "The standard tested, normally WCAG 2.1 AA."
+       },
+       "testedUrl": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The URL the engine actually tested."
+       },
+       "testedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "When the page was tested, ISO-8601."
+       },
+       "engine": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "The engine that produced the result.",
+        "properties": {
+         "name": {
+          "type": "string",
+          "description": "Engine name, e.g. axe-core."
+         },
+         "version": {
+          "type": "string",
+          "description": "Engine version."
+         }
+        },
+        "required": [
+         "name",
+         "version"
+        ],
+        "additionalProperties": false
+       },
+       "coverage": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "How much of the standard the automated run could speak to.",
+        "properties": {
+         "criteriaTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Success criteria in the standard (50 for WCAG 2.1 AA)."
+         },
+         "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria where an automated check failed."
+         },
+         "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria whose automated checks ran on this page and found nothing."
+         },
+         "needsHumanCheck": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria no automated check covers, or that it could not decide."
+         },
+         "withAutomatedRules": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria any automated rule targets at all."
+         },
+         "withoutAutomatedRules": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Criteria outside what any automated engine can decide."
+         }
+        },
+        "required": [
+         "criteriaTotal",
+         "failed",
+         "passed",
+         "needsHumanCheck",
+         "withAutomatedRules",
+         "withoutAutomatedRules"
+        ],
+        "additionalProperties": false
+       },
+       "automated": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "The raw counts behind the coverage figures.",
+        "properties": {
+         "violations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Elements that failed an automated check."
+         },
+         "undecided": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Elements an automated check could not decide."
+         },
+         "passedChecks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Element checks that passed."
+         },
+         "rulesRun": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Automated rules that ran."
+         }
+        },
+        "required": [
+         "violations"
+        ],
+        "additionalProperties": false
+       },
+       "criteria": {
+        "type": "array",
+        "description": "Every success criterion with its status. The statement names the ones that failed.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "num": {
+           "type": "string",
+           "description": "Criterion number, e.g. '1.4.3'."
+          },
+          "name": {
+           "type": "string",
+           "description": "Criterion name."
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "failed",
+            "passed",
+            "needs_human_check"
+           ],
+           "description": "Status on this page."
+          },
+          "violations": {
+           "type": "integer",
+           "minimum": 0,
+           "description": "Elements that failed for this criterion."
+          }
+         },
+         "required": [
+          "num",
+          "name",
+          "status"
+         ],
+         "additionalProperties": true
+        }
+       },
+       "humanChecklist": {
+        "type": "array",
+        "description": "The passes a person still has to run, ordered so the first covers the most.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "description": "Stable identifier for the pass."
+          },
+          "title": {
+           "type": "string",
+           "description": "What to do, in plain words."
+          },
+          "openCriteria": {
+           "type": "integer",
+           "minimum": 0,
+           "description": "How many open criteria this pass covers."
+          }
+         },
+         "required": [
+          "id",
+          "title",
+          "openCriteria"
+         ],
+         "additionalProperties": true
+        }
+       },
+       "disclosure": {
+        "type": "string",
+        "description": "The sentence that limits the result: automated testing checks part of WCAG 2.1 AA and cannot certify conformance."
+       }
+      },
+      "required": [
+       "status"
+      ],
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "company_name",
+     "website_url",
+     "contact_email"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_dpa",
+   "title": "Draft a Data Processing Addendum",
+   "description": "Creates a Markdown draft for a named controller and processor, using the governing law, subprocessors and security details supplied. The draft includes GDPR Article 28-related terms for review; it is not an executed agreement or a determination that the terms meet applicable requirements. No site is changed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "controller_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Legal entity name of the Data Controller (client organization).",
+      "examples": [
+       "Acme Enterprise Ltd."
+      ]
+     },
+     "processor_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Legal entity name of the Data Processor (agency or SaaS vendor).",
+      "examples": [
+       "Acme Processing"
+      ]
+     },
+     "governing_law": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100,
+      "description": "Governing jurisdiction for the DPA contract.",
+      "default": "Ireland",
+      "examples": [
+       "Ireland",
+       "Germany",
+       "Delaware"
+      ]
+     },
+     "sub_processors": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Authorized sub-processor organization name."
+      },
+      "description": "List of authorized sub-processors covered by Controller's general written authorization.",
+      "default": [
+       "Amazon Web Services (AWS)",
+       "Stripe Payments",
+       "Supabase Database",
+       "Google Cloud Platform"
+      ],
+      "examples": [
+       [
+        "Amazon Web Services (AWS)",
+        "Stripe Payments",
+        "Supabase Database"
+       ]
+      ]
+     }
+    },
+    "required": [
+     "controller_name",
+     "processor_name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_consent_banner_code",
+   "title": "Get Google Consent Mode v2 Integration Code",
+   "description": "Returns banner and consent-update snippets for HTML, React, Next.js or Vue, with Basic or Advanced Mode settings. Basic Mode requires your site to withhold relevant tags until consent; Advanced Mode configures signals, not verified tag behavior. Read-only; install and test on the site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID owned by your organization or exact registered URL.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "gtm_mode": {
+      "type": "string",
+      "enum": [
+       "v2_basic",
+       "v2_advanced"
+      ],
+      "description": "'v2_basic' withholds tag execution until consent; 'v2_advanced' initializes denied defaults with cookieless pings, wait_for_update, and ads_data_redaction.",
+      "default": "v2_advanced",
+      "examples": [
+       "v2_advanced",
+       "v2_basic"
+      ]
+     },
+     "framework": {
+      "type": "string",
+      "enum": [
+       "html",
+       "react",
+       "nextjs",
+       "vue"
+      ],
+      "description": "Target JavaScript/HTML framework for generated code.",
+      "default": "html",
+      "examples": [
+       "html",
+       "nextjs",
+       "vue"
+      ]
+     }
+    },
+    "required": [
+     "siteId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_cookie_banner_script",
+   "title": "Get Cookie Banner Code by Platform",
+   "description": "Returns banner embed code for HTML, React, Next.js, WordPress, Webflow or Shopify, with the site's saved consent defaults or denied fallbacks. Generates code only; it does not install it or test live tag behavior.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID owned by your organization or exact registered URL.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "framework": {
+      "type": "string",
+      "enum": [
+       "html",
+       "react",
+       "nextjs",
+       "wordpress",
+       "webflow",
+       "shopify"
+      ],
+      "description": "Target frontend framework or CMS platform for code generation.",
+      "default": "html",
+      "examples": [
+       "html",
+       "nextjs",
+       "shopify",
+       "wordpress"
+      ]
+     }
+    },
+    "required": [
+     "siteId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_gtm_container_setup",
+   "title": "Get Google Tag Manager Installation Snippets",
+   "description": "Returns GTM head and body snippets with consent defaults and a consent-update trigger recipe. Uses a saved container ID, your override, or a placeholder to replace before installation. Does not publish or test the container.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID owned by your organization or exact registered URL.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     },
+     "gtm_container_id": {
+      "type": "string",
+      "pattern": "^GTM-[A-Z0-9]{4,12}$",
+      "description": "Optional GTM Container ID override; defaults to the container ID already saved on the site.",
+      "examples": [
+       "GTM-W89K2P"
+      ]
+     }
+    },
+    "required": [
+     "siteId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_questionnaire_schema",
+   "title": "Get the Policy Drafting Questionnaire Schema",
+   "description": "Returns the versioned questions, field types, defaults and options for collecting inputs to draft website documents. Optionally limit to a document type. Does not draft documents or change site data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "document_type": {
+      "type": "string",
+      "enum": [
+       "all",
+       "privacy_policy",
+       "terms_of_service",
+       "cookie_policy",
+       "dpa",
+       "ai_governance"
+      ],
+      "description": "Scopes returned questions to a document type, or returns all questionnaire categories.",
+      "default": "all",
+      "examples": [
+       "all",
+       "privacy_policy",
+       "cookie_policy",
+       "dpa"
+      ]
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_site",
+   "title": "Get Saved Website Details",
+   "description": "Reads an owned site's saved profile, banner and GTM settings, documents and embed code. This is a lookup, not a live site check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered site UUID owned by your organization or exact registered site URL.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000",
+       "https://example.com"
+      ]
+     }
+    },
+    "required": [
+     "siteId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_sites",
+   "title": "List Monitored Websites",
+   "description": "Lists owned site records with paging, saved prioritisation scores and letter bands, banner and GTM settings, and document counts. The scored_90_plus filter selects audited sites whose recorded score is 90 or above: a prioritisation threshold, not a compliance status. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filter": {
+      "type": "string",
+      "enum": [
+       "all",
+       "active",
+       "scored_90_plus",
+       "needs_audit"
+      ],
+      "description": "Filter sites: 'all' (everything), 'active' (status === 'active'), 'scored_90_plus' (a recorded live audit with a prioritisation score of 90 or above), or 'needs_audit' (score < 90 or no live audit recorded yet).",
+      "default": "all",
+      "examples": [
+       "all",
+       "scored_90_plus"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Maximum number of site summaries returned per page (1-100).",
+      "default": 50,
+      "examples": [
+       50,
+       10
+      ]
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based pagination offset into the filtered list.",
+      "default": 0,
+      "examples": [
+       0
+      ]
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scan_cookies",
+   "title": "Scan a Page for Cookie and Tracker Signals",
+   "description": "Categorizes cookies in the fetched response's Set-Cookie headers and tracking references in its HTML. Does not run JavaScript or capture later requests. Check evidence before considering an empty result: it does not prove no cookies or tracking. With an owned siteId, saves the scan history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 4,
+      "format": "uri",
+      "pattern": "^https?://[^\\s]+$",
+      "description": "Full public HTTP or HTTPS URL to scan for Set-Cookie headers and third-party tracker scripts.",
+      "examples": [
+       "https://paperloo.vercel.app"
+      ]
+     },
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional registered site UUID owned by your organization to record the cookie scan inventory in Supabase.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "verify_compliance",
+   "title": "Get Recorded Website Audit Evidence",
+   "description": "Reads a registered site's last recorded audit and returns what it measured: when it ran, how many checks produced a result, and the individual measurements behind them. It does not run a fresh audit, does not return a compliance status or a grade, and does not certify anything. When no audit is on record it says so and returns no measurements. The inline summary is a dated record of checks performed, not a compliance badge.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Owned site UUID or exact registered URL to look up.",
+      "examples": [
+       "550e8400-e29b-41d4-a716-446655440000"
+      ]
+     }
+    },
+    "required": [
+     "siteId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "paperloo://compliance/standards",
+   "name": "Paperloo Compliance Standards & Regulatory Matrix",
+   "description": "Regulatory requirements enforced by Paperloo across GDPR, CCPA, EU AI Act, WCAG 2.1 AA, and Google Consent Mode v2",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "paperloo://api/openapi",
+   "name": "Paperloo OpenAPI 3.1 Specification",
+   "description": "Machine-readable OpenAPI 3.1 specification for all Paperloo APIs",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "paperloo://docs/agent-guide",
+   "name": "Autonomous Agent Integration Manual",
+   "description": "Comprehensive step-by-step guidance for LLMs and autonomous agents interacting with Paperloo infrastructure",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "paperloo://questionnaire/schema",
+   "name": "Legal Questionnaire Schema & Question Catalog",
+   "description": "Full JSON schema of compliance questions for automated questionnaire workflows",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "paperloo://mcp/tools-catalog",
+   "name": "Paperloo Model Context Protocol Tools Catalog",
+   "description": "Documentation and input examples for all 19 MCP compliance tools",
+   "mimeType": "text/markdown"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "audit-website",
+   "description": "Audits a website for GDPR, CCPA, Google Consent Mode v2, WCAG 2.1 AA, and EU AI Act compliance"
+  },
+  {
+   "name": "onboard-new-client-site",
+   "description": "End-to-end agent workflow: registers site, gathers questionnaire data, generates policies, and configures cookie banner with GTM"
+  },
+  {
+   "name": "generate-compliance-suite",
+   "description": "Guides user through questionnaire responses and drafts modular legal policies for counsel review"
+  }
+ ]
+}

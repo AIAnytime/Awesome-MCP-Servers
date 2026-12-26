@@ -1,0 +1,134 @@
+{
+ "server": "Fieldform Sports",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "find_matches",
+   "title": "Find upcoming matches",
+   "description": "Find upcoming games by team, matchup, or league in the public Fieldform calendar. League pages contain up to 30 matches. Continue with next_cursor as cursor and next_league as league. Use exact match IDs with get_match.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Team, matchup, or league name",
+      "minLength": 2,
+      "maxLength": 80
+     },
+     "league": {
+      "type": "string",
+      "description": "Exact league ID from a previous search or next_league",
+      "maxLength": 48
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Exact next_cursor from the preceding league page; requires its next_league as league.",
+      "maxLength": 128
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "es"
+      ],
+      "default": "en",
+      "description": "Language for the response and match links. Use en for English or es for Spanish."
+     }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+     {
+      "required": [
+       "query"
+      ]
+     },
+     {
+      "required": [
+       "league"
+      ]
+     }
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_match",
+   "title": "Read a match and its public prediction",
+   "description": "Read one exact match in Fieldform. Returns the scheduled time, confirmed final score, pregame estimates, league positions, recent head-to-head results and lineups where available. Use the returned availability, confirmation and freshness statuses. Archived estimates are pregame records, not live predictions. Cite the match page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "match_id": {
+      "type": "string",
+      "description": "Exact ID returned by find_matches",
+      "maxLength": 100
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "es"
+      ],
+      "default": "en",
+      "description": "Language for the response and match links. Use en for English or es for Spanish."
+     }
+    },
+    "required": [
+     "match_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_report_availability",
+   "title": "Check Advanced report availability",
+   "description": "Free, read-only check of the same saved Advanced report used by Fieldform subscribers and individual report purchases. Returns identity, version, dates and availability; never report contents or a payment. If available, use the separate Stripe MPP catalog and availability URL to check direct purchase eligibility. Never infer payment from readiness.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "match_id": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Exact ID returned by find_matches."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "es"
+      ],
+      "default": "en"
+     }
+    },
+    "required": [
+     "match_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://fieldform/match-v1.html",
+   "name": "Fieldform Match",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ]
+}

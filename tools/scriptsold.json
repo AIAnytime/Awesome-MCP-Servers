@@ -1,0 +1,335 @@
+{
+ "server": "Scriptsold",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "api_status",
+   "title": "Is this API still alive?",
+   "description": "Checks a third-party API against the Scriptsold list of shut-down, retiring, moved and deprecated APIs. Send a URL, a host (api.example.com), an endpoint path, an SDK import line, a package name or an API name. Answers with the status, the date, a one-line summary and the link to the vendor's own notice. An API that is not on the list is reported as not listed, which is not proof that it works.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "A URL, host, endpoint path, SDK import, package name or API name",
+      "maxLength": 2000
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "forecast",
+   "title": "What dies first (Prescience)",
+   "description": "Forecasts what in a project stops working or stops being supported, and when. Send a public repository address in repo (GitHub, GitLab, Bitbucket or Azure DevOps), or a dependency file or SBOM in text with its file_name. Every API, runtime and package found gets the chance it breaks within 6, 12 and 24 months, in three lanes: dies_for_sure (a published end date inside 24 months, or already ended), likely (no date yet, but the signs put the 24-month chance at 30% or more) and safe_for_now, sorted by what breaks first, each with its reasons, their dates and source links, and the fix. Things with no sign are counted, not listed. The rules and their weights are in method; nothing is guessed. The code is not stored. Repository forecasts share the 30-an-hour limit of scan_repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "A public GitHub, GitLab, Bitbucket or Azure DevOps repository address",
+      "maxLength": 500
+     },
+     "file_name": {
+      "type": "string",
+      "description": "With text: the file name, for example package.json or bom.json",
+      "maxLength": 200
+     },
+     "text": {
+      "type": "string",
+      "description": "A dependency file or a CycloneDX or SPDX JSON SBOM",
+      "maxLength": 190000
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_replacement",
+   "title": "What replaces this API?",
+   "description": "Lists the replacement options for a listed API: FoxAPIs (with a free trial key link and the endpoint), the vendor's own successor, other vendors and open-source libraries. Each option says what it covers, which old fields it cannot fill and why, and the effort to switch (drop-in, small change or rewrite). Send the API id from api_status, or its name or host.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "api": {
+      "type": "string",
+      "description": "The API id from api_status (for example proxycurl), or its name or host",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "api"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "price_changes",
+   "title": "Price and plan changes on a vendor's pricing page",
+   "description": "Price rises and cuts, removed plans, cut free plans, lowered limits and changed billing units, read from vendors' own pricing pages once a week. A change is listed only when the page read the same twice before and twice after it, so a page in another currency, a monthly price beside a yearly one or a test version is never listed. Send a vendor domain (stripe.com) for its changes, or nothing for the newest across all vendors. Each change has the date it was last seen before, the date it was first seen after, the date it was read again, and the pricing page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "description": "A vendor's domain, for example stripe.com; leave out for every vendor",
+      "maxLength": 300
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many changes (1 to 100, default 20)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rewrite_call",
+   "title": "Rewrite a dead API call",
+   "description": "Finds calls to listed dead or retiring APIs in the code snippet you send and writes the replacement call (JavaScript, Python or curl) with the field mapping and the fields that cannot be filled. Only the snippet you send is read; it is not run, stored or logged, and nothing else in your project is touched. Snippets up to 100,000 characters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "The code that makes the old call",
+      "maxLength": 100000
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "js",
+       "py",
+       "curl"
+      ],
+      "description": "The language to write the replacement in (default js)"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scan_dependencies",
+   "title": "Scan a dependency file",
+   "description": "Reads the text of one dependency file (package.json, package-lock.json, requirements.txt, pyproject.toml, Pipfile.lock, poetry.lock, Gemfile.lock, composer.json, composer.lock, go.mod, Cargo.toml, Cargo.lock, pom.xml, build.gradle, Dockerfile, .nvmrc, .python-version or a CycloneDX/SPDX SBOM) and lists runtimes and frameworks past end of life, packages marked deprecated, packages a major version or more behind (a runtime past or near its end names the release line to move to in next; a deprecated package names the replacement its maintainer gives in deprecated.successor, or null when none is named), and known vulnerabilities in exact versions (the ones on the US government list of vulnerabilities attackers are known to use are marked kev and listed first). Lockfiles are read whole: a transitive package says which direct dependency pulls it in. Gives one risk score, 0 to 100 (100 = nothing to fix), with the points of each finding in fix-first order. Only package names and versions are looked up; the file is not stored. At most 40 lookups a call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "file_name": {
+      "type": "string",
+      "description": "The file name, for example package.json",
+      "maxLength": 200
+     },
+     "text": {
+      "type": "string",
+      "description": "The file contents",
+      "maxLength": 190000
+     }
+    },
+    "required": [
+     "file_name",
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "scan_repository",
+   "title": "Scan a public repository",
+   "description": "Reads a public GitHub repository, GitLab project (gitlab.com, groups and subgroups too), Bitbucket Cloud repository (bitbucket.org/workspace/repository) or Azure DevOps repository (dev.azure.com/org/project/_git/repository) from its default branch, in memory, and lists the listed dead, retiring and moved APIs its code calls (with file and line), runtimes and frameworks past or near end of life, and deprecated packages or packages a major version behind from its dependency files, with one risk score, 0 to 100 (100 = nothing to fix), in fix-first order, and for each finding an upgrade estimate: its size (small, medium or large) with hours, the files it touches, the breaking changes with links to the release notes, and \"Upgrade now\" or \"Can wait until <date>\". Send the address, for example https://github.com/owner/repository or https://gitlab.com/group/project. The code is not stored; only the findings come back. Up to 15 packages are looked up per call (the rest are named as not looked up); known vulnerabilities are not checked here: send a lock file to scan_dependencies, or open scan_page, which checks every package and its vulnerabilities in the browser. A very large repository is read in part, and the answer says so. 30 repository scans an hour per network.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "A public GitHub, GitLab, Bitbucket or Azure DevOps repository address",
+      "maxLength": 500
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "scan_sbom",
+   "title": "Scan an SBOM",
+   "description": "Reads a software bill of materials (CycloneDX JSON or SPDX JSON, sent as text) and puts every component through the same checks as scan_dependencies: runtimes and frameworks past or near end of life with the release line to move to, packages marked deprecated with the replacement their maintainer names, packages a major version or more behind, and known vulnerabilities in exact versions (the ones on the US government list of vulnerabilities attackers are known to use are marked kev and listed first). Gives one risk score, 0 to 100 (100 = nothing to fix), with the points of each finding in fix-first order. Only component names and versions are looked up; the SBOM is not stored. At most 40 lookups a call: send a smaller SBOM, or open scan_page, which checks every component in the browser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "The SBOM: CycloneDX JSON or SPDX JSON",
+      "maxLength": 190000
+     },
+     "file_name": {
+      "type": "string",
+      "description": "Optional: its file name, for example bom.cdx.json",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "upgrade_impact",
+   "title": "What breaks if I upgrade?",
+   "description": "Before moving one package (npm or PyPI) or runtime (nodejs or python) to a newer version: which of the breaking changes its maintainers published for the versions crossed touch this code, with file and line, what to write instead, how long it usually takes, and which tested Scriptsold recipe covers it. Send a public repository address in repo (GitHub, GitLab, Bitbucket or Azure DevOps), or up to 50 files, 190 KB together, in files ([{ path, text }]: the files that use the package, plus package.json or requirements.txt). kind is npm, pypi or runtime; name the package (or nodejs / python); from is the version used now (read from the dependency files when left out); to is the version to move to (the newest when left out, for packages). The answer is one of three: \"These N places need a change\" (places, each with its source), \"Nothing we know of breaks here\" (said only when every version crossed has a complete record of ours and the whole repository was read), or \"We cannot tell, read this\" (cannot_tell gives the reasons; sources links the maintainer's migration guide, release notes and changelog). check_by_hand lists changes in behaviour code does not show. Covered so far: express, react, react-dom, react-router-dom, vue, next, eslint, jest, mongoose, mongodb, glob, uuid, chalk and other packages that became ES modules only, pydantic, numpy, pandas, SQLAlchemy, Django, Flask, urllib3, the Python library of an AI vendor, and Node.js and Python release lines; for other npm packages, the names the new version no longer exports (from its type definitions). The code is not stored. Shares the 30-an-hour limit of scan_repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "A public GitHub, GitLab, Bitbucket or Azure DevOps repository address",
+      "maxLength": 500
+     },
+     "files": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "text": {
+         "type": "string",
+         "maxLength": 190000
+        }
+       },
+       "required": [
+        "path",
+        "text"
+       ]
+      },
+      "description": "Instead of repo: the files to check, each with its path"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "npm",
+       "pypi",
+       "runtime"
+      ],
+      "description": "npm, pypi, or runtime (Node.js or Python itself)"
+     },
+     "name": {
+      "type": "string",
+      "description": "The package name, or nodejs / python for a runtime",
+      "maxLength": 214
+     },
+     "from": {
+      "type": "string",
+      "description": "The version used now, for example 4.18.2 (optional with repo: read from the dependency files)",
+      "maxLength": 40
+     },
+     "to": {
+      "type": "string",
+      "description": "The version to move to, for example 5.1.0 or 3.13 (optional for packages: the newest)",
+      "maxLength": 40
+     }
+    },
+    "required": [
+     "kind",
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "vendor_health",
+   "title": "Is this API vendor healthy?",
+   "description": "Early warning on the company behind an API or SDK, before any official notice. Send the vendor's domain (stripe.com, or any address on it). Answers healthy (no warning sign), watch (one sign; healthy companies show these too) or at risk (two or more at once), with each sign dated and linked to its public record: layoff notices, funding gone quiet, executive departures, an acquisition, a changelog gone silent, the domain registration about to end. Adds the named replacement when the Scriptsold graveyard has one. From public filings and company signals; each vendor is looked up at most once a week and answered from that result in between. These are signals, not an announcement: the answer never says a vendor is closing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "description": "The vendor's domain, for example stripe.com (a URL or a subdomain is cut to the domain)",
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "domain"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "watch",
+   "title": "Email me before these APIs change",
+   "description": "Starts Sunset Watch alerts for listed APIs (ids from api_status) at an email address. Nothing starts until the person opens the confirmation link sent to that address; an address already watching gets a sign-in link instead. Use it only with the address of the person you are working for, and only when they ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "The email address to alert",
+      "maxLength": 254
+     },
+     "apis": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 100
+      },
+      "maxItems": 100,
+      "description": "API ids from api_status"
+     }
+    },
+    "required": [
+     "email",
+     "apis"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

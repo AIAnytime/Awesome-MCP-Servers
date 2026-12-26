@@ -1,0 +1,273 @@
+{
+ "server": "FindCheaperUAE",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "calculate_best_deal",
+   "title": "Lowest total for a product",
+   "description": "Works out the single cheapest way to buy one product in the UAE now: price plus the store's stated delivery fee, then what a listed promo code could take off, shown separately as an estimate (the store decides at checkout whether the code applies). Use it when the user wants one recommendation or the final cost; use compare_uae_prices to show all stores and find_uae_coupons for codes without a product. Returns the winning store and why it wins, the total, stock, how long ago the price was checked and how sure the match is; when a store states no delivery fee, the total says so. Prices are refreshed as in compare_uae_prices. Read-only. When no store has it in stock, the answer says so and gives the product only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "description": "The product_id from search_uae_products, e.g. 'apple:airpodspro3' or 'gtin:8906180392237'."
+     }
+    },
+    "required": [
+     "product_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "compare_uae_prices",
+   "title": "Compare UAE store prices",
+   "description": "Lists every UAE store's current offer for one product, cheapest first: price in AED, delivery fee where the store states it, stock, seller, condition and when each price was checked, plus the gap between the lowest and highest price. Use it after search_uae_products when the user asks where a product is cheapest or wants stores side by side. For one recommended total with a promo code use calculate_best_deal; to judge a price against the past use get_product_price_history. Freshness: in ChatGPT, the six cheapest stores whose price is over an hour old are asked again before answering (up to about 6 seconds); other clients get the stored prices with their check times. Read-only. An unknown product_id answers 'no product': search first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "description": "The product_id from search_uae_products, e.g. 'apple:airpodspro3' or 'gtin:8906180392237'."
+     }
+    },
+    "required": [
+     "product_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_uae_coupons",
+   "title": "UAE promo codes",
+   "description": "Lists promo codes for UAE online stores that FindCheaperUAE carries (for example noon), with each code's discount, minimum order, exclusions and expiry where the store publishes them. Use it when the user asks for a coupon or promo code, for one store or all; to see a code's effect on a specific product use calculate_best_deal. Codes are listed, not tested: the store decides at checkout whether one applies. Read-only. An empty list means no current code for that store.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "description": "Only this store's codes: its code, e.g. 'noon'. Leave out for every store's codes."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_product_price_history",
+   "title": "UAE price history",
+   "description": "Shows how one product's price has moved at each UAE store we track: current price, lowest and highest seen with their dates, the 30- and 90-day lowest, when tracking began and how many times the price changed. Use it to judge whether today's price is genuinely low or a sale is real; for today's prices alone use compare_uae_prices. Amazon.ae appears with today's price and its check time only: Amazon's rules don't allow its price history to be kept or shown. Read-only, from stored history (no store is asked).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "description": "The product_id from search_uae_products, e.g. 'apple:airpodspro3' or 'gtin:8906180392237'."
+     }
+    },
+    "required": [
+     "product_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_trending_uae_deals",
+   "title": "Recent UAE price drops",
+   "description": "Lists price drops at UAE online stores that hold up to three checks: the price is below the product's usual price (from at least 14 days of its own price history), the store's 'was' price isn't flagged as misleading, and no other store sells the product cheaper. Use it when the user asks what's on sale or for deals in a category or at one store without naming a product; for one product use search_uae_products, then get_product_price_history. Returns up to max_results deals, most wanted first, each with price, usual price, saving and store. Amazon.ae deals show no usual price (its history isn't kept). Read-only. An empty list means no deal passes the checks right now.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "electronics",
+       "tv-video",
+       "gaming",
+       "kitchen",
+       "home",
+       "grocery",
+       "food",
+       "health",
+       "supplements",
+       "beauty",
+       "baby",
+       "fashion",
+       "sports",
+       "gifts"
+      ],
+      "description": "Only deals in this top category. Leave out for every category."
+     },
+     "store": {
+      "type": "string",
+      "description": "Only this store's price drops: its code, e.g. 'noon', 'amazon', 'lulu'. Leave out for every store."
+     },
+     "max_results": {
+      "type": "integer",
+      "description": "How many deals to return: 1-20, default 10."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_uae_categories",
+   "title": "Browse UAE price pages",
+   "description": "Browses FindCheaperUAE's price pages by category. Without a category: the top categories, each with how many price pages it has and a few examples. With one: its price pages (such as 'iPhone 17 Pro'), each with the number of products and stores compared, the lowest current price outside Amazon.ae, the page link and a product_id to pass to compare_uae_prices. Use it when the user wants to browse a category or doesn't know the exact product yet; to look up a named product use search_uae_products, for price drops use get_trending_uae_deals. Read-only, from pages rebuilt about hourly (no store is asked). An empty list means no price page in that category yet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "electronics",
+       "tv-video",
+       "gaming",
+       "kitchen",
+       "home",
+       "grocery",
+       "food",
+       "health",
+       "supplements",
+       "beauty",
+       "baby",
+       "fashion",
+       "sports",
+       "gifts"
+      ],
+      "description": "The top category to browse. Leave out for the list of categories."
+     },
+     "max_results": {
+      "type": "integer",
+      "description": "How many price pages to return for a category: 1-50, default 20."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_uae_stores",
+   "title": "UAE stores compared",
+   "description": "Lists the UAE online stores FindCheaperUAE compares, each with its store code, name, what it sells and its delivery terms where the store publishes them (fee, free-delivery threshold, minimum order, with the date they were read). Use it to answer which stores are covered, which sell a kind of product, or what a store charges for delivery, and to get the store codes that the store parameters of search_uae_products, find_uae_coupons and get_trending_uae_deals take. To find products use search_uae_products. Read-only, from FindCheaperUAE's own data (no store is asked). An empty list means no store sells that kind of product.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sells": {
+      "type": "string",
+      "enum": [
+       "grocery",
+       "electronics",
+       "gaming",
+       "home-appliances",
+       "home",
+       "pharmacy",
+       "health-supplements",
+       "baby",
+       "sports",
+       "fashion",
+       "beauty",
+       "flowers",
+       "general"
+      ],
+      "description": "Only stores that sell this kind of product ('general' = marketplaces that sell most things, always included). Leave out for every store."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_uae_products",
+   "title": "Search UAE stores",
+   "description": "Finds products sold by UAE online stores (94 stores, including noon, Amazon.ae, Lulu and Sharaf DG) by name, brand, model number or barcode, optionally limited to one store or an AED price range. Use it first whenever you don't have a product_id, or to list options within a budget. It doesn't list every store's offer for one product (use compare_uae_prices) or past prices (use get_product_price_history). Returns up to max_results products in the order sorted_by names (usually cheapest first), each with its product_id, lowest current price in AED, the store with that price, how many stores sell it, delivery where the store states it, and when the price was checked. Read-only. An empty list means no store we track sells a match: try fewer or broader words.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Product name, brand, model number or barcode (e.g. 'iPhone 17 Pro 256GB', 'Dyson V15', 'SM-S938B', '8806095426167')."
+     },
+     "max_results": {
+      "type": "integer",
+      "description": "How many products to return: 1-20, default 8."
+     },
+     "store": {
+      "type": "string",
+      "description": "Only products this store sells: its code, e.g. 'noon', 'amazon', 'lulu', 'sharafdg'. Leave out for every store."
+     },
+     "min_price": {
+      "type": "number",
+      "description": "Lowest price in AED, inclusive."
+     },
+     "max_price": {
+      "type": "number",
+      "description": "Highest price in AED, inclusive (for a budget such as 'under 700 AED')."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://widget/findcheaper-v2.html",
+   "name": "FindCheaperUAE cards",
+   "mimeType": "text/html+skybridge",
+   "description": "Products, store prices and promo codes from UAE stores."
+  }
+ ]
+}

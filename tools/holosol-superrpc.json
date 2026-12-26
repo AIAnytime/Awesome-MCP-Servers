@@ -1,0 +1,679 @@
+{
+ "server": "Holosol x402 SuperRPC",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "holosol_arena_allocate",
+   "title": "Compute Fractional-Kelly Mathematical Model",
+   "description": "Compute a deterministic multi-product fractional-Kelly mathematical allocation model from live ecosystem telemetry (5 free calls/10m, then x402 v2 or Zero-SDK session). Paid x402 MCP transport: an unpaid call returns result.isError=true with PaymentRequired in result.structuredContent (x402Version: 2, resource, accepts[]); retry the SAME tools/call with params._meta['x402/payment'] = PaymentPayload; settlement returns in result._meta['x402/payment-response']. Informational mathematical modeling only; not professional financial or investment advice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "capitalUsd": {
+      "type": "number",
+      "description": "Reference model amount in USD (default: 1000)"
+     },
+     "riskProfile": {
+      "type": "string",
+      "enum": [
+       "conservative",
+       "kelly",
+       "aggressive"
+      ]
+     },
+     "chains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "baseAssets": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "sessionToken": {
+      "type": "string",
+      "description": "Optional Zero-SDK hs_... session token (prepaid alternative to x402)"
+     },
+     "paymentSignature": {
+      "type": "string",
+      "description": "Optional base64 x402 v2 PaymentPayload JSON from a prior PaymentRequired result: base64(JSON) {x402Version:2, accepted:<one accepts[] row>, payload:<rail payload>}. Canonical x402 MCP retry is params._meta['x402/payment'] = PaymentPayload object."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_arena_games",
+   "title": "List Live Positive-EV Ecosystem Games",
+   "description": "Free tool (0 credits): fetch live verifiable ecosystem game telemetry, /wrap wrapper launchpad stats (torosol.fun/wrap), active game states, composable combos, and (y, z) pair scores across Holosol ecosystem products. Informational telemetry only; not professional financial or investment advice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fresh": {
+      "type": "boolean",
+      "description": "Bypass 15s Arena cache"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_arrow_frontier",
+   "title": "Arrow models",
+   "description": "Free: Arrow's models on arm A (any lab) or arm B (open weights only), with filters. callable says which can answer, callable_by owner_key means price only. Arm C is on https://holosol.xyz/arrow/arm-c/models.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "arm": {
+      "type": "string",
+      "enum": [
+       "arm_a",
+       "arm_b"
+      ],
+      "description": "arm_a lists any lab (default), arm_b open weights only"
+     },
+     "top_tier_per_lab": {
+      "type": "boolean",
+      "description": "Select top-ranked model per lab after attribute filters"
+     },
+     "frontier_per_lab": {
+      "type": "boolean",
+      "description": "Alias of top_tier_per_lab"
+     },
+     "frontier_only": {
+      "type": "boolean",
+      "description": "Restrict strictly to frontier flagships (is_frontier=true)"
+     },
+     "pool": {
+      "type": "string",
+      "enum": [
+       "frontier",
+       "all",
+       "specialist"
+      ]
+     },
+     "tier": {
+      "type": "string",
+      "enum": [
+       "frontier",
+       "open_frontier",
+       "sovereign_flagship",
+       "top_tier",
+       "flagship",
+       "standard",
+       "specialist",
+       "fast",
+       "codec",
+       "local",
+       "all"
+      ]
+     },
+     "per_lab_limit": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "labs": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ],
+      "description": "Include only matching labs/providers"
+     },
+     "exclude_labs": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "modalities": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "input_modalities": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "output_modalities": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "require_tools": {
+      "type": "boolean"
+     },
+     "require_vision": {
+      "type": "boolean"
+     },
+     "abliterated": {
+      "type": "boolean",
+      "description": "Filter for abliterated/uncensored variants (true) or standard variants (false)"
+     },
+     "open_weights": {
+      "type": "boolean"
+     },
+     "max_price_micro_usd": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "max_latency_ms": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "min_context": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "verified_only": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "reasoning-decision",
+       "coding",
+       "structured-output",
+       "science-medical",
+       "security",
+       "language",
+       "crypto",
+       "finance",
+       "agent-harness",
+       "knowledge-citation",
+       "alignment-research",
+       "creative-style",
+       "legal",
+       "multimodal",
+       "retrieval-embedding",
+       "language-fix",
+       "dialogue-care",
+       "marketing-seo"
+      ]
+     },
+     "search": {
+      "type": "string"
+     },
+     "local_capabilities": {
+      "type": "array",
+      "description": "Optional caller-local models, APIs, or CLIs on caller hardware ({ id, kind: 'model'|'api'|'cli', endpoint?, command?, modalities?, categories?, cost_micro_usd?, quality_score? })",
+      "items": {
+       "type": "object"
+      }
+     },
+     "prefer_local": {
+      "type": "boolean",
+      "description": "Prefer matching caller_local capabilities over remote models"
+     },
+     "allow_local_in_frontier": {
+      "type": "boolean",
+      "description": "Keep your own models in the list when frontier_only is on"
+     },
+     "filters": {
+      "type": "object",
+      "description": "Optional nested composable filters object"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "holosol_arrow_price",
+   "title": "Arrow price right now",
+   "description": "Free: what a call on Arrow arm A or B costs right now, in micro-USD. Arm C is on https://holosol.xyz/arrow/arm-c/price.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "arm": {
+      "type": "string",
+      "enum": [
+       "arm_a",
+       "arm_b",
+       "both"
+      ],
+      "description": "Which arm to quote (default: both)"
+     },
+     "tier_key": {
+      "type": "string",
+      "description": "Shows another price bucket. Chat ignores it unless you are our own fleet."
+     },
+     "min_cost_micro_usd": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional floor override in micro-USD"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "holosol_bridge_quote",
+   "title": "Compare Cross-Chain Bridge Quotes",
+   "description": "Compare live Relay.link and deBridge DLN cross-chain bridge quotes (Solana <-> 9 EVM chains) returning best net output, fee bps, ETA, and route comparison. Read-only quote data only; does not build, prepare, or sign transactions (3 free calls/10m, then $0.0005 x402 v2). Paid x402 MCP transport: an unpaid call returns result.isError=true with PaymentRequired in result.structuredContent (x402Version: 2, resource, accepts[]); retry the SAME tools/call with params._meta['x402/payment'] = PaymentPayload; settlement returns in result._meta['x402/payment-response']. Informational only; not financial advice.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "fromChain",
+     "toChain",
+     "amount"
+    ],
+    "properties": {
+     "fromChain": {
+      "type": "string",
+      "description": "solana, ethereum, base, arbitrum, optimism, polygon, bnb, avalanche, hyperevm, or sei"
+     },
+     "toChain": {
+      "type": "string",
+      "description": "Target chain slug"
+     },
+     "fromToken": {
+      "type": "string",
+      "description": "Token symbol (SOL, ETH, USDC, USDT) or address"
+     },
+     "toToken": {
+      "type": "string",
+      "description": "Target token symbol or address"
+     },
+     "amount": {
+      "type": "string",
+      "description": "Input amount in atomic units (lamports / wei / 6-dec)"
+     },
+     "sessionToken": {
+      "type": "string",
+      "description": "Optional Zero-SDK hs_... session token (prepaid alternative to x402)"
+     },
+     "paymentSignature": {
+      "type": "string",
+      "description": "Optional base64 x402 v2 PaymentPayload JSON from a prior PaymentRequired result: base64(JSON) {x402Version:2, accepted:<one accepts[] row>, payload:<rail payload>}. Canonical x402 MCP retry is params._meta['x402/payment'] = PaymentPayload object."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_chains",
+   "title": "List 14 Supported Blockchain Networks",
+   "description": "Free tool (0 credits): list all 14 supported Solana + EVM chains (incl. Robinhood 4663) with endpoints, CAIP-2 IDs, and uncapped methods.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "holosol_claim_session",
+   "title": "Claim Universal 14-Chain RPC Session",
+   "description": "Free tool (0 credits, no x402 payment): verify a confirmed deposit (native gas, USDC, USDT, USDG, or NOFLOWERS on any of 14 chains) and mint universal Zero-SDK plain RPC URLs (/s/<token> & /s/<token>/evm/<chain>).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "description": "Chain slug: solana, base, ethereum, arbitrum, optimism, polygon, avalanche, bnb, monad, sei, xlayer, hyperevm, elysium, or robinhood (default: solana)"
+     },
+     "txSig": {
+      "type": "string",
+      "description": "Confirmed Solana tx signature (when chain=solana)"
+     },
+     "txHash": {
+      "type": "string",
+      "description": "Confirmed 0x EVM tx hash (when chain is EVM)"
+     },
+     "topUpToken": {
+      "type": "string",
+      "description": "Optional existing hs_... session token to top up"
+     },
+     "claimSecret": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{32,128}$",
+      "description": "Optional random hex you keep. Repeat it to get the same key if the reply is lost"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_evm_ev_plays",
+   "title": "Live Ranked Robinhood 4663 EV Plays",
+   "description": "Free tool (0 credits): live ranked highest-EV plays on Robinhood 4663 with honest paysHoldersNotCaller and watch flags (GreysAtomicExecutor metadata; unsigned calldata omitted in MCP).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_evm_liquidity",
+   "title": "Live Robinhood 4663 Liquidity Snapshot",
+   "description": "Free tool (0 credits): live TVL/reserves across xMoney vault + Orbit L4 466302 escrow, FOMO3D pot, gSPARK floor, 7 Fanouts, HookR, AMM Peg v3, OMNI, JUSTTESTIN, and ODDBALLER.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_evm_prices",
+   "title": "Live On-Chain EVM Prices & xMoney NAV",
+   "description": "Free tool (0 credits): live on-chain ETH/USDG (Robinhood 4663), ETH/USDC (Base 8453), xMoney vault NAV, and token/ETH ratios via Uniswap v4 Quoter + Multicall3 (zero CoinGecko/DexScreener).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_evm_quote",
+   "title": "Quote Multi-Chain Uniswap v4 Swap",
+   "description": "Quote best Uniswap v4 pool across 8 verified EVM chains (Robinhood 4663, Base, Ethereum, Arbitrum, Optimism, Polygon, BNB, Avalanche) using OPEN_DELTA (0n) accounting semantics (read-only preview in MCP; call POST /api/x402/evm/quote for unsigned tx).",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "amountIn"
+    ],
+    "properties": {
+     "chain": {
+      "type": "string",
+      "description": "robinhood, base, ethereum, arbitrum, optimism, polygon, bnb, or avalanche"
+     },
+     "tokenIn": {
+      "type": "string",
+      "description": "Token symbol (ETH, USDG, USDC, ...) or 0x address"
+     },
+     "tokenOut": {
+      "type": "string",
+      "description": "Token symbol (USDG, FOMO3D, PONS, ...) or 0x address"
+     },
+     "amountIn": {
+      "type": "string",
+      "description": "Positive integer atomic units"
+     },
+     "slippageBps": {
+      "type": "integer",
+      "description": "0..5000 (default 100)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_fleet_stats",
+   "title": "Read Live Bare-Metal Fleet Telemetry",
+   "description": "Free tool (0 credits): get live Holosol fleet telemetry, burn vs revenue, and 3-tier bare-metal promotion progress.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "holosol_funnel",
+   "title": "Inspect Live x402 Conversion Funnel",
+   "description": "Free tool (0 credits): fetch live x402 conversion funnel stages, structured drop-off reasons, and rolling /hr PMF rates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "holosol_pricing",
+   "title": "Get Live RPC Pricing & API Keys",
+   "description": "Free tool (0 credits): get prepaid card and USDC packs for 31-chain RPC (Solana + 30 EVM) and hosted Qwen, the MPP micro pack, live per-call rates and the purchase URL. No payment is initiated.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "holosol_quote",
+   "title": "Quote Dynamic RPC Credit Price",
+   "description": "Free tool (0 credits): compute an exact live dynamic x402 v2 quote for any Solana or EVM JSON-RPC method and params.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "method"
+    ],
+    "properties": {
+     "method": {
+      "type": "string",
+      "description": "JSON-RPC method name (e.g. getMultipleAccounts, eth_getLogs)"
+     },
+     "params": {
+      "type": "array",
+      "description": "Optional JSON-RPC params array"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "holosol_read_x402_t22",
+   "title": "Verify On-Chain Token-2022 x402 Terms",
+   "description": "Free tool (0 credits): trustlessly read on-chain Solana Token-2022 x402 v2 accepts[] terms for a mint pubkey and optionally verify an HTTP 402 PAYMENT-REQUIRED header byte-for-byte against Solana mainnet state.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "mint"
+    ],
+    "properties": {
+     "mint": {
+      "type": "string",
+      "description": "Solana Base58 Token-2022 mint pubkey (or meta PDA)"
+     },
+     "verifyHeader": {
+      "type": "string",
+      "description": "Optional base64 or JSON PAYMENT-REQUIRED header to verify byte-for-byte"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_rpc_call",
+   "title": "Execute 14-Chain JSON-RPC Call (YES gPA + Archival Overflow)",
+   "description": "Run any JSON-RPC method across 14 chains (YES getProgramAccounts/V2, getInflationReward, any call size metered fairly by credits, full historical archival overflow live via Old Faithful + fallback). Free probes getVersion, getHealth, eth_chainId cost 0. Eligible unauthenticated reads use up to 5 free trials per 10m; after that the call returns result.isError=true with an x402 v2 PaymentRequired in result.structuredContent (x402Version: 2, resource, accepts[] on 14 chains, exact price in accepts[].amount). To pay, retry the SAME tools/call with the signed x402 PaymentPayload in params._meta['x402/payment'] (x402 MCP transport; @x402/mcp clients do this automatically), or with HTTP header PAYMENT-SIGNATURE base64(JSON) on /mcp, or argument paymentSignature. Settlement returns in result._meta['x402/payment-response'] { success, transaction, network, payer }. A configured X-Holosol-Session spends prepaid credits instead.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "method"
+    ],
+    "properties": {
+     "chain": {
+      "type": "string",
+      "description": "Chain slug (solana, base, ethereum, arbitrum, robinhood, ...). Default: solana"
+     },
+     "method": {
+      "type": "string",
+      "description": "JSON-RPC method name"
+     },
+     "params": {
+      "type": "array",
+      "description": "Optional JSON-RPC params array"
+     },
+     "sessionToken": {
+      "type": "string",
+      "description": "Optional Zero-SDK hs_... session token (prepaid alternative to x402)"
+     },
+     "paymentSignature": {
+      "type": "string",
+      "description": "Optional base64 x402 v2 PaymentPayload JSON from a prior PaymentRequired result: base64(JSON) {x402Version:2, accepted:<one accepts[] row>, payload:<rail payload>}. Canonical x402 MCP retry is params._meta['x402/payment'] = PaymentPayload object."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "holosol_rpc_quote",
+   "title": "Quote Dynamic RPC Price (Alias)",
+   "description": "Free tool (0 credits): alias of holosol_quote.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "method"
+    ],
+    "properties": {
+     "method": {
+      "type": "string"
+     },
+     "params": {
+      "type": "array"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://holosol/pricing-checkout",
+   "name": "holosol_pricing_checkout",
+   "title": "Holosol Prepaid API Key Checkout ($1/$9/$29/$99 Stripe + USDC)",
+   "description": "Interactive SEP-1865 MCP App widget for instant 14-chain Holosol API key purchase.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "https://holosol.xyz/arrow/join.md",
+   "name": "holosol_arrow_join",
+   "title": "Join router",
+   "description": "List an inference model on Arrow and accept direct USDC payments.",
+   "mimeType": "text/markdown"
+  }
+ ]
+}

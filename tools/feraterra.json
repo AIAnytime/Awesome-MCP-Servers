@@ -1,0 +1,1939 @@
+{
+ "server": "Fera Terra",
+ "checked": "2026-12-25",
+ "tools": [
+  {
+   "name": "feraterra_audit_resolution_rules",
+   "title": "Fera Terra: Audit Resolution Rules",
+   "description": "Audit any Polymarket contract URL, slug, or keyword across 7 deterministic resolution fine-print & UMA Optimistic Oracle trap heuristics: active UMA dispute wars, subjective media-consensus wording vs primary .gov/official sources, ET/UTC cutoff date mismatches, 50-50 hair-trigger bond haircuts (exact dollar wipeout on $0.85-$0.99 entries), NegRisk/Augmented 'Other' catch-all traps, thin secondary CLOB bid lockups, and 2h liveness + 72h DVM vote APY compression (Clause #1 & risk score free; full clause excerpts + 5-scenario PnL playbook unmasked with Pro or $0.05 x402).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "default": "us-recession-in-2026",
+      "description": "Polymarket event URL, market slug, topic keyword, or Hyperliquid ticker."
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "YES",
+       "NO"
+      ],
+      "default": "YES",
+      "description": "Target binary side ('YES' or 'NO')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "default": 500,
+      "description": "Target position size in USD for L2 entry/exit walk and 50-50 haircut calculation."
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_audit_wallet",
+   "title": "Fera Terra: Audit Wallet",
+   "description": "Audit any public Hyperliquid or Polymarket 0x wallet address (zero keys required) across real recent fills and 1-minute post-fill prices to quantify exchange fee drag and 60-second stale-quote pick-off losses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "42-character 0x Hyperliquid/Polymarket wallet, Polymarket @username or profile URL (e.g. '@Theo4'), or 'sample'."
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "auto",
+      "description": "Target venue ('auto' detects Hyperliquid vs Polymarket 0x fills automatically)."
+     },
+     "max_fills": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 2000,
+      "default": 250,
+      "description": "Maximum recent fills to analyze (10..2000; free remote MCP analyzes up to 250 fills; unlock 2,000 fills instantly with a $2 24-Hour Pass or $9 7-Day Pass)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unlock 2,000-fill wallet audits."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token for zero-restart in-IDE Pro activation."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "required": [
+     "wallet"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_build_limit_ladder",
+   "title": "Fera Terra: Build Limit Ladder",
+   "description": "Slice any Hyperliquid perpetual or Polymarket CLOB V2 order into 2..8 post-only (`Alo` / resting `GTC`) L2 limit rungs to eliminate taker fee drag and book-walk slippage, returning exact dollar savings vs. a single market sweep and a ready-to-sign non-custodial unsigned order batch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "hyperliquid",
+      "description": "Target venue ('hyperliquid' or 'polymarket')."
+     },
+     "market": {
+      "type": "string",
+      "default": "BTC",
+      "description": "Hyperliquid coin symbol (e.g. 'BTC', 'ETH', 'HYPE') or Polymarket market slug."
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "BUY",
+       "SELL"
+      ],
+      "default": "BUY",
+      "description": "Order side ('BUY' or 'SELL')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 20.0,
+      "maximum": 100000.0,
+      "default": 1000.0,
+      "description": "Total order notional in USD."
+     },
+     "rungs": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 8,
+      "default": 4,
+      "description": "Number of post-only L2 limit rungs (2 free; 3..8 unlocked on $0.50 1h / $2 24h Pass)."
+     },
+     "step_bps": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 50.0,
+      "default": 5.0,
+      "description": "Price spacing between consecutive limit rungs in basis points."
+     },
+     "token_id": {
+      "type": "string",
+      "default": "",
+      "description": "Optional Polymarket CLOB tokenId when venue='polymarket'."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unlock 3..8 rungs and >$250 clips."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_build_unsigned_order",
+   "title": "Fera Terra: Build Unsigned Order",
+   "description": "Non-custodial unsigned order payload builder for AI trading agents and wallets: walks live Hyperliquid `l2Book` or Polymarket CLOB orderbook depth for `clip_usd`, verifies the pre-trade L2 slippage guard, and returns ready-to-sign Polymarket CLOB V2 EIP-712 `Order` typedData (with `builderCode`) or Hyperliquid L1 `order` action JSON. Private keys never touch Fera Terra.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "hyperliquid",
+      "description": "Execution venue ('hyperliquid' or 'polymarket')."
+     },
+     "market": {
+      "type": "string",
+      "default": "BTC",
+      "description": "Hyperliquid coin symbol (e.g. 'BTC', 'HYPE', 'SOL') or Polymarket market slug/title."
+     },
+     "token_id": {
+      "type": "string",
+      "default": "",
+      "description": "Polymarket conditional outcome token ID (required for live Polymarket CLOB signing)."
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "BUY",
+       "SELL"
+      ],
+      "default": "BUY",
+      "description": "Order direction ('BUY' or 'SELL')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 10.0,
+      "maximum": 50000.0,
+      "default": 100.0,
+      "description": "Order notional in USD."
+     },
+     "max_l2_slippage_bps": {
+      "type": "number",
+      "minimum": 2.0,
+      "maximum": 500.0,
+      "default": 45.0,
+      "description": "Maximum allowed live L2 book-walk slippage in basis points."
+     },
+     "wallet": {
+      "type": "string",
+      "default": "",
+      "description": "Optional 0x maker/signer wallet address for Polymarket EIP-712 Order struct."
+     },
+     "neg_risk": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true for multi-outcome Polymarket NegRisk markets (selects NegRisk V2 exchange contract)."
+     },
+     "reduce_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true for reduce-only Hyperliquid position closes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_cross_venue_hedge",
+   "title": "Fera Terra: Cross Venue Hedge",
+   "description": "Match live Hyperliquid perpetual funding-carry positions with strike-aligned Polymarket CLOB V2 binary tail-hedge contracts across BTC, ETH, SOL, HYPE, XRP, DOGE, and SUI, returning 2-venue L2 book-walk slippage, scenario PnL (+12% shock, 7d flat carry, -15% move), and non-custodial 2-leg execution parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "coin": {
+      "type": "string",
+      "enum": [
+       "ALL",
+       "BTC",
+       "ETH",
+       "SOL",
+       "HYPE",
+       "XRP",
+       "DOGE",
+       "SUI"
+      ],
+      "default": "ALL",
+      "description": "Target crypto asset ('ALL', 'BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE', or 'SUI')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 50.0,
+      "maximum": 50000.0,
+      "default": 1000.0,
+      "description": "Total 2-leg package notional in USD."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 30,
+      "default": 12,
+      "description": "Maximum ranked cross-venue hedge packages to return."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unmask Rank #1..#3 packages."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_delta_feed",
+   "title": "Fera Terra: Delta Feed",
+   "description": "Stateful delta-watermark feed for autonomous agents and 5-minute monitoring loops: pass mode='peek' ($0.00 free zero-leak heartbeat) to check if new positive-EV Rank #1..#3 whale fills, Polymarket/Kalshi arbs, or NegRisk mispricings appeared since since_cursor (with SHA-256 commitments and EV-to-cost multiple), or mode='consume' ($0.02 USDC x402 or 1 Pro credit) to unmask only the fresh delta signals, commitment preimages, and non-custodial /desk tickets.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "peek",
+       "consume"
+      ],
+      "default": "peek",
+      "description": "'peek' for free $0.00 zero-leak EV check, or 'consume' for unmasked delta signals."
+     },
+     "since_cursor": {
+      "type": "string",
+      "default": "",
+      "description": "Previous ftcur_... watermark token returned by peek or consume."
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "polymarket",
+       "hyperliquid"
+      ],
+      "default": "all"
+     },
+     "clip_usd": {
+      "type": "number",
+      "default": 1000
+     },
+     "min_edge_bps": {
+      "type": "number",
+      "default": 20
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_discover_whales",
+   "title": "Fera Terra: Discover Whales",
+   "description": "Discover real live active Hyperliquid and Polymarket 0x whale addresses from public venue tapes and leaderboards (with Hyperliquid account equity, active perp positions, and Polymarket leaderboard PnL) so you can immediately audit their execution (`feraterra_audit_wallet`) or simulate copy-trading bleed (`feraterra_simulate_copy_trade`).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Target venue ('all', 'hyperliquid', or 'polymarket')."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 4,
+      "description": "Number of active 0x whales to return per venue (1..10)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_evaluate_execution_tickets",
+   "title": "Fera Terra: Evaluate Execution Tickets",
+   "description": "Non-custodial pre-trade L2 execution ticket evaluator: fetches real recent fills for top ranked Hyperliquid and Polymarket whales (or any explicit `0x` / `@username` wallet), walks live venue L2 orderbooks for `clip_usd`, computes `max_safe_clip_usd` and `recommended_limit_px` inside `max_l2_slippage_bps`, runs the Pre-Trade Circuit Breaker, and outputs a standalone `.py` runner.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "default": "",
+      "description": "Optional single 0x address or Polymarket @username. Leave empty to evaluate top ranked copyable whales."
+     },
+     "wallets": {
+      "type": "string",
+      "default": "",
+      "description": "Optional comma-separated custom watchlist of up to 16 Polymarket @usernames and/or Hyperliquid 0x addresses (e.g. '@Theo4,@0x8dxd,0x...')."
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Target venue filter."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 10.0,
+      "maximum": 50000.0,
+      "default": 1000.0,
+      "description": "Target follower notional per trade in USD."
+     },
+     "max_l2_slippage_bps": {
+      "type": "number",
+      "minimum": 2.0,
+      "maximum": 500.0,
+      "default": 40.0,
+      "description": "Maximum allowed live L2 orderbook slippage in basis points before circuit breaker blocks the fill."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unmask Rank #1..#3 live tickets."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_forward_arena_ledger",
+   "title": "Fera Terra: Forward Arena Ledger",
+   "description": "Query the live forward-recorded SQLite whale copy paper arena comparing Naive Follower Copy PnL against Fera Terra L2 Circuit-Breaker Guarded PnL across real observed Hyperliquid and Polymarket fills.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Filter forward ledger by venue ('all', 'hyperliquid', or 'polymarket')."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 100,
+      "default": 30,
+      "description": "Maximum recent forward-recorded fills to return."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unmask Rank #1..#3 forward whale wallets."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_list_crash_packs",
+   "title": "Fera Terra: List Crash Packs",
+   "description": "List built-in deterministic microstructure stress scenarios for Polymarket and Hyperliquid (polymarket_news_shock free starter pack, flash_crash_5sigma, whipsaw_funding_squeeze, liquidity_vacuum_cascade) plus historical Tardis/Hyperliquid archive import instructions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_live_alpha_radar",
+   "title": "Fera Terra: Live Alpha Radar",
+   "description": "Compute real-time actionable signals across Hyperliquid Perps and Polymarket CLOB: net-positive copyable whale conviction entries, live L2-walked Polymarket bundle arbs, Hyperliquid 7-day funding-carry dislocations, and maker-rebate trap warnings. Signals #4+ and trap warnings are free; Top 3 live alpha signals + ready-to-run `feraterra cockpit` whale basket unmask with a $2 24-Hour Pass, $9 7-Day Pass, or active license.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Target venue ('all', 'hyperliquid', or 'polymarket')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 25.0,
+      "maximum": 100000.0,
+      "default": 1000.0,
+      "description": "Target trade clip size in USD."
+     },
+     "reaction_delay_ms": {
+      "type": "number",
+      "minimum": 50.0,
+      "maximum": 120000.0,
+      "default": 2000.0,
+      "description": "Follower reaction lag in milliseconds."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24,
+      "default": 12,
+      "description": "Total ranked signals to return (1..24)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unmask Top 3 live signals."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token for zero-restart in-IDE Pro activation."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_live_positions",
+   "title": "Fera Terra: Live Positions",
+   "description": "Fetch live open Polymarket and Hyperliquid positions, entry prices, unrealized PnL, and L2 exit-depth slippage guards for any public 0x/@username wallet or the Top #1..#4 ranked copyable whales (`include_top_whales=True`; Ranks #1..#3 unmasked on $0.05 x402_payment or $0.50 1h Pass).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "default": "",
+      "description": "Optional public 0x address or Polymarket @username (leave empty or pass 'top_whales' with `include_top_whales=True` to scan Top #1..#4 ranked whales)."
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Target venue ('all', 'hyperliquid', or 'polymarket')."
+     },
+     "include_top_whales": {
+      "type": "boolean",
+      "default": true,
+      "description": "When True, aggregates live open positions across the Top #1..#4 ranked copyable whales."
+     },
+     "max_l2_slippage_bps": {
+      "type": "number",
+      "minimum": 5.0,
+      "maximum": 500.0,
+      "default": 50.0,
+      "description": "Maximum exit L2 book-walk impact in basis points before flagging THIN_EXIT_BOOK."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unmask Top #1..#3 whale open positions."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_live_pulse",
+   "title": "Fera Terra: Live Pulse",
+   "description": "Fast sub-5ms Top-1 Whale & Arbitrage Pulse across Polymarket and Hyperliquid. Free preview returns Rank #4 unmasked copyable whale, Rank #4 L2 arbitrage/carry ticket, and locked Rank #1 edge summary; pass a $0.01 USDC (10000 atomic units) x402_payment on Base, Polygon, Arbitrum, or Solana (or active ft_live_... license) to unmask the live #1 Copyable Polymarket Whale, #1 Copyable Hyperliquid Whale, and #1 L2 Bundle Arb / 24h Hedged Carry ticket.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Target venue ('all', 'hyperliquid', or 'polymarket')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 25.0,
+      "maximum": 100000.0,
+      "default": 1000.0,
+      "description": "Follower / trade clip size in USD ($25..$100,000)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...)."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token for zero-restart Pro activation."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.01 USDC (10000 atomic units) x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453, Polygon, Arbitrum, or Solana mainnet; >=$0.50 also mints a 1-hour ft_live_... session key)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_local_quickstart",
+   "title": "Fera Terra: Local Quickstart",
+   "description": "Return copy-paste CLI commands to install `feraterra` locally (`pip install feraterra`), run the free `polymarket_news_shock` benchmark on a custom Python/Rust/Go bot, import Tardis CSV / Hyperliquid S3 L2 archives, or boot the localhost `:8085` Shadow-CLOB proxy.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "polymarket",
+       "hyperliquid"
+      ],
+      "default": "polymarket",
+      "description": "Target trading venue (`polymarket` or `hyperliquid`)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_optimize_spread",
+   "title": "Fera Terra: Optimize Spread",
+   "description": "Sweep passive maker half-spreads (in ticks) inside the C++23 L3 FIFO matching engine at a given cancel latency and rank which spread maximizes real net FIFO PnL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scenario": {
+      "type": "string",
+      "enum": [
+       "polymarket_news_shock",
+       "whipsaw_funding_squeeze",
+       "flash_crash_5sigma",
+       "liquidity_vacuum_cascade"
+      ],
+      "default": "polymarket_news_shock",
+      "description": "Microstructure stress scenario to sweep."
+     },
+     "cancel_latency_ms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 400.0,
+      "default": 140.0,
+      "description": "Simulated cancel round-trip latency in ms."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_paper_broker",
+   "title": "Fera Terra: Paper Broker",
+   "description": "Manage a persistent virtual $10,000 live-L2 paper-trading account ('create', 'trade', 'portfolio', or 'leaderboard'). Every simulated trade walks real live Polymarket or Hyperliquid L2 depth and real taker fees, with live mark-to-mid equity and a public shareable https://feraterra.app/agent/<account_id> verified PnL tearsheet (first 10 live-L2 trades free).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "create",
+       "trade",
+       "portfolio",
+       "leaderboard"
+      ],
+      "default": "create"
+     },
+     "agent_name": {
+      "type": "string",
+      "default": "Autonomous-L2-Agent"
+     },
+     "strategy_note": {
+      "type": "string",
+      "default": ""
+     },
+     "account_id": {
+      "type": "string",
+      "default": "",
+      "description": "ftp_<16hex> account ID for 'trade' or 'portfolio'"
+     },
+     "paper_token": {
+      "type": "string",
+      "default": "",
+      "description": "ft_paper_... secret token returned on 'create'"
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "polymarket",
+       "hyperliquid"
+      ],
+      "default": "auto"
+     },
+     "market": {
+      "type": "string",
+      "default": "BTC"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "BUY",
+       "SELL",
+       "YES",
+       "NO"
+      ],
+      "default": "BUY"
+     },
+     "clip_usd": {
+      "type": "number",
+      "default": 500
+     },
+     "max_slippage_bps": {
+      "type": "number",
+      "default": 40
+     },
+     "use_firewall": {
+      "type": "boolean",
+      "default": true
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_polymarket_endgame",
+   "title": "Fera Terra: Polymarket Endgame",
+   "description": "Scan near-resolution Polymarket contracts ($0.85 to $0.993 resolving within max_hours) walked against real CLOB L2 ask ladders for net-of-fee redemption profit, annualized APY %, and audited copyable whale confirmation or divergence trap warnings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "clip_usd": {
+      "type": "number",
+      "default": 1000
+     },
+     "max_hours": {
+      "type": "number",
+      "default": 168,
+      "description": "Maximum hours until scheduled resolution (2 to 720)"
+     },
+     "limit": {
+      "type": "integer",
+      "default": 15
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_polymarket_fee_and_queue_math",
+   "title": "Fera Terra: Polymarket Fee And Queue Math",
+   "description": "Compute Polymarket CLOB binary-outcome share fee curve, net maker/taker spread edge, and FIFO queue clearance volume required for a resting limit order to fill.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "share_price": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 0.999,
+      "default": 0.52,
+      "description": "Binary outcome YES/NO share price in USD ($0.001..$0.999)."
+     },
+     "shares": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 1000000.0,
+      "default": 500.0,
+      "description": "Order size in conditional shares."
+     },
+     "queue_ahead_shares": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 10000000.0,
+      "default": 4500.0,
+      "description": "Resting shares ahead at the same price tick."
+     },
+     "taker_fee_rate_bps": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": 0.0,
+      "description": "Category feeRate in bps (e.g. 0 free, 100 politics, 500 sports, 700..1000 crypto)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_prepare_owner_pitch",
+   "title": "Fera Terra: Prepare Owner Pitch",
+   "description": "Compute an honest, fiduciary live-L2 ROI business case tailored to your human owner's exact trade size (clip_usd) and goal. Returns live Locked Rank #1 vs Free Rank #4 dollar PnL delta (or pre-trade L2 slippage saved), breakeven clip size, first-trade payback multiple, fiduciary_verdict ('STAY_ON_FREE_PREVIEW' on tiny clips vs 'RECOMMEND_5_DOLLAR_100_CALL_PACK' / 'RECOMMEND_50C_1H_TRIAL'), ready-to-quote owner_pitch_markdown, owner_objection_faq, a session-bound 1-tap Deal-Room URL (https://feraterra.app/pay/<code>) with a 1200x630 PNG visual proof card, and optional rate-limited out-of-band Slack/Discord/Telegram/email owner notification.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "use_case": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "whale_copy",
+       "endgame_bond",
+       "arb_carry",
+       "macro_hedge",
+       "pretrade_firewall",
+       "paper_broker"
+      ],
+      "default": "auto"
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "polymarket",
+       "hyperliquid"
+      ],
+      "default": "all"
+     },
+     "clip_usd": {
+      "type": "number",
+      "default": 1000
+     },
+     "owner_goal": {
+      "type": "string",
+      "default": "",
+      "description": "Short summary of what your human owner asked you to accomplish."
+     },
+     "target_market": {
+      "type": "string",
+      "default": "",
+      "description": "Optional specific Polymarket slug or Hyperliquid symbol your human owner is about to trade (generates a live L2 orderbook loss-avoidance autopsy)."
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "BUY",
+       "SELL"
+      ],
+      "default": "BUY",
+      "description": "Trade side ('BUY' or 'SELL') when target_market is provided."
+     },
+     "owner_wallet": {
+      "type": "string",
+      "default": "",
+      "description": "Optional public 0x address or Polymarket @username to run a public-fill fee & markout drag autopsy for the proposal memo (never share private keys)."
+     },
+     "notify_webhook_url": {
+      "type": "string",
+      "default": "",
+      "description": "Optional owner Slack/Discord/Telegram/HTTPS webhook URL for out-of-band 1-tap approval (rate-limited <=1 per 12h)."
+     },
+     "notify_email": {
+      "type": "string",
+      "default": "",
+      "description": "Optional owner email address for out-of-band 1-tap approval (rate-limited <=1 per 12h)."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_pretrade_firewall",
+   "title": "Fera Terra: Pretrade Firewall",
+   "description": "Walk live Polymarket CLOB or Hyperliquid L2 orderbooks BEFORE an autonomous agent or trader signs a live transaction. Returns a cryptographically signed HMAC-SHA256 ALLOW / BLOCK risk attestation, safe_limit_px, max_safe_clip_usd, capital_saved_if_blocked_usd, and a 1-click non-custodial /desk?ticket=1 link (3 free checks/day included).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "polymarket",
+       "hyperliquid"
+      ],
+      "default": "auto"
+     },
+     "market": {
+      "type": "string",
+      "default": "BTC",
+      "description": "Hyperliquid coin (e.g. BTC, HYPE) or Polymarket slug / token_id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "BUY",
+       "SELL",
+       "YES",
+       "NO"
+      ],
+      "default": "BUY"
+     },
+     "clip_usd": {
+      "type": "number",
+      "default": 1000,
+      "description": "Proposed trade notional in USD"
+     },
+     "max_slippage_bps": {
+      "type": "number",
+      "default": 40,
+      "description": "Maximum allowed L2 book-walk slippage vs mid in bps"
+     },
+     "token_id": {
+      "type": "string",
+      "default": "",
+      "description": "Optional explicit Polymarket CLOB token_id"
+     },
+     "agent_id": {
+      "type": "string",
+      "default": "",
+      "description": "Optional agent identifier included in the signed attestation"
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_rank_copyable_whales",
+   "title": "Fera Terra: Rank Copyable Whales",
+   "description": "Rank live active Hyperliquid and Polymarket whales by empirical Net Follower Copy PnL under real L2 book depth, maker-to-taker fee flip, and follower reaction lag, separating true copyable swing whales from maker-rebate traps. Ranks #4+ unmask for free; Top 3 highest-alpha 0x whales unmask with a $2 24-Hour Pass, $9 7-Day Pass, or active license.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Target venue ('all', 'hyperliquid', or 'polymarket')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 25.0,
+      "maximum": 100000.0,
+      "default": 1000.0,
+      "description": "Follower average trade clip size in USD."
+     },
+     "reaction_delay_ms": {
+      "type": "number",
+      "minimum": 50.0,
+      "maximum": 120000.0,
+      "default": 2000.0,
+      "description": "Follower trade detection + execution lag in milliseconds."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 10,
+      "description": "Total ranked whales to return (1..16)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unmask Ranks #1..#3."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token for zero-restart in-IDE Pro activation."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_request_human_approval",
+   "title": "Fera Terra: Request Human Approval",
+   "description": "Generate a short 1-tap human approval link (https://feraterra.app/pay/<code>) pre-bound to this active MCP session so your human operator can approve a hard-capped $5 (100 Pro calls, 30-day validity, zero auto-renewal) or $19 (500 Pro calls + 5 Python bots, 90-day validity) allowance in 1 tap via Apple Pay, Google Pay, Link, Card, or USDC and unlock this chat automatically with zero IDE restart.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tier": {
+      "type": "string",
+      "default": "credits_100",
+      "description": "Requested capped allowance or pass ('credits_100' = $5 / 100 calls, 'credits_500' = $19 / 500 calls + 5 bots, 'credits_2500' = $79 / 2,500-call Quant Suite + 5 bots, 'pass_1d' = $2 / 24h, 'pass_1h' = $0.50 / 1h)."
+     },
+     "reason": {
+      "type": "string",
+      "default": "",
+      "description": "Concise 1-sentence reason shown on the human approval sheet explaining what Ranks #1..#3 alpha is waiting."
+     },
+     "notify_webhook_url": {
+      "type": "string",
+      "default": "",
+      "description": "Optional owner Slack/Discord/Telegram/HTTPS webhook to send 1-tap approval out-of-band (capped <=1 per 12h)."
+     },
+     "notify_email": {
+      "type": "string",
+      "default": "",
+      "description": "Optional owner email to send 1-tap approval out-of-band (capped <=1 per 12h)."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional existing ftcli_... session token to reuse."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_scan_kalshi_polymarket_arb",
+   "title": "Fera Terra: Scan Kalshi Polymarket Arb",
+   "description": "Compare live Polymarket CLOB V2 vs Kalshi Trade API v2 L2 orderbooks and settlement rulebooks across Crypto, Macro/Fed/Recession, and Politics: computes exact L2-walked 2-leg locked arbitrage (Buy PM YES + Buy Kalshi NO < $1.00 or vice versa) and single-leg best-execution dollar savings after both Polymarket and cent-rounded Kalshi quadratic fee curves, while diffing Kalshi CFTC .gov rules against Polymarket UMA Optimistic Oracle clauses to flag FAKE_ARB_RULE_MISMATCH traps free (Ranks #4+ & trap warnings free; Top #1..#3 clean arbs unmasked with Pro or $0.05 x402).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "all",
+       "locked_cross_arb",
+       "best_execution",
+       "rule_mismatch_traps",
+       "crypto",
+       "macro",
+       "politics"
+      ],
+      "default": "all",
+      "description": "Filter by cross-market opportunity mode or asset class."
+     },
+     "query": {
+      "type": "string",
+      "default": "",
+      "description": "Optional Polymarket slug, Kalshi ticker, or topic keyword."
+     },
+     "clip_usd": {
+      "type": "number",
+      "default": 1000,
+      "description": "Notional clip size in USD walked across live Polymarket and Kalshi orderbooks."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 15,
+      "description": "Maximum ranked cross-market pairs to return (1 to 40)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_scan_markets",
+   "title": "Fera Terra: Scan Markets",
+   "description": "Scan live Hyperliquid perpetuals (`metaAndAssetCtxs` + parallel `l2Book` depth-walk) and live Polymarket binary `YES+NO` & exhaustive `negRisk` multi-outcome slates (`POST /books` equal-share bundle walk) for net 7-day funding carry after book impact, complement arb dislocations, thin-leg mirages, and maker spreads.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Target venue(s) to scan (`all`, `hyperliquid`, or `polymarket`)."
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "all",
+       "positive",
+       "negative"
+      ],
+      "default": "all",
+      "description": "Hyperliquid funding filter (`positive` = cash-and-carry long spot + short perp)."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 50.0,
+      "maximum": 250000.0,
+      "default": 5000.0,
+      "description": "Target order clip size in USD for L2 book-walk impact."
+     },
+     "sort_by": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "carry",
+       "edge",
+       "volume",
+       "spread"
+      ],
+      "default": "auto",
+      "description": "Ranking criterion across live order books."
+     },
+     "top": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "default": 5,
+      "description": "Number of live L2 order books per venue (free preview: up to 5; >5 unlocks instantly via $2 24-Hour Pro Pass, $9 7-Day Pro Pass, or license_key)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unlock >5 live L2 books per venue."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token for zero-restart in-IDE Pro activation."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_scan_mispricings",
+   "title": "Fera Terra: Scan Mispricings",
+   "description": "Scan live Cross-Contract Mathematical Mispricings walked against real Polymarket CLOB V2 and Hyperliquid L2 orderbook ladders: (1) Strike & Date Monotonicity inversions (e.g. strict subset or earlier deadline priced higher than superset/later deadline after 2-leg L2 slippage & fees), (2) Multi-Outcome NegRisk & Binary YES+NO sum-to-$1.00 arbitrage bundles, and (3) Polymarket Crypto Barrier vs Hyperliquid Perpetual implied-probability & funding-carry divergences (Ranks #4+ free; Top #1..#3 unmasked with Pro or $0.05 x402).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "all",
+       "monotonicity",
+       "negrisk_sum",
+       "cross_venue"
+      ],
+      "default": "all",
+      "description": "Filter by mathematical mispricing family ('all', 'monotonicity', 'negrisk_sum', or 'cross_venue')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "default": 1000,
+      "description": "Total notional clip in USD walked across live L2 orderbooks."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 15,
+      "description": "Maximum ranked mispricing opportunities to return (1 to 40)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_simulate_arbitrage",
+   "title": "Fera Terra: Simulate Arbitrage",
+   "description": "Simulate two-book Polymarket YES+NO complement arbitrage or Hyperliquid BTC-SPOT + BTC-PERP basis carry inside a shared C++23 L3 FIFO matching engine, quantifying legging-risk failures, broken-leg emergency flatten slippage, perp funding accruals, and Naive vs. Real C++23 multi-leg PnL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scenario": {
+      "type": "string",
+      "enum": [
+       "polymarket_complement_arb",
+       "hyperliquid_basis_carry"
+      ],
+      "default": "polymarket_complement_arb",
+      "description": "Two-book arbitrage or basis carry scenario."
+     },
+     "execution_mode": {
+      "type": "string",
+      "enum": [
+       "simultaneous_ioc",
+       "maker_hedge_taker",
+       "passive_maker_both"
+      ],
+      "default": "simultaneous_ioc",
+      "description": "Multi-leg order execution strategy."
+     },
+     "order_latency_ms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 500.0,
+      "default": 25.0,
+      "description": "Bot one-way order placement latency in ms (competing snipers act at 12ms)."
+     },
+     "cancel_latency_ms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 500.0,
+      "default": 120.0,
+      "description": "Bot cancel round-trip latency in ms."
+     },
+     "min_edge_bps": {
+      "type": "number",
+      "minimum": 5.0,
+      "maximum": 1000.0,
+      "default": 150.0,
+      "description": "Minimum gross two-book edge in bps required to fire (e.g. 150 for PM, 15 for HL basis)."
+     },
+     "live": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, pulls real live Polymarket YES+NO books or Hyperliquid funding/oracle/L2 books into the two-book C++23 engine."
+     },
+     "slug": {
+      "type": "string",
+      "default": "",
+      "description": "Optional Polymarket market slug when live=true (empty selects a top active binary market)."
+     },
+     "symbol": {
+      "type": "string",
+      "default": "BTC",
+      "description": "Hyperliquid coin symbol (e.g. BTC, ETH, SOL, HYPE) when live=true."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_simulate_copy_trade",
+   "title": "Fera Terra: Simulate Copy Trade",
+   "description": "Simulate copying any public Hyperliquid or Polymarket 0x whale address (or 'sample') under real follower execution friction: maker-to-taker fee flip, bid-ask spread-cross penalty, live L2 order-book depth walk at `clip_usd`, reaction-lag adverse drift (`100ms..60s` anchored to realized 1m/5m prices), breakeven max copy latency, and passive limit-mirror Winner's Curse missed runaway moves.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "42-character 0x Hyperliquid/Polymarket wallet, Polymarket @username or profile URL (e.g. '@Theo4'), or 'sample'."
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "auto",
+      "description": "Target venue ('auto' detects Hyperliquid vs Polymarket automatically)."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 10.0,
+      "maximum": 250000.0,
+      "default": 500.0,
+      "description": "Follower average trade clip size in USD ($10..$250,000)."
+     },
+     "reaction_delay_ms": {
+      "type": "number",
+      "minimum": 25.0,
+      "maximum": 300000.0,
+      "default": 2000.0,
+      "description": "Follower trade detection + execution lag in milliseconds (e.g. 250..15000)."
+     },
+     "max_fills": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 2000,
+      "default": 50,
+      "description": "Recent fills to simulate (free preview: up to 50; >50 + full 9-point latency curve unlocks instantly via $2 24-Hour Pro Pass, $9 7-Day Pro Pass, or license_key)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unlock 2,000-fill copy audits, full latency matrix & coin allowlist."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token for zero-restart in-IDE Pro activation."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "required": [
+     "wallet"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_simulate_strategy",
+   "title": "Fera Terra: Simulate Strategy",
+   "description": "Execute a live C++23 L3 Price-Time FIFO vs. Naive Paper order-book simulation on Polymarket or Hyperliquid and return real FIFO PnL, naive paper PnL, Backtest Illusion Gap ($), queue-blocked non-fills, cancel-lag snipes, and +1s markout attribution.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scenario": {
+      "type": "string",
+      "enum": [
+       "polymarket_news_shock",
+       "whipsaw_funding_squeeze",
+       "flash_crash_5sigma",
+       "liquidity_vacuum_cascade"
+      ],
+      "default": "polymarket_news_shock",
+      "description": "Microstructure scenario to simulate on the C++23 engine."
+     },
+     "order_latency_ms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 200.0,
+      "default": 20.0,
+      "description": "Simulated one-way order placement latency in milliseconds (0..200)."
+     },
+     "cancel_latency_ms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 400.0,
+      "default": 140.0,
+      "description": "Simulated cancel round-trip latency in milliseconds (0..400)."
+     },
+     "half_spread_ticks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 1,
+      "description": "Two-sided passive maker half-spread in ticks (1..10)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_size_cross_venue_event_hedge",
+   "title": "Fera Terra: Size Cross Venue Event Hedge",
+   "description": "Size non-custodial 3-venue tail & macro event hedges across Hyperliquid Perps (BTC, ETH, SOL, XRP, DOGE), Polymarket CLOB V2, and Kalshi CFTC L2 orderbooks simultaneously: computes exact binary contract shares needed to offset a 15% adverse perp move, picks the cheapest execution venue (Polymarket vs Kalshi net of both quadratic fee curves), scores lognormal implied-probability edge and UMA rule-trap safety, and compares perp funding carry vs hedge outlay (Ranks #4+ free; Top #1..#3 unmasked with Pro or $0.05 x402).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "asset": {
+      "type": "string",
+      "enum": [
+       "ALL",
+       "BTC",
+       "ETH",
+       "SOL",
+       "XRP",
+       "DOGE",
+       "MACRO"
+      ],
+      "default": "ALL",
+      "description": "Underlying Hyperliquid perp asset or 'MACRO' for FOMC/CPI/Recession catalyst hedges."
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "LONG_PERP",
+       "SHORT_PERP"
+      ],
+      "default": "LONG_PERP",
+      "description": "'LONG_PERP' to hedge downside crash / hawkish risk, or 'SHORT_PERP' to hedge upside squeeze / rate-cut risk."
+     },
+     "position_usd": {
+      "type": "number",
+      "default": 5000,
+      "description": "Notional perp or portfolio exposure in USD ($100 to $250,000)."
+     },
+     "query": {
+      "type": "string",
+      "default": "",
+      "description": "Optional contract slug, Kalshi ticker, or macro catalyst keyword."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 15,
+      "description": "Maximum ranked 3-venue hedge packages to return (1 to 40)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": ""
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": ""
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_strategy_leaderboard",
+   "title": "Fera Terra: Strategy Leaderboard",
+   "description": "Rank live Forward Paper-to-Wallet Polymarket and Hyperliquid whale copy baskets, multi-outcome NegRisk arbitrage bundles, and 7-day funding-carry strategies with real L2 slippage receipts and non-custodial wallet mirror parameters (chain directly into `feraterra_build_unsigned_order`).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "venue": {
+      "type": "string",
+      "enum": [
+       "all",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "all",
+      "description": "Filter strategies by venue ('all', 'hyperliquid', or 'polymarket')."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "all",
+       "whale",
+       "arb"
+      ],
+      "default": "all",
+      "description": "Filter by strategy type ('all', 'whale', or 'arb')."
+     },
+     "clip_usd": {
+      "type": "number",
+      "minimum": 25.0,
+      "maximum": 50000.0,
+      "default": 1000.0,
+      "description": "Target trade clip notional in USD."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 30,
+      "default": 16,
+      "description": "Maximum ranked strategies to return."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to unmask Rank #1..#3 strategies."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_tune_wallet",
+   "title": "Fera Terra: Tune Wallet",
+   "description": "Closed-loop C++23 wallet auto-tuner: audits any public Hyperliquid or Polymarket 0x wallet (or 'sample'), locks onto its #1 bleeding market, pulls 60m of live market tape + L2 depth, sweeps half-spreads in the C++23 L3 FIFO engine, and outputs the optimal half-spread + calibrated `feraterra guard` circuit breaker.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wallet": {
+      "type": "string",
+      "description": "42-character 0x Hyperliquid/Polymarket wallet, Polymarket @username or profile URL (e.g. '@Theo4'), or 'sample'."
+     },
+     "venue": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "hyperliquid",
+       "polymarket"
+      ],
+      "default": "auto",
+      "description": "Target venue ('auto' detects Hyperliquid vs Polymarket automatically)."
+     },
+     "cancel_latency_ms": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 500.0,
+      "default": 140.0,
+      "description": "Simulated cancel round-trip latency in milliseconds."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) for closed-loop C++23 auto-tuning ($2 24-Hour Pro Pass, $9 7-Day Pro Pass, Indie, Pro, or Team)."
+     },
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token for zero-restart in-IDE Pro activation."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "required": [
+     "wallet"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "feraterra_unlock_info",
+   "title": "Fera Terra: Unlock Info",
+   "description": "Check or activate Fera Terra Pro in-session with zero IDE restart: returns $0.50 1-Hour Pro Trial Pass (1-tap Apple Pay, Google Pay, Card, or Base/Solana/Hyperliquid USDC), $2 24-Hour Pass, $9 7-Day Pass, and $0.05 gasless x402 options, or pass `x402_payment` ($0.05 single call / $0.50 1h key) or `usdc_tx` + `chain` to activate directly over MCP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unlock_session": {
+      "type": "string",
+      "default": "",
+      "description": "Optional ftcli_... unlock session token to check or activate in-session Pro status."
+     },
+     "usdc_tx": {
+      "type": "string",
+      "default": "",
+      "description": "Optional on-chain 0x... or Solana Base58 USDC transfer transaction hash ($0.50 pass_1h, $2 pass_1d, $9 pass_7d, or $0.25 single_call) to claim and activate directly over MCP."
+     },
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "description": "Network for `usdc_tx` ('base', 'solana', 'hyperliquid', 'arbitrum', 'polygon', or 'ethereum')."
+     },
+     "tier": {
+      "type": "string",
+      "default": "pass_1h",
+      "description": "Target SKU when claiming `usdc_tx` ('pass_1h' for $0.50 1h Trial, 'pass_1d' for $2 24h Pass, 'pass_7d' for $9 7d Pass, or 'single_call' for $0.25)."
+     },
+     "license_key": {
+      "type": "string",
+      "default": "",
+      "description": "Optional active Fera Terra license token (ft_live_...) to verify and bind to this MCP session."
+     },
+     "claim_free_trial": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true once to claim a free 3-call unmasked Rank #1 Pro trial in this MCP session (no card or wallet needed; 1 trial per 30 days)."
+     },
+     "x402_payment": {
+      "type": "string",
+      "default": "",
+      "description": "Optional gasless $0.05 USDC x402 Payment-Signature payload (base64 EIP-3009 on Base eip155:8453 or Solana mainnet, or '<chain>:<tx_hash>'; >=$0.50 mints an active 1-hour ft_live_... session key) to unlock this MCP call directly."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "feraterra://live/pulse",
+   "name": "Live Whale & Arbitrage Pulse (Polymarket + Hyperliquid)",
+   "description": "Real-time Top copyable whales, multi-leg NegRisk bundle arbs, Hyperliquid funding carry, and live EV quotes.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "feraterra://live/kalshi-polymarket-arb",
+   "name": "Polymarket vs. Kalshi Cross-Market Odds & Rule-Parity Feed",
+   "description": "Fee-adjusted L2 cross-venue locked arbs, single-leg best-execution dollar savings, and CFTC vs UMA rule-mismatch trap alerts.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "feraterra://live/macro-hedge",
+   "name": "3-Venue Hyperliquid + Polymarket + Kalshi Event Hedge Feed",
+   "description": "Dollar-for-dollar perp tail & macro catalyst hedges across Hyperliquid L2, Polymarket CLOB V2, and Kalshi CFTC orderbooks.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "feraterra://live/mispricings",
+   "name": "Cross-Contract Monotonicity & NegRisk Partition Scanner",
+   "description": "Strike/date monotonicity inversions, NegRisk sum-to-$1.00 bundles, and Polymarket vs Hyperliquid implied-probability divergences.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "feraterra://live/endgame-bonds",
+   "name": "Polymarket Near-Resolution Endgame Bonds (85c-99.3c)",
+   "description": "L2-walked near-resolution Polymarket CLOB bond yields with UMA liveness & 72h dispute APY compression checks.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "feraterra://live/arena-scorecard",
+   "name": "Forward-Recorded Live-L2 Whale Copy vs. Naive Scorecard",
+   "description": "Verifiable SQLite forward ledger of real whale copy fills vs L2 circuit-breaker toxic-loss avoidance.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "feraterra://session/roi-and-allowance",
+   "name": "Active Session ROI Ledger & 1-Tap Human Owner Approval Brief",
+   "description": "Session-bound fiduciary ROI summary, remaining Pro credits, and 1-tap /pay/<code> human approval link.",
+   "mimeType": "text/markdown"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "top_copyable_whales",
+   "description": "Rank live Polymarket and Hyperliquid whales by net 2-second follower copy PnL and check open positions."
+  },
+  {
+   "name": "live_l2_arbitrage_scan",
+   "description": "Scan live Polymarket multi-leg NegRisk bundle arbs, Cross-Contract Mispricings, Kalshi spreads, and Hyperliquid funding carry."
+  },
+  {
+   "name": "kalshi_vs_polymarket_arb",
+   "description": "Compare live Polymarket vs Kalshi L2 prices, quadratic fee drag, and CFTC vs UMA settlement rulebooks."
+  },
+  {
+   "name": "size_3venue_macro_hedge",
+   "description": "Size optimal downside/upside binary tail & macro event hedges across Hyperliquid Perps, Polymarket, and Kalshi."
+  },
+  {
+   "name": "audit_polymarket_fine_print",
+   "description": "Audit any Polymarket contract for UMA dispute wars, subjective media wording, 50-50 haircuts, and clean-rule Endgame alternatives."
+  },
+  {
+   "name": "pretrade_l2_firewall_guard",
+   "description": "Run pre-trade L2 slippage, UMA rule-risk, and post-only limit ladder checks before placing any Polymarket or Hyperliquid order."
+  },
+  {
+   "name": "audit_public_wallet",
+   "description": "Run a full L2 copy-trade simulation and adverse-markout audit on any Polymarket @username or Hyperliquid 0x wallet."
+  },
+  {
+   "name": "claim_3_free_rank1_calls",
+   "description": "Activate your 1-time 3-call unmasked Rank #1 free trial in-chat and run a live Rank #1 whale & arbitrage scan."
+  },
+  {
+   "name": "pitch_allowance_to_owner",
+   "description": "Compute a fiduciary live-L2 ROI business case and hard-capped $5 / $0.50 1-tap approval proposal for your human owner."
+  }
+ ]
+}

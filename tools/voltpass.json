@@ -1,0 +1,173 @@
+{
+ "server": "VoltPass",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "audit_annex_xiii_tiers",
+   "description": "Audit a battery passport JSON/JSON-LD payload for Annex XIII access-control leakage, flagging Part 2 (legitimate interest: cell BOM, dismantling manuals, BMS diagnostics) and Parts 3-4 (authorities: test reports, due diligence) fields exposed in a lower access tier.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "payload"
+    ],
+    "properties": {
+     "payload": {
+      "type": "object",
+      "description": "Battery passport JSON or JSON-LD object to inspect for restricted attributes."
+     },
+     "exposure_tier": {
+      "type": "string",
+      "default": "public",
+      "enum": [
+       "public",
+       "legitimate_interest"
+      ],
+      "description": "Target publication tier being audited: \"public\" (default) or \"legitimate_interest\"."
+     }
+    }
+   }
+  },
+  {
+   "name": "classify_battery_scope",
+   "description": "Classify whether a battery falls under Regulation (EU) 2023/1542 Article 77 (Digital Battery Passport) and/or Article 13 (permanent QR code) on February 18, 2027. Deterministic rule lookup; not legal advice (German RDG § 2).",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "category"
+    ],
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "EV",
+       "LMT",
+       "INDUSTRIAL",
+       "INDUSTRIAL_GT_2KWH",
+       "INDUSTRIAL_LE_2KWH",
+       "SLI",
+       "PORTABLE"
+      ],
+      "description": "Battery category: \"EV\", \"LMT\", \"INDUSTRIAL\", \"SLI\", or \"PORTABLE\"."
+     },
+     "capacity_kwh": {
+      "type": "number",
+      "description": "Rated energy capacity in kWh (required to distinguish Industrial > 2 kWh from Industrial <= 2 kWh)."
+     },
+     "placed_on_eu_market": {
+      "type": "boolean",
+      "default": true,
+      "description": "Optional boolean indicating whether the battery is placed on or put into service in the EU market (default true)."
+     }
+    }
+   }
+  },
+  {
+   "name": "compile_split_tier_passport",
+   "description": "Pro tool (1 hosted credit; requires VPASS1 Ed25519 key). Splits a validated battery passport into Annex XIII Part 1 (public.jsonld), Part 2 (legitimate-interest.jsonld), and Parts 3-4 (authorities.jsonld), generates resolver-routes.json, an ISO/IEC 18004 SVG QR code, and a filtered supplier gap sheet.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "payload"
+    ],
+    "properties": {
+     "payload": {
+      "type": "object",
+      "description": "Full authoring battery passport JSON/JSON-LD object."
+     },
+     "resolver_base_url": {
+      "type": "string",
+      "description": "Optional HTTPS base URL for generated GS1 Digital Link resolver routes (e.g. \"https://id.example.eu\")."
+     },
+     "license_key": {
+      "type": "string",
+      "description": "Optional VPASS1 Ed25519 Pro license key if not already passed via the HTTP Authorization: Bearer header."
+     }
+    }
+   }
+  },
+  {
+   "name": "generate_passport_skeleton",
+   "description": "Generate a minimal DIN DKE SPEC 99100:2025-02 JSON-LD skeleton containing required cluster keys, units, and Annex XIII tier annotations for a given battery category.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "category"
+    ],
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "EV",
+       "LMT",
+       "INDUSTRIAL_GT_2KWH"
+      ],
+      "description": "Target battery category: \"EV\", \"LMT\", or \"INDUSTRIAL_GT_2KWH\"."
+     },
+     "exposure_tier": {
+      "type": "string",
+      "default": "all",
+      "enum": [
+       "all",
+       "public",
+       "legitimate_interest",
+       "authorities"
+      ],
+      "description": "Target tier to populate: \"all\" (full authoring template, default), \"public\", \"legitimate_interest\", or \"authorities\"."
+     }
+    }
+   }
+  },
+  {
+   "name": "validate_battery_passport",
+   "description": "Validate a battery passport JSON/JSON-LD payload against ~90 DIN DKE SPEC 99100:2025-02 attributes across all 7 clusters, check Annex XIII tier leaks, verify GS1 Digital Link QR syntax, and return a 0-100 readiness score. Deterministic check; not legal advice (German RDG § 2).",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "payload"
+    ],
+    "properties": {
+     "payload": {
+      "type": "object",
+      "description": "Battery passport JSON or JSON-LD object (max 256 KB)."
+     },
+     "category": {
+      "type": "string",
+      "default": "AUTO",
+      "description": "Optional override: \"AUTO\", \"EV\", \"LMT\", \"INDUSTRIAL_GT_2KWH\", \"INDUSTRIAL_LE_2KWH\", \"SLI\", or \"PORTABLE\" (default \"AUTO\")."
+     },
+     "exposure_tier": {
+      "type": "string",
+      "default": "public",
+      "enum": [
+       "public",
+       "legitimate_interest",
+       "authorities"
+      ],
+      "description": "Intended publication tier: \"public\" (Part 1, default), \"legitimate_interest\" (Part 2), or \"authorities\" (Parts 3-4)."
+     }
+    }
+   }
+  },
+  {
+   "name": "validate_gs1_digital_link",
+   "description": "Parse and validate a GS1 Digital Link URI (ISO/IEC 18975) for EU Battery Regulation Art. 13 QR compliance, verify the GTIN-14 Mod-10 check digit and serial (AI 21), and return a scannable ISO/IEC 18004 SVG QR code.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "uri"
+    ],
+    "properties": {
+     "uri": {
+      "type": "string",
+      "description": "Full HTTPS GS1 Digital Link URI (e.g. \"https://id.example.eu/01/04260999990010/21/EBIKE-001\")."
+     },
+     "include_svg": {
+      "type": "boolean",
+      "default": true,
+      "description": "Optional boolean to include the raw ISO/IEC 18004 SVG markup in the response (default true)."
+     }
+    }
+   }
+  }
+ ]
+}

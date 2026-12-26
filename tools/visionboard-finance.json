@@ -1,0 +1,321 @@
+{
+ "server": "VisionBoard Finance",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "biotech_catalysts",
+   "title": "Biotech Phase 2/3 Catalyst & Drug-Rights Radar",
+   "description": "Search 18,600+ active Phase 2 and Phase 3 ClinicalTrials.gov biotech studies mapped to 846 public tickers and 229 verified drug-rights deals with design quality scores (0-100), primary completion windows (final primary-outcome data collection, preserving month-only precision), and timestamped stock quotes. Use when the user asks for upcoming clinical trial catalysts, Phase 2/3 biotech studies, indication pipelines (e.g. obesity, MASH, oncology), or licensed drug-rights partners. For options implied moves and spreads on one ticker, call biotech_options_setup instead. Strictly read-only (Free: up to 8 rows; Pro: up to 50).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Ticker (e.g. \"VKTX\", \"AZN\"), drug/intervention, disease/indication (e.g. \"obesity\", \"NSCLC\", \"Alzheimer\"), sponsor, or NCT ID (e.g. \"NCT06525350\")."
+     },
+     "phase": {
+      "type": "string",
+      "enum": [
+       "ALL",
+       "PHASE2",
+       "PHASE3"
+      ],
+      "description": "Filter by clinical phase (default: ALL)."
+     },
+     "coverage": {
+      "type": "string",
+      "enum": [
+       "all",
+       "lead",
+       "partner",
+       "rights"
+      ],
+      "description": "Ownership scope: \"lead\" (public lead sponsors), \"partner\" (public collaborators), \"rights\" (verified licensed drug-rights & commercial deals), or \"all\"."
+     },
+     "area": {
+      "type": "string",
+      "enum": [
+       "ALL",
+       "Oncology",
+       "CNS / Neuro",
+       "Metabolic",
+       "Immunology",
+       "Cardio",
+       "Rare Disease",
+       "Infectious",
+       "Specialty"
+      ],
+      "description": "Therapeutic area filter (default: ALL)."
+     },
+     "daysAhead": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 730,
+      "description": "Maximum days ahead for ClinicalTrials.gov primary completion window overlap (default: 180)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Maximum trials to return (Free preview: up to 8; Pro / VBV holder: up to 50)."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional VisionBoard Pro MCP key (vbf_live_...) if not passed via Authorization: Bearer header."
+     },
+     "vbvWallet": {
+      "type": "string",
+      "description": "Optional HyperEVM wallet address (0x...) holding >= 100 VBV for on-chain verified holder access."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "biotech_options_setup",
+   "title": "VisionBoard Catalysts: Options Implied Move & Event Setups",
+   "description": "Calculate the post-completion options expiration, ATM straddle implied move (±%) with explicit status/reason diagnostics, timestamped equity quote, and event options strategies (OTM Catalyst Call, Bull Call Spread, ATM Binary Straddle) for a specific biotech ticker. Distinguishes ClinicalTrials.gov primary completion dates (final data collection) from public top-line readout announcements. Strictly read-only.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "ticker"
+    ],
+    "properties": {
+     "ticker": {
+      "type": "string",
+      "description": "Publicly traded ticker symbol (e.g. \"VKTX\", \"IONS\", \"AZN\", \"LLY\")."
+     },
+     "targetDate": {
+      "type": "string",
+      "description": "Optional YYYY-MM-DD target event date; selects the first listed options expiration on or after this date (defaults to end of the earliest upcoming trial primary completion window)."
+     },
+     "expirationEpoch": {
+      "type": "integer",
+      "description": "Optional specific options expiration Unix timestamp in seconds."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional VisionBoard Pro MCP key (vbf_live_...) if not passed via Authorization: Bearer header."
+     },
+     "vbvWallet": {
+      "type": "string",
+      "description": "Optional HyperEVM wallet address (0x...) holding >= 100 VBV for on-chain verified holder access."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "clinical_trial_protocol_lookup",
+   "title": "VisionBoard Catalysts: Live NCT Protocol & 100-Point Design Audit",
+   "description": "Inspect any ClinicalTrials.gov study by NCT ID (e.g. \"NCT06372223\") and return its full VisionBoard 100-point clinical design quality rubric (randomization & masking /25, enrollment power /20, phase maturity /20, endpoint rigor /20, completion proximity /15), primary completion date precision, interventions, primary/secondary endpoints, trial sites, and verified public equity or drug-rights links. Strictly read-only.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "nctId"
+    ],
+    "properties": {
+     "nctId": {
+      "type": "string",
+      "description": "ClinicalTrials.gov study identifier formatted as NCT followed by 8 digits (e.g. \"NCT06372223\")."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional VisionBoard Pro MCP key (vbf_live_...) if not passed via Authorization: Bearer header."
+     },
+     "vbvWallet": {
+      "type": "string",
+      "description": "Optional HyperEVM wallet address (0x...) holding >= 100 VBV for on-chain verified holder access."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "macro_cycle_and_calendar",
+   "title": "US Macro Business Cycle, Shadow Reality Macro & Official Calendar",
+   "description": "Retrieve the live VisionBoard US business-cycle score (0-100), official vs reality-adjusted shadow macro indicators (Cleveland Fed Median CPI gap, Broad U-6 vs U-3 unemployment, real wage growth, consumer credit stress, housing affordability), 6 FRED cycle drivers, cross-asset market tape (SPX, VIX, DXY, US10Y, Gold, WTI, BTC), daily market brief, and official next BLS/BEA/Census/Fed release timestamps (CPI, Jobs, PCE, GDP, PPI, JOLTS, Retail Sales, FOMC). Use for recession risk, shadow inflation/unemployment, macro regime, or upcoming economic calendar dates. Strictly read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "focus": {
+      "type": "string",
+      "enum": [
+       "all",
+       "cycle",
+       "calendar"
+      ],
+      "description": "Return full macro + shadow indicators + calendar (\"all\"), cycle & shadow macro only (\"cycle\"), or upcoming release schedule only (\"calendar\")."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional VisionBoard Pro MCP key (vbf_live_...) if not passed via Authorization: Bearer header."
+     },
+     "vbvWallet": {
+      "type": "string",
+      "description": "Optional HyperEVM wallet address (0x...) holding >= 100 VBV for on-chain verified holder access."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "oil_and_chokepoint_intel",
+   "title": "Live Oil, Refinery Crack Spread & Maritime Chokepoint Desk",
+   "description": "Fetch live WTI, Brent, RBOB gasoline, ULSD diesel, Henry Hub nat gas, energy ETFs (XLE, XOP), tanker stocks (FRO, STNG), 3-2-1 refinery crack spreads, 5 maritime oil chokepoints (Hormuz, Malacca, Bab el-Mandeb/Suez, Turkish Straits, Panama), and simulate WTI shock pass-through to US retail gasoline ($/gal) and Headline CPI. Use for crude oil, energy inflation, refining margins, tanker rates, or geopolitical oil shock queries. Strictly read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "shockUsdPerBbl": {
+      "type": "number",
+      "description": "Simulate a sustained WTI crude move in USD/barrel (e.g. 20 for +$20/bbl) to compute retail pump ($/gal) and direct headline CPI (percentage points) impact. Default: 15."
+     },
+     "includeHistoryDays": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 90,
+      "description": "Optional trailing daily FRED spot observations to include (0 by default; Pro / VBV up to 90)."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional VisionBoard Pro MCP key (vbf_live_...) if not passed via Authorization: Bearer header."
+     },
+     "vbvWallet": {
+      "type": "string",
+      "description": "Optional HyperEVM wallet address (0x...) holding >= 100 VBV for on-chain verified holder access."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "sector_rotation_and_calculators",
+   "title": "S&P 500 11-Sector Rotation, CPI/Yield Calculators & VBV Vault Pulse",
+   "description": "Rank all 11 S&P 500 GICS sectors (XLK, XLF, XLE, XLV, XLC, XLY, XLI, XLP, XLB, XLRE, XLU) against SPY across 1D/5D/1M/3M/6M/1Y timeframes, optionally run the official BLS CPIAUCNS (1913-present) dollar purchasing-power calculator and 10Y-2Y Treasury yield-curve spread check, and read live HyperEVM VBV vault telemetry. Use when the user asks which stock sectors are leading/lagging, calculates historical USD inflation/purchasing power between calendar years, checks the 10Y-2Y yield curve, or inspects the VisionBoard Vault (VBV). Strictly read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "timeframe": {
+      "type": "string",
+      "enum": [
+       "1D",
+       "5D",
+       "1M",
+       "3M",
+       "6M",
+       "1Y"
+      ],
+      "description": "Primary S&P 500 GICS sector ranking timeframe (default: \"1M\"). All 6 timeframes are still included per sector."
+     },
+     "amountUsd": {
+      "type": "number",
+      "description": "Optional dollar amount for BLS CPI purchasing-power conversion (e.g. 1000)."
+     },
+     "fromYear": {
+      "type": "integer",
+      "minimum": 1913,
+      "maximum": 2026,
+      "description": "Optional starting calendar year (1913-2026) for BLS CPI inflation calculation."
+     },
+     "toYear": {
+      "type": "integer",
+      "minimum": 1913,
+      "maximum": 2026,
+      "description": "Optional target calendar year (1913-2026, defaults to latest available year) for BLS CPI inflation calculation."
+     },
+     "includeVault": {
+      "type": "boolean",
+      "description": "Include live HyperEVM VisionBoard Vault (VBV) equity, PnL, and verified holder count (default: true)."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional VisionBoard Pro MCP key (vbf_live_...) if not passed via Authorization: Bearer header."
+     },
+     "vbvWallet": {
+      "type": "string",
+      "description": "Optional HyperEVM wallet address (0x...) holding >= 100 VBV for on-chain verified holder access."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "short_squeeze_scanner",
+   "title": "US Equity Short Squeeze Pressure Scanner",
+   "description": "Rank high-short-interest US equities across Nasdaq, NYSE, and AMEX by short interest % of float, days to cover, borrow fee pressure, and live Yahoo Finance price/volume momentum. Use when the user asks for heavily shorted stocks, short-squeeze candidates, or days-to-cover rankings. Strictly read-only (Free: top 3; Pro: up to 25).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "exchange": {
+      "type": "string",
+      "enum": [
+       "all",
+       "nasdaq",
+       "nyse",
+       "amex"
+      ],
+      "description": "Exchange filter (default: \"all\")."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Number of ranked candidates (Free preview returns top 3; Pro / VBV holder returns up to 25)."
+     },
+     "apiKey": {
+      "type": "string",
+      "description": "Optional VisionBoard Pro MCP key (vbf_live_...) if not passed via Authorization: Bearer header."
+     },
+     "vbvWallet": {
+      "type": "string",
+      "description": "Optional HyperEVM wallet address (0x...) holding >= 100 VBV for on-chain verified holder access."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://widget/visionboard-intel.html",
+   "name": "VisionBoard Finance Interactive Intelligence Card",
+   "description": "Inline Skybridge UI card rendering live Biotech Catalysts, Options Implied Moves, Oil & Chokepoint Spreads, US Macro Cycle scores, and Short-Squeeze rankings inside ChatGPT.",
+   "mimeType": "text/html+skybridge"
+  }
+ ]
+}

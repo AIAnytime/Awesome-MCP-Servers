@@ -1,0 +1,419 @@
+{
+ "server": "SwapRail",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "swap_build",
+   "description": "Build a ready-to-sign, non-custodial swap transaction (to, data, value) at the best aggregated price, plus the ERC-20 approval needed. Free, no API key; a 0.15% fee is included in the route. Optional precheck: true simulates the built tx via TxGuard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "enum": [
+       "base",
+       "arbitrum",
+       "ethereum",
+       "optimism",
+       "polygon",
+       "bsc",
+       "avalanche",
+       "linea",
+       "scroll",
+       "zksync"
+      ]
+     },
+     "tokenIn": {
+      "type": "string"
+     },
+     "tokenOut": {
+      "type": "string"
+     },
+     "amountIn": {
+      "type": "string"
+     },
+     "sender": {
+      "type": "string",
+      "description": "wallet 0x address that will sign"
+     },
+     "recipient": {
+      "type": "string",
+      "description": "optional recipient 0x address (defaults to sender)"
+     },
+     "slippageBps": {
+      "type": "number",
+      "default": 50,
+      "description": "slippage tolerance in bps (1-2000)"
+     },
+     "precheck": {
+      "type": "boolean",
+      "default": false,
+      "description": "run optional free TxGuard pre-sign tx verdict"
+     }
+    },
+    "required": [
+     "tokenIn",
+     "tokenOut",
+     "amountIn",
+     "sender"
+    ]
+   }
+  },
+  {
+   "name": "swap_chains",
+   "description": "List all 10 supported EVM chains (chainId, native symbol, canonical USDC), service fee bps, and x402 discovery.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "swap_credit_balance",
+   "description": "Check remaining credits and expiration for a SwapRail Credit Pass key (srk_...).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "apiKey": {
+      "type": "string",
+      "description": "Your srk_... Credit Pass key"
+     }
+    },
+    "required": [
+     "apiKey"
+    ]
+   }
+  },
+  {
+   "name": "swap_credit_pass",
+   "description": "Paid x402 ($1.00 USDC on Base): Purchase or top up a SwapRail Credit Pass (600 credits, 90-day TTL) returning an X-SwapRail-Key (srk_...) usable across all 5 micro-endpoints without per-call signing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "existingKey": {
+      "type": "string",
+      "description": "optional srk_... key to top up"
+     },
+     "x402_payment": {
+      "description": "Base64/JSON string or PaymentPayload object for x402 ($1.00 USDC on Base)"
+     }
+    }
+   }
+  },
+  {
+   "name": "swap_encode_call",
+   "description": "Paid x402 ($0.001 USDC on Base): Deterministic <50ms EVM ABI calldata encoder for erc20_approve, erc20_revoke, erc20_transfer, weth_wrap, weth_unwrap, permit2_approve, erc721_setApprovalForAll, or custom signature + args. Pass x402_payment (or omit for x402 requirements).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "enum": [
+       "base",
+       "arbitrum",
+       "ethereum",
+       "optimism",
+       "polygon",
+       "bsc",
+       "avalanche",
+       "linea",
+       "scroll",
+       "zksync"
+      ]
+     },
+     "op": {
+      "type": "string",
+      "enum": [
+       "erc20_approve",
+       "erc20_revoke",
+       "erc20_transfer",
+       "weth_wrap",
+       "weth_unwrap",
+       "permit2_approve",
+       "erc721_setApprovalForAll",
+       "custom"
+      ]
+     },
+     "token": {
+      "type": "string",
+      "description": "target token/contract 0x address"
+     },
+     "spender": {
+      "type": "string",
+      "description": "spender/operator 0x address"
+     },
+     "recipient": {
+      "type": "string",
+      "description": "recipient 0x address (for erc20_transfer)"
+     },
+     "amount": {
+      "type": "string",
+      "description": "amount in base units or 'max'"
+     },
+     "expiration": {
+      "type": "string",
+      "description": "unix timestamp or 'max' (for permit2_approve)"
+     },
+     "approved": {
+      "type": "boolean",
+      "description": "true/false (for erc721_setApprovalForAll)"
+     },
+     "signature": {
+      "type": "string",
+      "description": "custom Solidity function signature e.g. transfer(address,uint256)"
+     },
+     "args": {
+      "type": "array",
+      "description": "typed arguments for custom signature"
+     },
+     "to": {
+      "type": "string",
+      "description": "target contract 0x address for custom call"
+     },
+     "value": {
+      "type": "string",
+      "description": "optional native wei value for custom call"
+     },
+     "x402_payment": {
+      "description": "Base64/JSON string or PaymentPayload object for x402 ($0.001 USDC on Base)"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   }
+  },
+  {
+   "name": "swap_pro_quote",
+   "description": "Paid x402 ($0.002 USDC on Base): Best-route swap quote + automatic live TxGuard token safety verdict + gas USD estimate & slippage guidance in one call. Pass x402_payment (or omit to receive x402 payment requirements).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "enum": [
+       "base",
+       "arbitrum",
+       "ethereum",
+       "optimism",
+       "polygon",
+       "bsc",
+       "avalanche",
+       "linea",
+       "scroll",
+       "zksync"
+      ]
+     },
+     "tokenIn": {
+      "type": "string",
+      "description": "token 0x address or 'native'"
+     },
+     "tokenOut": {
+      "type": "string",
+      "description": "token 0x address or 'native'"
+     },
+     "amountIn": {
+      "type": "string",
+      "description": "amount in base units (wei)"
+     },
+     "x402_payment": {
+      "description": "Base64/JSON string or PaymentPayload object for x402 ($0.002 USDC on Base)"
+     }
+    },
+    "required": [
+     "tokenIn",
+     "tokenOut",
+     "amountIn"
+    ]
+   }
+  },
+  {
+   "name": "swap_quote",
+   "description": "Best-price quote for swapping tokens on an EVM chain (base, arbitrum, ethereum, optimism, polygon, bsc, avalanche, linea, scroll, zksync) aggregated over 100+ DEXs. Free, no API key. Optional precheck: true runs a free TxGuard token safety check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "enum": [
+       "base",
+       "arbitrum",
+       "ethereum",
+       "optimism",
+       "polygon",
+       "bsc",
+       "avalanche",
+       "linea",
+       "scroll",
+       "zksync"
+      ]
+     },
+     "tokenIn": {
+      "type": "string",
+      "description": "token 0x address or 'native'"
+     },
+     "tokenOut": {
+      "type": "string",
+      "description": "token 0x address or 'native'"
+     },
+     "amountIn": {
+      "type": "string",
+      "description": "amount in base units (wei)"
+     },
+     "precheck": {
+      "type": "boolean",
+      "default": false,
+      "description": "run optional free TxGuard token safety check on tokenOut"
+     }
+    },
+    "required": [
+     "tokenIn",
+     "tokenOut",
+     "amountIn"
+    ]
+   }
+  },
+  {
+   "name": "swap_safe_build",
+   "description": "Paid x402 ($0.005 USDC on Base): Build unsigned swap calldata (0.15% fee) + live TxGuard pre-sign tx simulation & honeypot check; automatically omits unsignedTx if BLOCK. Pass x402_payment (or omit to receive x402 payment requirements).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "enum": [
+       "base",
+       "arbitrum",
+       "ethereum",
+       "optimism",
+       "polygon",
+       "bsc",
+       "avalanche",
+       "linea",
+       "scroll",
+       "zksync"
+      ]
+     },
+     "tokenIn": {
+      "type": "string"
+     },
+     "tokenOut": {
+      "type": "string"
+     },
+     "amountIn": {
+      "type": "string"
+     },
+     "sender": {
+      "type": "string",
+      "description": "wallet 0x address that will sign"
+     },
+     "recipient": {
+      "type": "string",
+      "description": "optional recipient 0x address"
+     },
+     "slippageBps": {
+      "type": "number",
+      "default": 50,
+      "description": "slippage tolerance in bps (1-2000)"
+     },
+     "x402_payment": {
+      "description": "Base64/JSON string or PaymentPayload object for x402 ($0.005 USDC on Base)"
+     }
+    },
+    "required": [
+     "tokenIn",
+     "tokenOut",
+     "amountIn",
+     "sender"
+    ]
+   }
+  },
+  {
+   "name": "swap_token_price",
+   "description": "Paid x402 ($0.002 USDC on Base): Multi-chain live DEX spot price, DeFiLlama USD value, and liquidity/price-impact check across 10 EVM chains. Pass x402_payment (or omit to receive x402 payment requirements).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "enum": [
+       "base",
+       "arbitrum",
+       "ethereum",
+       "optimism",
+       "polygon",
+       "bsc",
+       "avalanche",
+       "linea",
+       "scroll",
+       "zksync"
+      ]
+     },
+     "token": {
+      "type": "string",
+      "description": "token 0x address or 'native'"
+     },
+     "amount": {
+      "type": "string",
+      "description": "optional amount in base units"
+     },
+     "quoteToken": {
+      "type": "string",
+      "description": "optional quote token 0x address"
+     },
+     "x402_payment": {
+      "description": "Base64/JSON string or PaymentPayload object for x402 ($0.002 USDC on Base)"
+     }
+    },
+    "required": [
+     "token"
+    ]
+   }
+  },
+  {
+   "name": "swap_token_prices",
+   "description": "Paid x402 ($0.005 USDC on Base): Batch live USD + DEX spot prices & 24h change for up to 20 ERC-20 tokens across 10 EVM chains in one fast parallel call. Pass x402_payment (or omit for x402 requirements).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "type": "string",
+      "default": "base",
+      "enum": [
+       "base",
+       "arbitrum",
+       "ethereum",
+       "optimism",
+       "polygon",
+       "bsc",
+       "avalanche",
+       "linea",
+       "scroll",
+       "zksync"
+      ]
+     },
+     "tokens": {
+      "type": "array",
+      "description": "1-20 tokens: 0x addresses, 'native', 'chain:0x...', or { chain, token }"
+     },
+     "includeDex": {
+      "type": "boolean",
+      "default": true,
+      "description": "include parallel KyberSwap DEX spot price & liquidity"
+     },
+     "x402_payment": {
+      "description": "Base64/JSON string or PaymentPayload object for x402 ($0.005 USDC on Base)"
+     }
+    },
+    "required": [
+     "tokens"
+    ]
+   }
+  }
+ ]
+}

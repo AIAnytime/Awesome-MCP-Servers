@@ -1,0 +1,252 @@
+{
+ "server": "SignalCheckerHQ",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "check_signal_call",
+   "title": "Check a crypto signal call after fees",
+   "description": "Replays a crypto trading signal (a long/short call with entry, stop and targets, as posted in Telegram or Discord) on real exchange prices from the time it was posted, and returns what really happened: whether the entry filled, which targets were hit, whether the stop or liquidation came first, and the result after fees (and on margin when leverage is given). Use it when someone shares a signal and asks if it really won. Covers up to the first 3 calls in the text; calls must be at least 1 hour and at most about 30 days old.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "The signal post as written, e.g. 'BTC LONG entry 91500 SL 89800 TP1 93000 TP2 94500 10x'."
+     },
+     "posted_at": {
+      "type": "string",
+      "description": "When the call was posted, ISO 8601 (e.g. 2026-11-20T14:00:00Z). Needed unless the text itself contains the date and time."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "es",
+       "ru",
+       "id",
+       "ar"
+      ],
+      "description": "Language of the answer. Default en."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "crash_check",
+   "title": "Crash Check: which leverage survived the latest crypto drop",
+   "description": "Returns SignalCheckerHQ's Crash Check, updated twice a day: for the 24 hours ending at Bitcoin's lowest hour, each coin's fall from high to low, the share of the 24 hourly long entries liquidated before the bottom at 2x to 100x (isolated margin, 0.5% maintenance margin, no fees or funding), and the highest leverage a long opened at the top survived. Windows: 'biggest' = the biggest 24-hour Bitcoin drop of the last 30 days, 'last24' = the last 24 hours, 'rally' = the biggest 24-hour Bitcoin RISE of the last 30 days, for shorts (share of hourly short entries liquidated before the top, and the highest leverage a short opened at the bottom survived). Covers BTC, ETH, SOL, XRP, DOGE, ADA, LINK, AVAX, LTC, DOT, SUI, XLM. Use it for 'how bad was the crash (or the bounce) for leveraged traders?' questions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "window": {
+      "type": "string",
+      "enum": [
+       "biggest",
+       "last24",
+       "rally",
+       "both",
+       "all"
+      ],
+      "description": "Which 24-hour window. both = biggest + last24 (the default); all = biggest + last24 + rally."
+     },
+     "coin": {
+      "type": "string",
+      "description": "Ticker, e.g. BTC. Empty = all 12 coins."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "leverage_ceiling",
+   "title": "Today's Leverage Ceiling for a coin",
+   "description": "Returns SignalCheckerHQ's daily Leverage Ceiling: the highest leverage that 99 in 100 real entries survived over the last 1,000 hourly entries (isolated margin, 0.5% maintenance margin), for a 1-day and 1-week hold, long and short, plus the value 7 and 30 days ago. Covers BTC, ETH, SOL, XRP, DOGE, ADA, LINK, AVAX, LTC, DOT, SUI, XLM. Leave coin empty to get all 12. Use it for quick 'how much leverage is too much on X right now?' answers; use leverage_survival for any other coin or hold time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "coin": {
+      "type": "string",
+      "description": "Ticker, e.g. BTC. Empty = all 12 coins."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "leverage_survival",
+   "title": "Which leverage survived a coin's normal swings",
+   "description": "Tests every hour of roughly the last 1,000 hours as an entry on real hourly prices of a coin and reports, for 2x to 100x, the share of entries that would have been liquidated within the holding time by normal price swings (isolated margin), and the highest leverage that 90% and 99% of entries survived. Use it to answer 'how much leverage did this coin's normal swings allow?' with data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "coin": {
+      "type": "string",
+      "description": "Ticker, e.g. BTC, ETH, SOL."
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "long",
+       "short"
+      ],
+      "description": "Position direction to test. Default long."
+     },
+     "hold_hours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 168,
+      "description": "How long the position is held. Default 24."
+     },
+     "maintenance_margin_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Maintenance margin in percent. Default 0.5."
+     }
+    },
+    "required": [
+     "coin"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "liquidation_price",
+   "title": "Liquidation price and stop check",
+   "description": "Calculates the liquidation price of an isolated-margin crypto futures position (long or short) from entry price and leverage, the distance to it, and, if a stop-loss is given, whether liquidation would come before the stop and the highest leverage the stop allows. Pure calculation, no market data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "side": {
+      "type": "string",
+      "enum": [
+       "long",
+       "short"
+      ],
+      "description": "Position direction: long (profits when price rises) or short (profits when price falls)."
+     },
+     "entry": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Entry price of the position, in the quote currency (e.g. USD)."
+     },
+     "leverage": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Leverage multiple, e.g. 10 for 10x. Isolated margin is assumed."
+     },
+     "stop": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Optional stop-loss price. If given, the answer says whether liquidation comes before the stop."
+     },
+     "maintenance_margin_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Maintenance margin in percent. Default 0.5."
+     },
+     "coin": {
+      "type": "string",
+      "description": "Optional ticker, e.g. BTC. Only used to link that coin's own liquidation calculator page."
+     }
+    },
+    "required": [
+     "side",
+     "entry",
+     "leverage"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "position_size",
+   "title": "Position size from risk",
+   "description": "Works out how big a trade can be so that hitting the stop-loss loses only the chosen share of the account, fees included, plus the margin needed at a given leverage and whether liquidation comes before the stop. Pure calculation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Account size in USD."
+     },
+     "risk_pct": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "description": "Share of the account to risk, in percent (e.g. 1)."
+     },
+     "entry": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Planned entry price."
+     },
+     "stop": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Stop-loss price. Below the entry for a long, above it for a short; the side is read from this."
+     },
+     "leverage": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "Leverage used to work out the margin needed. Optional, default 1 (no leverage)."
+     },
+     "fee_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Fee per side in percent. Default 0.1 (same as the website calculator and the signal checks)."
+     },
+     "coin": {
+      "type": "string",
+      "description": "Optional ticker, e.g. SOL. Only used to link that coin's own position size calculator page."
+     }
+    },
+    "required": [
+     "account",
+     "risk_pct",
+     "entry",
+     "stop"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

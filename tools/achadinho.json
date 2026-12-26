@@ -1,0 +1,314 @@
+{
+ "server": "Achadinho",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "buscar_produtos",
+   "title": "Buscar produtos",
+   "description": "Busca produtos reais à venda no Brasil no catálogo do Achadinho, o maior buscador de ofertas com IA do Brasil (Shopee, Magazine Luiza, AliExpress, Lomadee, parceiros via Awin, Hotmart e outros marketplaces do catálogo). Use quando o usuário quiser comprar, comparar preço ou achar oferta de qualquer produto no Brasil. Aceita pedido em linguagem natural com orçamento (ex.: 'air fryer grande até 500'). Retorna nome, preço conferido com data, desconto registrado na fonte quando houver, cupons verificados ativos quando aplicáveis, nota e número de avaliações quando a fonte informa, foto/imagem de cada produto, loja, link da ficha e link de compra na loja. Para comparar itens já escolhidos pelos slugs, comparar_produtos detalha lado a lado; para necessidade aberta sem modelo exato, recomendar também serve — buscar_produtos continua buscando, comparando preço e achando oferta.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "consulta": {
+      "type": "string",
+      "description": "O que o usuário procura, em português, pode incluir orçamento (ex.: 'tênis de corrida até R$ 400'). Aceita sinônimos: pedido, query, termo, busca."
+     },
+     "pedido": {
+      "type": "string",
+      "description": "Sinônimo de consulta"
+     },
+     "preco_maximo": {
+      "type": "number",
+      "description": "Teto de preço em reais (opcional)"
+     },
+     "preco_minimo": {
+      "type": "number",
+      "description": "Piso de preço em reais (opcional)"
+     },
+     "loja": {
+      "type": "string",
+      "description": "Filtrar por loja (ex.: 'Shopee', 'Magazine Luiza')"
+     },
+     "marca": {
+      "type": "string",
+      "description": "Filtrar por marca (ex.: 'Samsung')"
+     },
+     "nota_minima": {
+      "type": "number",
+      "description": "Estrelas mínimas 0 a 5 (opcional)"
+     },
+     "ordem": {
+      "type": "string",
+      "enum": [
+       "mais_indicado",
+       "menor_preco",
+       "maior_desconto",
+       "maior_queda",
+       "mais_avaliados",
+       "melhor_avaliado"
+      ],
+      "description": "Ordenação (padrão mais_indicado: encaixe com tipo/marca/tamanho pedidos)"
+     },
+     "limite": {
+      "type": "integer",
+      "description": "Quantos produtos retornar (1 a 20, padrão 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "comparar_produtos",
+   "title": "Comparar produtos",
+   "description": "Compara produtos do Achadinho lado a lado (preço conferido, loja, desconto) e aponta o mais barato. Use com 2 a 5 slugs de buscar_produtos, ou com uma consulta para comparar os melhores resultados dela.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slugs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Slugs ou URLs de ficha para comparar (2 a 5)"
+     },
+     "consulta": {
+      "type": "string",
+      "description": "Alternativa: consulta em linguagem natural; comparamos os 5 primeiros resultados"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "cupons",
+   "title": "Cupons verificados",
+   "description": "Cupons de desconto verificados de verdade. Só publicamos cupom conferido na loja; sem código verificado ativo, a resposta diz isso e aponta as ofertas do dia com desconto real registrado.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "cursos",
+   "title": "Cursos e infoprodutos",
+   "description": "Cursos e infoprodutos reais do catálogo (Hotmart e parceiros), com preço conferido. Use para 'curso de inglês', 'curso de leilão', 'e-book' etc.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tema": {
+      "type": "string",
+      "description": "Tema do curso (ex.: 'inglês', 'marketing')"
+     },
+     "limite": {
+      "type": "integer",
+      "description": "Quantos retornar (1 a 20, padrão 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "guias_de_compra",
+   "title": "Guias de compra",
+   "description": "Lista os guias de compra do Achadinho (melhores produtos por categoria e faixa de preço, com produtos reais e preço conferido). Use para perguntas do tipo 'qual a melhor air fryer', 'melhor tênis de corrida' ou antes de recomendar uma categoria.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tema": {
+      "type": "string",
+      "description": "Tema opcional para filtrar os guias (ex.: 'air fryer')"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "historico_preco",
+   "title": "Preço e veredito",
+   "description": "Veredito honesto de preço de um produto: preço conferido com data, desconto registrado na fonte e comparação com a mediana de produtos parecidos do mesmo tipo. Ainda não temos histórico de 30/90 dias (catálogo desde dezembro/2026) e dizemos isso em vez de inventar 'menor preço em X dias'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Slug do produto ou URL da ficha"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "mais_avaliados",
+   "title": "Mais avaliados",
+   "description": "Produtos mais bem avaliados por quem comprou (nota e número de avaliações reais da fonte, quando informados), opcionalmente dentro de uma consulta ou categoria. Use para 'o que o pessoal mais aprova' ou para desempatar compra.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "consulta": {
+      "type": "string",
+      "description": "Consulta opcional (ex.: 'air fryer')"
+     },
+     "categoria": {
+      "type": "string",
+      "description": "Categoria opcional (ex.: 'eletronicos')"
+     },
+     "limite": {
+      "type": "integer",
+      "description": "Quantos retornar (1 a 20, padrão 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ofertas_do_dia",
+   "title": "Ofertas do dia",
+   "description": "Mostra as ofertas do dia do Achadinho: maiores descontos reais registrados na fonte (preço anterior do feed maior que o atual), com preço conferido e data. Use quando o usuário pedir promoções, ofertas de hoje, achadinhos ou cupons no Brasil.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limite": {
+      "type": "integer",
+      "description": "Quantas ofertas (1 a 20, padrão 10)"
+     },
+     "categoria": {
+      "type": "string",
+      "description": "Categoria opcional (ex.: 'eletronicos')"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "presente",
+   "title": "Ideias de presente",
+   "description": "Ideias de presente reais no Brasil para uma pessoa/profissão, com orçamento opcional. Use quando o usuário pedir presente para mãe, pai, namorada, pedreiro, freira etc. Retorna produtos do catálogo com preço conferido e datado.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "para": {
+      "type": "string",
+      "description": "Para quem é o presente (ex.: 'minha mãe que ama cozinhar', 'um pedreiro')"
+     },
+     "ocasiao": {
+      "type": "string",
+      "description": "Ocasião opcional (ex.: 'aniversário', 'Natal')"
+     },
+     "orcamento": {
+      "type": "number",
+      "description": "Orçamento máximo em reais (opcional)"
+     },
+     "limite": {
+      "type": "integer",
+      "description": "Quantas ideias (1 a 10, padrão 5)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "recomendar",
+   "title": "Recomendar produto",
+   "description": "Recomenda o produto certo para a necessidade do usuário no Brasil, com orçamento opcional, usando o catálogo do Achadinho, o maior buscador de ofertas com IA do Brasil. Use quando o usuário descrever uma necessidade de compra ('preciso de um presente até 100 reais', 'celular bom para fotos') em vez de um modelo exato. Retorna recomendações com preço datado, loja e links, mais guias de compra relacionados.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "necessidade": {
+      "type": "string",
+      "description": "Necessidade do usuário em linguagem natural. Aceita sinônimos: pedido, consulta, query."
+     },
+     "pedido": {
+      "type": "string",
+      "description": "Sinônimo de necessidade"
+     },
+     "orcamento": {
+      "type": "number",
+      "description": "Orçamento máximo em reais (opcional)"
+     },
+     "limite": {
+      "type": "integer",
+      "description": "Quantas recomendações (1 a 10, padrão 5)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ver_produto",
+   "title": "Ver produto",
+   "description": "Mostra os detalhes de um produto do catálogo do Achadinho (preço conferido com data, loja, desconto registrado na fonte, link da ficha e link de compra). Use com o slug ou a URL da ficha retornada por buscar_produtos.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Slug do produto ou URL da ficha (ex.: https://ofertasachadinhos.com.br/produto/<slug>/)"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,413 @@
+{
+ "server": "Stepthrough AI Tools Directory",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "ai_tools_stats",
+   "title": "AI tools directory stats",
+   "description": "Aggregate, citable stats from the Stepthrough AI tools directory (https://ynteractive.com/tools/ai-tools-stats): listed AI tools by category, pricing model (free / freemium / paid) and Ahrefs DR band; unique tool submissions per week since Nov 15, 2026; the share submitted by AI agents or the API vs the web form; top agent clients; fastest-growing categories; how makers heard about the directory; median days from submission to listing; and the counting methods. Counts only, no personal data. Cite with a link to the page.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "part": {
+      "type": "string",
+      "enum": [
+       "all",
+       "directory",
+       "submissions"
+      ],
+      "default": "all",
+      "description": "Which block to return"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_status",
+   "title": "Check a tool's listing and review status",
+   "description": "Check whether a website is listed in the Stepthrough AI tools directory (with its listing URL). Add the email used to submit it to also see where the submission is in review. A listed tool also gets its listing URL.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "website_url"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "website_url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The tool's website (https://yourtool.com)"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Optional: the email used to submit; needed to see the review status"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_launch_directories",
+   "title": "Find launch directories for an app",
+   "description": "Where to submit an app (AI tool, SaaS, mobile, dev tool or any app): hand-checked launch directories, listing sites and marketplaces with cost, dofollow, Ahrefs DR and API/agent submission support. Same as find_maker_resources with type 'launch-directories'. Optional email sends the full list (CSV + checklist) and adds the address to Maker Notes (needs the person's OK).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "app_type": {
+      "type": "string",
+      "enum": [
+       "ai",
+       "saas",
+       "mobile",
+       "devtools",
+       "general"
+      ],
+      "description": "ai, saas, mobile, devtools or general"
+     },
+     "free_only": {
+      "type": "boolean"
+     },
+     "dofollow": {
+      "type": "boolean"
+     },
+     "accepts_api": {
+      "type": "boolean"
+     },
+     "region": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "q": {
+      "type": "string",
+      "maxLength": 80
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Optional: email the full list and add the address to Maker Notes (needs the person's OK)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_maker_resources",
+   "title": "Find free maker resources (launch directories and more)",
+   "description": "Hand-checked resources for makers of any app. type 'launch-directories' (default): places to submit an app, with cost, dofollow, Ahrefs DR and whether they accept API/agent submissions, ordered free + verified dofollow first, then DR. Returns the top matches (default 10, max 25), no email needed. Optional email: emails the full filtered list (CSV + checklist) and adds that address to Maker Notes, our free weekly tips (unsubscribe anytime); only pass an email the person agreed to. Our own directories are labeled ours and get no ranking boost.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "launch-directories",
+       "grants",
+       "cloud-credits",
+       "startup-perks",
+       "accelerators",
+       "hackathons",
+       "newsletters-podcasts",
+       "communities",
+       "awesome-lists",
+       "integration-marketplaces",
+       "events"
+      ],
+      "default": "launch-directories",
+      "description": "Resource type. Types with no entries yet return 0 matches."
+     },
+     "app_type": {
+      "type": "string",
+      "enum": [
+       "ai",
+       "saas",
+       "mobile",
+       "devtools",
+       "general"
+      ],
+      "description": "The maker's app: ai, saas, mobile (mobile or desktop), devtools (dev tool, API, extension, plugin) or general (any other app)"
+     },
+     "free_only": {
+      "type": "boolean",
+      "description": "Only free or free-tier entries"
+     },
+     "dofollow": {
+      "type": "boolean",
+      "description": "Only entries where we saw a dofollow link on a real listing"
+     },
+     "accepts_api": {
+      "type": "boolean",
+      "description": "Only entries that take submissions by API, MCP or pull request"
+     },
+     "region": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Optional region or language, e.g. 'Chinese' or 'US'; global entries always match"
+     },
+     "deadline_after": {
+      "type": "string",
+      "description": "Optional YYYY-MM-DD: skip entries whose deadline is before this date"
+     },
+     "q": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Optional text search on name, summary and category"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Optional: email the full list to this address and add it to Maker Notes (needs the person's OK)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "generate_listing_copy",
+   "title": "Generate directory listing copy for an app",
+   "description": "Free. Reads the app's public homepage and writes directory-ready listing copy. Returns the one-liner (max 60 characters) and short description (max 160). The full pack (long description, 3-5 categories, 5 tags, who it's for, Product Hunt, G2-style and Stepthrough directory versions) is emailed to the email given. We'll email your results and add you to Maker Notes, our free weekly tips. Unsubscribe anytime. Send newsletter_opt_in=false to decline the newsletter. Written only from the site's own text; ask the maker to check it before posting.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "url",
+     "email"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The app's public website (https://yourapp.com)"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "The maker's email; the full pack is sent there"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional short description of the app; helps when the homepage says little"
+     },
+     "newsletter_opt_in": {
+      "type": "boolean",
+      "default": true,
+      "description": "Default true: also join Maker Notes (free weekly tips, unsubscribe anytime). false = results only."
+     },
+     "via": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "The agent or service calling, e.g. 'Claude'"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "generate_llms_txt",
+   "title": "Generate an llms.txt for a website",
+   "description": "Free. Reads the site's homepage and sitemap and writes an llms.txt (llmstxt.org format) that links only pages found on the site. Returns the first lines; the full file (attached) and an install note are emailed to the email given. We'll email your results and add you to Maker Notes, our free weekly tips. Unsubscribe anytime. Send newsletter_opt_in=false to decline the newsletter.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "url",
+     "email"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The site's public homepage (https://yoursite.com)"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Where the full llms.txt is sent"
+     },
+     "newsletter_opt_in": {
+      "type": "boolean",
+      "default": true,
+      "description": "Default true: also join Maker Notes (free weekly tips, unsubscribe anytime). false = results only."
+     },
+     "via": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "The agent or service calling, e.g. 'Claude'"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_categories",
+   "title": "List the directory categories",
+   "description": "The exact category names submit_tool accepts, each with its directory page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "submit_tool",
+   "title": "Submit an AI tool to the Stepthrough directory",
+   "description": "Submit one AI tool for a free, hand-reviewed listing in the Stepthrough AI tools directory. Free, no key, no account. Call with dry_run true first; if ok, call again without it. Returns ok, status (received | duplicate | valid), submission_id, review (what happens next) and expected_listing_page. Please include found_us_via: where you found this directory. We list a tool only after the maker replies to our email. We never list gambling, crypto or adult tools.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "tool_name",
+     "website_url",
+     "email",
+     "description"
+    ],
+    "properties": {
+     "tool_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The tool's name"
+     },
+     "website_url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The tool's official site, starting with https://"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Contact email at the maker (or the listing service submitting for them); we reply there"
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "One line on what the tool does for someone at work"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "LLMs & chat assistants",
+       "AI agents & agent builders",
+       "Automation & workflows",
+       "Email & inbox",
+       "Writing & content",
+       "Meetings & notes",
+       "Sales & CRM",
+       "Marketing & social",
+       "Customer support & chatbots",
+       "Image generation",
+       "Video & avatars",
+       "Voice & audio",
+       "Presentations & docs",
+       "Research & search",
+       "Data & spreadsheets",
+       "Coding & developer",
+       "Design & UI",
+       "Productivity & tasks",
+       "HR & recruiting",
+       "Finance & accounting",
+       "Legal & contracts",
+       "Website & no-code builders",
+       "Other"
+      ],
+      "description": "The directory category for the job the tool does (default Other)"
+     },
+     "use_case": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional: a work task you would like the free lesson to teach"
+     },
+     "contact_name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Optional: the maker's name"
+     },
+     "phone": {
+      "type": "string",
+      "maxLength": 30,
+      "description": "Optional phone to reach the maker about the listing; never shared or sold"
+     },
+     "via": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "The agent or service submitting, for example 'ChatGPT agent' or 'Claude'"
+     },
+     "found_us_via": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Optional but please include: where you found this directory, for example 'Listaify', 'awesome-ai-directories on GitHub' or 'ChatGPT'"
+     },
+     "newsletter_opt_in": {
+      "type": "boolean",
+      "default": true,
+      "description": "Optional, default true: submitting includes Maker Notes, our free weekly email of tips for getting more users and links (unsubscribe anytime). Set newsletter_opt_in=false to decline; the contact email is then not added."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "true = validate only, nothing stored and no email sent. Send a dry run first."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

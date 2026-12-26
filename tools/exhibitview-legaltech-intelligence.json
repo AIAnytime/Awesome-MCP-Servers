@@ -1,0 +1,532 @@
+{
+ "server": "ExhibitView Legaltech Intelligence",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "get_company_history",
+   "title": "Get company funding and acquisition history",
+   "description": "Get all recorded funding and M&A history for a company, including its role as buyer or target, with original evidence. Includes historical disclosures and prior-period deals whose completion is covered. Accepts the exact company names that resolve_company returns. Transaction ids are accepted by get_transaction.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "company": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Company name, domain or URL. resolve_company returns the exact name to use."
+     },
+     "include_pending": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_event",
+   "title": "Get event details and sources",
+   "description": "Get a deduplicated event edition, original input claims, source URLs, notes and field conflicts. Supplied LLM verification dates are claims, not independent verification. Accepts an event ID as returned by search_events; an unknown ID returns a not-found message.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "An id from search_events."
+     }
+    },
+    "required": [
+     "event_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_transaction",
+   "title": "Get transaction evidence",
+   "description": "Retrieve one transaction with all milestones, source URLs, original report excerpts and conflicts. Accepts a transaction ID as returned by search_transactions, get_company_history or resolve_company; an unknown ID returns a not-found message.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "An id from search_transactions, get_company_history or resolve_company."
+     }
+    },
+    "required": [
+     "transaction_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "resolve_company",
+   "title": "Resolve a company name",
+   "description": "Turn a company name, alias, domain or URL (harvey.ai, https://legora.com) into the exact names and transaction IDs in this dataset. Case- and accent-insensitive. The returned names and IDs are the values get_company_history and get_transaction accept. status is match (one exact company), candidates (up to 10 ranked options) or none. Each match lists its roles (target, buyer, investor) and ids labelled with review_status; pending ids are unconfirmed.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Company name, alias, domain or URL."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_events",
+   "title": "Search upcoming legal conferences",
+   "description": "Search upcoming legaltech/legal conference candidates by dates, year, location, topic and format. Accepts keywords or a short question (\"legaltech conferences in New York\"). Query, country, city and category are case- and accent-insensitive (Zurich finds Zürich); country and city accept aliases (USA, UK, England, Swiss, NYC). Categories include dedicated_legaltech, broader_legal_industry, legal_operations, litigation_ediscovery, bar_association, technology_law, in_house_counsel. Close spellings are used only when nothing matches exactly. Undated editions are hidden unless include_dates_pending=true; results report undated_matches_hidden. Data is supplied unverified research; results preserve conflicts and sources. Default excludes undated editions and past events relative to as_of (today by default). Date filters use overlapping event ranges. Recurring leads are not scheduled events. Event ids are accepted by get_event.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "Keywords or a short question, for example \"legaltech conferences in New York\". Every meaningful word must match; close spellings are used only when nothing matches exactly.",
+      "type": "string",
+      "maxLength": 300
+     },
+     "country": {
+      "description": "Country name or alias (USA, US, UK, England, Swiss). Case- and accent-insensitive.",
+      "type": "string",
+      "maxLength": 100
+     },
+     "city": {
+      "description": "City name or alias (NYC, Zurich). Case- and accent-insensitive.",
+      "type": "string",
+      "maxLength": 100
+     },
+     "category": {
+      "description": "Case-insensitive word match, for example dedicated_legaltech, broader_legal_industry, legal_operations, litigation_ediscovery (ediscovery), bar_association, technology_law, in_house_counsel. Unknown values return valid_categories.",
+      "type": "string",
+      "maxLength": 150
+     },
+     "attendance_format": {
+      "type": "string",
+      "enum": [
+       "in-person",
+       "hybrid",
+       "virtual"
+      ]
+     },
+     "year": {
+      "type": "integer",
+      "minimum": 2026,
+      "maximum": 2027
+     },
+     "start_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "end_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "include_dates_pending": {
+      "default": false,
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 25,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_transactions",
+   "title": "Search legaltech transactions",
+   "description": "Search legaltech deals with keywords or a short question (\"AI contract review startups acquired\"), or by company (name, domain or URL), buyer, investor, category, round, type and date. Words like acquired, raised, contracts or IP filter by type or category. Close spellings are used only when nothing matches exactly, and the result says so. date_basis selects announcement (default), activity or completion dates. Results include source links and paging. Filters are case- and accent-insensitive. Categories: contracts, litigation_and_discovery, intellectual_property, legal_research, legal_operations, billing, courts, immigration, other_legaltech, unclassified (aliases such as ediscovery, IP, legal ops work). Rounds: pre-seed, seed, Series A to Series E, growth, strategic. Pending and borderline records are hidden unless include_pending=true; results report pending_records_hidden. Transaction ids are accepted by get_transaction; company names are accepted by get_company_history.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "Keywords or a short question, for example \"AI contract review startups acquired\". Every meaningful word must match; deal words (acquired, raised, contracts, IP, e-discovery) filter by type or category. Close spellings are used only when nothing matches exactly.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "company": {
+      "description": "Company name, domain or URL (harvey.ai, https://www.legora.com/). Matches the company as the target and as the buyer; add type=acquisition for what it bought.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "buyer": {
+      "description": "Acquirer name, for deals where this company is the buyer (\"Legora\", \"Thomson Reuters\").",
+      "type": "string",
+      "maxLength": 200
+     },
+     "investor": {
+      "description": "Investor name, for rounds this investor took part in (\"Sequoia\", \"Zeno Ventures\").",
+      "type": "string",
+      "maxLength": 200
+     },
+     "type": {
+      "description": "Deal type. M&A: acquisition, merger, asset_purchase, majority_investment. Financing: funding, debt_financing. funding_disclosure = historical totals, shown only when asked for. unresolved = pending leads.",
+      "type": "string",
+      "enum": [
+       "funding",
+       "funding_disclosure",
+       "debt_financing",
+       "acquisition",
+       "merger",
+       "majority_investment",
+       "asset_purchase",
+       "unresolved"
+      ]
+     },
+     "category": {
+      "description": "One of: contracts, litigation_and_discovery, intellectual_property, legal_research, legal_operations, billing, courts, immigration, other_legaltech, unclassified. Case-insensitive; aliases accepted (ediscovery, IP, legal ops). Unknown values return valid_categories.",
+      "examples": [
+       "contracts",
+       "litigation_and_discovery",
+       "intellectual_property",
+       "legal_research",
+       "legal_operations",
+       "billing",
+       "courts",
+       "immigration",
+       "other_legaltech",
+       "unclassified"
+      ],
+      "type": "string",
+      "maxLength": 100
+     },
+     "round": {
+      "description": "One of: Pre-seed, Seed, Pre-Series A, Series A, Series B, Series C, Series D, Series E, Growth, Strategic. Case-insensitive; \"Series A\" includes \"Series A-1\". Unknown values return valid_rounds.",
+      "examples": [
+       "Pre-seed",
+       "Seed",
+       "Pre-Series A",
+       "Series A",
+       "Series B",
+       "Series C",
+       "Series D",
+       "Series E",
+       "Growth",
+       "Strategic"
+      ],
+      "type": "string",
+      "maxLength": 60
+     },
+     "start_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "end_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "date_basis": {
+      "default": "announcement",
+      "description": "Announcement = original transaction date. Activity = announcements/extensions; completion = closing milestones. Later coverage is never new activity.",
+      "type": "string",
+      "enum": [
+       "announcement",
+       "activity",
+       "completion"
+      ]
+     },
+     "include_pending": {
+      "default": false,
+      "description": "Include unresolved, borderline, and supplied-only records. They remain explicitly labelled.",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "summarize_activity",
+   "title": "Summarize legaltech activity",
+   "description": "Count unique transactions and dated milestones, and compute conservative disclosed funding/debt subtotals by currency. Does not claim global market totals. Pagination parameters do not limit the calculation; transaction_ids allow source retrieval. Takes the same filters as search_transactions. Filters are case- and accent-insensitive. Categories: contracts, litigation_and_discovery, intellectual_property, legal_research, legal_operations, billing, courts, immigration, other_legaltech, unclassified (aliases such as ediscovery, IP, legal ops work). Rounds: pre-seed, seed, Series A to Series E, growth, strategic. Pending and borderline records are hidden unless include_pending=true; results report pending_records_hidden. transaction_ids are accepted by get_transaction.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "Keywords or a short question, for example \"AI contract review startups acquired\". Every meaningful word must match; deal words (acquired, raised, contracts, IP, e-discovery) filter by type or category. Close spellings are used only when nothing matches exactly.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "company": {
+      "description": "Company name, domain or URL (harvey.ai, https://www.legora.com/). Matches the company as the target and as the buyer; add type=acquisition for what it bought.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "buyer": {
+      "description": "Acquirer name, for deals where this company is the buyer (\"Legora\", \"Thomson Reuters\").",
+      "type": "string",
+      "maxLength": 200
+     },
+     "investor": {
+      "description": "Investor name, for rounds this investor took part in (\"Sequoia\", \"Zeno Ventures\").",
+      "type": "string",
+      "maxLength": 200
+     },
+     "type": {
+      "description": "Deal type. M&A: acquisition, merger, asset_purchase, majority_investment. Financing: funding, debt_financing. funding_disclosure = historical totals, shown only when asked for. unresolved = pending leads.",
+      "type": "string",
+      "enum": [
+       "funding",
+       "funding_disclosure",
+       "debt_financing",
+       "acquisition",
+       "merger",
+       "majority_investment",
+       "asset_purchase",
+       "unresolved"
+      ]
+     },
+     "category": {
+      "description": "One of: contracts, litigation_and_discovery, intellectual_property, legal_research, legal_operations, billing, courts, immigration, other_legaltech, unclassified. Case-insensitive; aliases accepted (ediscovery, IP, legal ops). Unknown values return valid_categories.",
+      "examples": [
+       "contracts",
+       "litigation_and_discovery",
+       "intellectual_property",
+       "legal_research",
+       "legal_operations",
+       "billing",
+       "courts",
+       "immigration",
+       "other_legaltech",
+       "unclassified"
+      ],
+      "type": "string",
+      "maxLength": 100
+     },
+     "round": {
+      "description": "One of: Pre-seed, Seed, Pre-Series A, Series A, Series B, Series C, Series D, Series E, Growth, Strategic. Case-insensitive; \"Series A\" includes \"Series A-1\". Unknown values return valid_rounds.",
+      "examples": [
+       "Pre-seed",
+       "Seed",
+       "Pre-Series A",
+       "Series A",
+       "Series B",
+       "Series C",
+       "Series D",
+       "Series E",
+       "Growth",
+       "Strategic"
+      ],
+      "type": "string",
+      "maxLength": 60
+     },
+     "start_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "end_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "date_basis": {
+      "default": "announcement",
+      "description": "Announcement = original transaction date. Activity = announcements/extensions; completion = closing milestones. Later coverage is never new activity.",
+      "type": "string",
+      "enum": [
+       "announcement",
+       "activity",
+       "completion"
+      ]
+     },
+     "include_pending": {
+      "default": false,
+      "description": "Include unresolved, borderline, and supplied-only records. They remain explicitly labelled.",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "legaltech://events/methodology",
+   "name": "events-methodology",
+   "mimeType": "application/json",
+   "description": "Event research coverage, source hashes, exclusions and recurring leads; no confirmation implied."
+  },
+  {
+   "uri": "legaltech://methodology",
+   "name": "methodology",
+   "mimeType": "application/json",
+   "description": "Coverage, verification definitions, filters, report hashes and reconciliation rules."
+  },
+  {
+   "uri": "legaltech://reports/january",
+   "name": "January 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/february",
+   "name": "February 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/march",
+   "name": "March 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/april",
+   "name": "April 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/may",
+   "name": "May 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/june",
+   "name": "June 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/july",
+   "name": "July 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/august",
+   "name": "August 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "legaltech://reports/september",
+   "name": "September 2026 research report",
+   "mimeType": "text/plain",
+   "description": "Full source report, including exclusions and unresolved composite leads."
+  },
+  {
+   "uri": "exhibitview://reference",
+   "name": "reference",
+   "mimeType": "application/json",
+   "description": "Valid filter values with live counts (categories, types, rounds, currencies, event countries), coverage dates, dataset versions, what this server can and cannot answer, and example questions."
+  }
+ ],
+ "prompts": [
+  {
+   "name": "legaltech_deal_brief",
+   "title": "Legaltech deal brief",
+   "description": "A sourced brief on one company or one month of legaltech deals. Separates reviewed from pending records, labels undisclosed figures and cites every finding."
+  },
+  {
+   "name": "event_shortlist",
+   "title": "Legal event shortlist",
+   "description": "A shortlist of legal and legaltech events for a role and date range, with organizer links and date reliability. Flags unverified dates."
+  },
+  {
+   "name": "market_roundup",
+   "title": "Legaltech market roundup",
+   "description": "A sourced roundup of legaltech funding and acquisitions for a month, quarter or year: totals per currency, largest rounds, every acquisition and notable patterns."
+  },
+  {
+   "name": "acquirer_activity",
+   "title": "Acquirer activity",
+   "description": "What one buyer acquired, with dates, prices or \"undisclosed\", sources, and the pattern behind its deals."
+  },
+  {
+   "name": "category_landscape",
+   "title": "Legaltech category landscape",
+   "description": "Who raised, who was acquired and the most active investors and buyers in one legaltech category, with sources."
+  }
+ ]
+}

@@ -1,0 +1,275 @@
+{
+ "server": "PSLScore MCP Server",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "analyze_facial_ratios",
+   "description": "Compare optional facial metrics against published anthropometric reference ranges.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fwhr": {
+      "type": "number"
+     },
+     "canthal_tilt_deg": {
+      "type": "number"
+     },
+     "midface_ratio": {
+      "type": "number"
+     },
+     "gonial_angle_deg": {
+      "type": "number"
+     },
+     "jaw_to_cheekbone_ratio": {
+      "type": "number"
+     },
+     "upper_third_pct": {
+      "type": "number"
+     },
+     "middle_third_pct": {
+      "type": "number"
+     },
+     "lower_third_pct": {
+      "type": "number"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_psl_score",
+   "description": "Convert weighted 0–100 facial trait sliders into a calibrated 1.0–8.0 PSL score, tier, and percentile. Defaults match the PSL calculator page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "harmony": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "symmetry": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "eyes": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "jaw": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "ratios": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "sex": {
+      "type": "string",
+      "enum": [
+       "male",
+       "female"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "classify_face_shape",
+   "description": "Classify oval, round, square, heart, diamond, or oblong from forehead, cheekbone, jaw, and face length.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "forehead_width",
+     "cheekbone_width",
+     "jaw_width",
+     "face_length"
+    ],
+    "properties": {
+     "forehead_width": {
+      "type": "number"
+     },
+     "cheekbone_width": {
+      "type": "number"
+     },
+     "jaw_width": {
+      "type": "number"
+     },
+     "face_length": {
+      "type": "number"
+     },
+     "unit": {
+      "type": "string",
+      "enum": [
+       "cm",
+       "in"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "convert_psl_scale",
+   "description": "Convert among PSL (1–8), 1–10 equivalent, and population percentile.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "value",
+     "from"
+    ],
+    "properties": {
+     "value": {
+      "type": "number"
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "psl",
+       "ten_point",
+       "percentile"
+      ]
+     },
+     "sex": {
+      "type": "string",
+      "enum": [
+       "male",
+       "female"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_facial_ratio_norms",
+   "description": "Return published facial ratio reference ranges, sources, and notes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "metric": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_psl_tier_info",
+   "description": "Look up a PSL tier by score (1.0–8.0) or tier slug such as mtn, htn, or chadlite.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "score": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 8
+     },
+     "tier": {
+      "type": "string"
+     },
+     "sex": {
+      "type": "string",
+      "enum": [
+       "male",
+       "female"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "lookup_looksmaxxing_term",
+   "description": "Look up safe anatomy and PSL glossary terms from the looksmaxxing glossary.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "recommend_hairstyles",
+   "description": "Recommend haircuts for a face shape, optional gender, and optional hair texture.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "face_shape"
+    ],
+    "properties": {
+     "face_shape": {
+      "type": "string"
+     },
+     "gender": {
+      "type": "string",
+      "enum": [
+       "men",
+       "women"
+      ]
+     },
+     "hair_texture": {
+      "type": "string",
+      "enum": [
+       "straight",
+       "wavy",
+       "curly",
+       "coily"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

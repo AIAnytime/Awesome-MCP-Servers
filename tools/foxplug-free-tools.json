@@ -1,0 +1,480 @@
+{
+ "server": "FoxPlug free tools",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "app_store_pre_check",
+   "title": "App Store and Google Play pre-check",
+   "description": "15 yes/no questions on the rules apps are most often rejected under (Apple App Review Guidelines, Google Play policy). Call with no answers to get the questions; call with answers to get the ones that touch a rejection rule, each with the rule and three fixes. Not an approval.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "apple",
+       "google",
+       "both"
+      ],
+      "description": "Which store (default both)"
+     },
+     "answers": {
+      "type": "array",
+      "maxItems": 15,
+      "items": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "enum": [
+        "yes",
+        "no",
+        null
+       ]
+      },
+      "description": "One answer per question in order: yes, no or null (not answered)"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "changelog_from_github",
+   "title": "Changelog from a GitHub repo",
+   "description": "Write release notes for a PUBLIC GitHub repository from its merged pull requests, commits and releases, grouped Added / Fixed / Changed / Removed. Fixed rules, no AI: same repository and history, same answer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "A public GitHub repository: owner/name or https://github.com/owner/name",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "downtime_cost",
+   "title": "Downtime cost of a vendor",
+   "description": "Incident time and its cost for one vendor over the last 90 and 365 days, from the vendor's own reported incidents (overlaps counted once): your team's paid time plus revenue that depends on the tool, scaled by the share of work that really stopped. Or give hours_per_year instead of a vendor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "vendor": {
+      "type": "string",
+      "description": "Vendor id from list_downtime_vendors (optional)",
+      "maxLength": 80
+     },
+     "hours_per_year": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Hours a year the tool was in trouble, if no vendor is given"
+     },
+     "serious_only": {
+      "type": "boolean",
+      "description": "Count only critical and major incidents"
+     },
+     "team": {
+      "type": "number",
+      "minimum": 0,
+      "description": "People whose work stops"
+     },
+     "hourly_cost": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Cost per person-hour"
+     },
+     "revenue_per_hour": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Revenue per hour that depends on the tool (0 if none)"
+     },
+     "work_stopped_pct": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Share of the time work really stopped, in percent (default 100)"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_launch_directories",
+   "title": "Launch directories",
+   "description": "Where to launch a product: directories with whether they are alive, the backlink type (dofollow / nofollow), price model, what they require and where to submit, rechecked by FoxPlug. Optionally one category.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "description": "Category, for example AI tools, developer tools, general launch (optional)",
+      "maxLength": 60
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "At most this many (default 25)"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "grade_changelog",
+   "title": "Changelog grader",
+   "description": "Score a public changelog out of 100 (cadence, last update, dates, customer wording, subscribe option, labels, images and links) with 5 specific fixes, compared with FoxPlug's cadence study. Accepts a changelog page, an RSS/Atom feed or github.com/owner/name. Fixed rules only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public address of the changelog page, feed or GitHub repository",
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "grade_show_hn_title",
+   "title": "Show HN title grader",
+   "description": "Check a Show HN title against every Show HN post of the last 24 months: which patterns it has and how posts with each pattern did, a pattern score, similar past titles with their points, and the best weekday and hour. Never posts anything. Fixed rules, no rewrites.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "The Show HN title, for example: Show HN: I built a tool that checks my cron jobs",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "investor_update",
+   "title": "Investor update from your numbers",
+   "description": "Write a monthly investor update (markdown and plain text) from the numbers you give: revenue and growth, customers, churn, runway, highlights, lowlights and asks. Computed by fixed rules from your input only; nothing is stored beyond a 1-hour cache.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "product": {
+      "type": "string",
+      "description": "Company or product name",
+      "maxLength": 80
+     },
+     "month": {
+      "type": "string",
+      "description": "Month, for example December 2026",
+      "maxLength": 40
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "usd",
+       "eur",
+       "gbp",
+       "cad",
+       "aud",
+       "jpy"
+      ]
+     },
+     "mrr": {
+      "type": "string",
+      "description": "Monthly recurring revenue, for example 12400 or 12.4k",
+      "maxLength": 20
+     },
+     "mrr_prev": {
+      "type": "string",
+      "description": "Last month's MRR",
+      "maxLength": 20
+     },
+     "customers": {
+      "type": "string",
+      "description": "Paying customers",
+      "maxLength": 20
+     },
+     "new_customers": {
+      "type": "string",
+      "description": "New customers this month",
+      "maxLength": 20
+     },
+     "churned": {
+      "type": "string",
+      "description": "Customers lost this month",
+      "maxLength": 20
+     },
+     "cash_months": {
+      "type": "string",
+      "description": "Months of runway",
+      "maxLength": 20
+     },
+     "highlights": {
+      "type": "string",
+      "description": "Highlights, one per line",
+      "maxLength": 1200
+     },
+     "lowlights": {
+      "type": "string",
+      "description": "Lowlights, one per line",
+      "maxLength": 1200
+     },
+     "asks": {
+      "type": "string",
+      "description": "Asks, one per line",
+      "maxLength": 1200
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "involuntary_churn_cost",
+   "title": "Involuntary churn cost",
+   "description": "Revenue lost each month and year to failed payments after the share you already win back, and what winning back 10, 25 or 50 more points would leave. Pure arithmetic from your numbers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mrr": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Monthly recurring revenue"
+     },
+     "failed_payment_share_pct": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Share of MRR whose payment fails each month, in percent"
+     },
+     "recovered_share_pct": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Share of failed payments you already recover, in percent"
+     }
+    },
+    "required": [
+     "mrr",
+     "failed_payment_share_pct",
+     "recovered_share_pct"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_downtime_vendors",
+   "title": "Vendors with a recorded incident history",
+   "description": "The developer tools and APIs whose own status-page incidents FoxPlug records (name and id to use with downtime_cost).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "mrr_at_risk_from_expiring_cards",
+   "title": "Expiring card MRR at risk",
+   "description": "Monthly revenue at risk from cards that expire this month, and what losing 10%, 25% or 50% of it costs a month and a year. Pure arithmetic from your numbers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "subscribers": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Paying subscribers"
+     },
+     "monthly_price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Average monthly price per subscriber"
+     },
+     "expiring_share_pct": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Share of cards that expire this month, in percent (0-100)"
+     }
+    },
+    "required": [
+     "subscribers",
+     "monthly_price",
+     "expiring_share_pct"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "pre_launch_check",
+   "title": "Pre-launch check",
+   "description": "Read a product's public site (and optionally its public GitHub repository) and return a pass / fix list: title, description, share image, pitch, pricing page, sign-up link, changelog, demo, favicon, mobile viewport, first-load speed, plus the best Show HN slots of the coming week. Real fetches, fixed rules, nothing posted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "The product's public web address",
+      "maxLength": 300
+     },
+     "repo": {
+      "type": "string",
+      "description": "Public GitHub repository owner/name (optional)",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "ship_rate",
+   "title": "How often does it ship?",
+   "description": "How often a product or public GitHub repository ships: releases per month, median days between releases and the last release, from dated public releases, compared with FoxPlug's study of SaaS changelogs. Fixed rules.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "product": {
+      "type": "string",
+      "description": "A product name (for example Linear) or github.com/owner/name",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "product"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "show_hn_best_time",
+   "title": "Best time to post a Show HN",
+   "description": "How Show HN posts did by UTC hour and weekday (share that reached 50 points), from FoxPlug's own record of every Show HN post. Optionally one weekday (0 = Sunday) and hour (UTC).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "weekday": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "description": "0 = Sunday ... 6 = Saturday (optional)"
+     },
+     "hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23,
+      "description": "Hour in UTC (optional)"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "winback_revenue",
+   "title": "Win-back email revenue",
+   "description": "Customers a win-back email to cancelled customers brings back and the revenue over the months counted (at most 12), at your rate and at 2%, 5% and 10%. Pure arithmetic from your numbers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cancelled_customers": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Cancelled customers you can email"
+     },
+     "monthly_price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Monthly price"
+     },
+     "winback_rate_pct": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Share who come back, in percent"
+     },
+     "months": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Months each returning customer stays (at most 12)"
+     }
+    },
+    "required": [
+     "cancelled_customers",
+     "monthly_price",
+     "winback_rate_pct",
+     "months"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

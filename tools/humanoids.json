@@ -1,0 +1,1796 @@
+{
+ "server": "HUMANOIDS.ORG",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "analyze_robotics_geopolitics",
+   "description": "Analyze global robotics geopolitics across all 1640 verified companies (NDAA-Allied vs. China across 11 sectors), 8 critical humanoid supply-chain chokepoints (IEA 94% sintered NdFeB, Blackwell silicon, reducers, roller screws, LiDAR, batteries), IFR China 59% installation share, and 5 sovereign robotics strategies (China MIIT 2027, U.S. NDAA/BIS, South Korea MOTIE 3T KRW, EU 2027, Japan).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "layer": {
+      "type": "string",
+      "description": "Optional keyword or id to filter supply-chain layers (e.g. 'magnet', 'silicon', 'reducer', 'roller', 'lidar', 'battery', 'vla')."
+     },
+     "riskTier": {
+      "type": "string",
+      "enum": [
+       "Critical Allied Choke Point",
+       "Allied Export Leverage",
+       "Contested Bipolar Race",
+       "Allied Industrial Strength"
+      ],
+      "description": "Filter supply-chain layers by geopolitical risk classification."
+     },
+     "ndaaOnly": {
+      "type": "boolean",
+      "description": "If true, omit China supplier lists from layer responses and return NDAA-allied rosters only."
+     }
+    }
+   }
+  },
+  {
+   "name": "audit_robotics_bom",
+   "description": "Match exact catalog IDs or manufacturer part numbers and identify records that merit a procurement review.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "csv": {
+      "type": "string",
+      "maxLength": 200000,
+      "description": "Include a partNumber or id header. An optional manufacturer column disambiguates matching part numbers."
+     }
+    },
+    "required": [
+     "csv"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "calculate_backlash_error",
+   "description": "Convert documented angular play or roller-screw axial clearance into geometric reversal error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "transmission": {
+      "type": "string",
+      "enum": [
+       "harmonic",
+       "planetary",
+       "roller-screw"
+      ],
+      "description": "Transmission"
+     },
+     "backlashArcmin": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10800,
+      "description": "Total angular backlash (arcmin)"
+     },
+     "leverMm": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 1000000,
+      "description": "Joint to reference point (mm)"
+     },
+     "clearanceMm": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Measured axial clearance (mm)"
+     },
+     "leadMmPerRev": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 1000,
+      "description": "Screw lead (mm/rev)"
+     }
+    },
+    "required": [
+     "transmission"
+    ],
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "anyOf": [
+        {
+         "properties": {
+          "transmission": {
+           "const": "harmonic"
+          }
+         },
+         "required": [
+          "transmission"
+         ]
+        },
+        {
+         "properties": {
+          "transmission": {
+           "const": "planetary"
+          }
+         },
+         "required": [
+          "transmission"
+         ]
+        }
+       ]
+      },
+      "then": {
+       "required": [
+        "backlashArcmin"
+       ]
+      }
+     },
+     {
+      "if": {
+       "anyOf": [
+        {
+         "properties": {
+          "transmission": {
+           "const": "harmonic"
+          }
+         },
+         "required": [
+          "transmission"
+         ]
+        },
+        {
+         "properties": {
+          "transmission": {
+           "const": "planetary"
+          }
+         },
+         "required": [
+          "transmission"
+         ]
+        }
+       ]
+      },
+      "then": {
+       "required": [
+        "leverMm"
+       ]
+      }
+     },
+     {
+      "if": {
+       "anyOf": [
+        {
+         "properties": {
+          "transmission": {
+           "const": "roller-screw"
+          }
+         },
+         "required": [
+          "transmission"
+         ]
+        }
+       ]
+      },
+      "then": {
+       "required": [
+        "clearanceMm"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "calculate_fleet_roi",
+   "description": "Compute transparent, zero-black-box humanoid/robot fleet payback months, annual labor offset, 3-year net return, and effective cost per operating hour.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pricingModel": {
+      "type": "string",
+      "enum": [
+       "capex",
+       "raas"
+      ],
+      "default": "capex"
+     },
+     "unitCostUsd": {
+      "type": "number",
+      "default": 18500
+     },
+     "integrationUsd": {
+      "type": "number",
+      "default": 5000
+     },
+     "raasMonthlyUsd": {
+      "type": "number",
+      "default": 2500
+     },
+     "fleetSize": {
+      "type": "integer",
+      "default": 2
+     },
+     "humanHourlyUsd": {
+      "type": "number",
+      "default": 28
+     },
+     "shiftsPerDay": {
+      "type": "number",
+      "default": 2
+     },
+     "operatingDays": {
+      "type": "integer",
+      "default": 300
+     },
+     "uptimePct": {
+      "type": "number",
+      "default": 85
+     },
+     "productivityRatio": {
+      "type": "number",
+      "default": 0.75
+     },
+     "annualMaintenancePct": {
+      "type": "number",
+      "default": 12
+     }
+    }
+   }
+  },
+  {
+   "name": "calculate_robotics_fleet_tco",
+   "description": "Compare purchased or rented robots against your own labor baseline and calculate grid energy and magnet mass.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "purchaseModel": {
+      "type": "string",
+      "enum": [
+       "purchase",
+       "raas"
+      ],
+      "description": "Commercial model"
+     },
+     "robots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000,
+      "description": "Robots in the fleet"
+     },
+     "months": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1200,
+      "description": "Model horizon (months)"
+     },
+     "purchasePerRobotUsd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Purchase cost per robot (USD)"
+     },
+     "annualMaintenancePerRobotUsd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Annual maintenance per robot (USD)"
+     },
+     "monthlyRentalPerRobotUsd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Monthly rental per robot (USD)"
+     },
+     "integrationUsd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000,
+      "description": "Fleet integration cost (USD)"
+     },
+     "scheduledHoursPerRobotYear": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 8784,
+      "description": "Scheduled hours per robot each year"
+     },
+     "uptimePct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Operating availability (%)"
+     },
+     "humanEquivalentRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Human-equivalent output per operating robot hour"
+     },
+     "loadedWageUsdPerHour": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Loaded equivalent human wage (USD/h)"
+     },
+     "averageDrawW": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000000,
+      "description": "Average operating draw per robot (W)"
+     },
+     "energyUsdPerKwh": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Marginal energy tariff (USD/kWh)"
+     },
+     "magnetKgPerRobot": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Documented magnets per robot (kg)"
+     }
+    },
+    "required": [
+     "purchaseModel",
+     "robots",
+     "months",
+     "integrationUsd",
+     "scheduledHoursPerRobotYear",
+     "uptimePct",
+     "humanEquivalentRatio",
+     "loadedWageUsdPerHour",
+     "averageDrawW",
+     "energyUsdPerKwh",
+     "magnetKgPerRobot"
+    ],
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "anyOf": [
+        {
+         "properties": {
+          "purchaseModel": {
+           "const": "purchase"
+          }
+         },
+         "required": [
+          "purchaseModel"
+         ]
+        }
+       ]
+      },
+      "then": {
+       "required": [
+        "purchasePerRobotUsd"
+       ]
+      }
+     },
+     {
+      "if": {
+       "anyOf": [
+        {
+         "properties": {
+          "purchaseModel": {
+           "const": "purchase"
+          }
+         },
+         "required": [
+          "purchaseModel"
+         ]
+        }
+       ]
+      },
+      "then": {
+       "required": [
+        "annualMaintenancePerRobotUsd"
+       ]
+      }
+     },
+     {
+      "if": {
+       "anyOf": [
+        {
+         "properties": {
+          "purchaseModel": {
+           "const": "raas"
+          }
+         },
+         "required": [
+          "purchaseModel"
+         ]
+        }
+       ]
+      },
+      "then": {
+       "required": [
+        "monthlyRentalPerRobotUsd"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "check_policy_standards",
+   "description": "Look up applicable global robotics safety, AI, RF, and export-control regulations (27 primary frameworks: ISO 25785-1, ISO 10218:2025, EU Machinery Reg 2023/1230, EU AI Act, ANSI/A3 R15.06/R15.08, NDAA Sec. 889/848, FCC Covered List, UL 3100/3300, OSHA, BIS EAR) by jurisdiction and deployment environment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Return a record by its exact identifier."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across code, authority, or requirement (e.g. 'ISO 25785', 'NDAA', 'EU 2027', 'battery', 'cybersecurity')."
+     },
+     "jurisdiction": {
+      "type": "string",
+      "enum": [
+       "International (ISO)",
+       "International (IEC)",
+       "United States",
+       "European Union",
+       "China",
+       "Japan & Korea"
+      ],
+      "description": "Filter by regulatory jurisdiction."
+     },
+     "environment": {
+      "type": "string",
+      "enum": [
+       "Industrial Caged",
+       "Human-Shared Factory",
+       "Public / Retail / Hospital",
+       "Defense & Federal (NDAA)",
+       "Home & Personal Care"
+      ],
+      "description": "Filter by target robot deployment environment."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "In Force",
+       "Upcoming Deadline",
+       "Draft / Under Revision",
+       "Published Standard"
+      ],
+      "description": "Filter by enforcement status."
+     },
+     "includeGlobalIso": {
+      "type": "boolean",
+      "default": true,
+      "description": "When filtering by a national/regional jurisdiction, also include applicable International (ISO) standards."
+     }
+    }
+   }
+  },
+  {
+   "name": "compare_humanoids",
+   "description": "Compare 2 to 4 flagship humanoid robots side-by-side across kinematics, mass, payload, DoF, compute, VLA stack, and disclosed unit price.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pair": {
+      "type": "string",
+      "description": "Exact sourced comparison pair ID, such as tesla-optimus-vs-figure-02."
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Array of humanoid robot IDs (e.g. ['droid-r2d3', 'tesla-optimus', 'figure-02', 'unitree-g1'])."
+     }
+    },
+    "anyOf": [
+     {
+      "required": [
+       "ids"
+      ]
+     },
+     {
+      "required": [
+       "pair"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "estimate_robotics_wire_and_bus",
+   "description": "Calculate a DC wire loop and compare CAN FD and EtherCAT line occupancy at the same robot control rate.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "awg": {
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 24,
+      "description": "Copper wire gauge (AWG)"
+     },
+     "loopLengthM": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 100000,
+      "description": "Total positive plus return length (m)"
+     },
+     "conductorTempC": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 100,
+      "description": "Conductor temperature (°C)"
+     },
+     "loadA": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Continuous load current (A)"
+     },
+     "supplyV": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10000,
+      "description": "Supply voltage (V)"
+     },
+     "jointCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096,
+      "description": "Joints on one bus"
+     },
+     "commandBytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64,
+      "description": "Command application bytes per joint"
+     },
+     "feedbackBytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64,
+      "description": "Feedback application bytes per joint"
+     },
+     "controlHz": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000000,
+      "description": "Target control cycles (Hz)"
+     },
+     "canNominalMbps": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 1,
+      "description": "CAN FD nominal rate (Mbit/s)"
+     },
+     "canBrs": {
+      "type": "string",
+      "enum": [
+       "enabled",
+       "disabled"
+      ],
+      "description": "CAN FD bit rate switch"
+     },
+     "canDataMbps": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 20,
+      "description": "CAN FD data rate (Mbit/s)"
+     }
+    },
+    "required": [
+     "awg",
+     "loopLengthM",
+     "conductorTempC",
+     "loadA",
+     "supplyV",
+     "jointCount",
+     "commandBytes",
+     "feedbackBytes",
+     "controlHz",
+     "canNominalMbps",
+     "canBrs"
+    ],
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "anyOf": [
+        {
+         "properties": {
+          "canBrs": {
+           "const": "enabled"
+          }
+         },
+         "required": [
+          "canBrs"
+         ]
+        }
+       ]
+      },
+      "then": {
+       "required": [
+        "canDataMbps"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "find_robotics_catalog_alternatives",
+   "description": "Return verified allied-tagged components with the same catalog category and subcategory.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Exact catalog ID, part number or cell ID for the selected collection."
+     },
+     "manufacturer": {
+      "type": "string",
+      "description": "Optional exact manufacturer to disambiguate an MPN."
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "find_supply_chain_components",
+   "description": "Search Tier-1 humanoid and robotics hardware supply-chain components and suppliers (reducers, roller screws, motors, silicon, 3D LiDAR, tactile, batteries) with optional NDAA/allied sourcing filter.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Keyword across vendor, component name, specs, or adopters."
+     },
+     "layer": {
+      "type": "string",
+      "description": "Subsystem layer filter (e.g. 'Actuators', 'Compute', 'Vision', 'Tactile', 'Power')."
+     },
+     "ndaaAlignedOnly": {
+      "type": "boolean",
+      "description": "Exclude China-headquartered suppliers to show US, Europe, UK, Japan, Korea, Taiwan, Australia, Israel, and Canada options."
+     }
+    }
+   }
+  },
+  {
+   "name": "generate_hardware_blueprint",
+   "description": "Synthesize a complete robotics or hardware architecture blueprint (datasheet-verified BOM from 1619 SKUs, logical wiring, dimensioned mechanical envelopes, matched open-source repos, and assembly steps) from a natural-language prompt, or list all 28 canonical reference blueprints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "Plain-language hardware/robot design brief (e.g. '12-DoF NDAA QDD biped with 3D LiDAR and voice array'). Omit to list reference blueprints."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "proto-open",
+       "industrial-ethercat",
+       "ndaa-allied",
+       "vla-research"
+      ],
+      "default": "proto-open",
+      "description": "Hardware synthesis profile."
+     },
+     "ndaaOnly": {
+      "type": "boolean",
+      "description": "Screen and replace non-allied parts with NDAA-allied catalog drop-ins."
+     },
+     "seedPartId": {
+      "type": "string",
+      "description": "Optional HUMANOIDS.ORG catalog part ID to anchor the blueprint around."
+     }
+    }
+   }
+  },
+  {
+   "name": "get_2045_humanoid_forecast",
+   "description": "Retrieve HUMANOIDS.ORG's 2026–2045 interactive humanoid trajectory scenario model (Baseline Consensus, Accelerated VLA, or Supply-Constrained) covering US/Allied vs. China capability scores, BOM cost-down, effective $/hr, grid TWh, NdFeB demand, 14 vertical unlock years, and playable /game companion.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scenario": {
+      "type": "string",
+      "enum": [
+       "baseline",
+       "accelerated",
+       "constrained"
+      ],
+      "default": "baseline",
+      "description": "Forecast scenario mode."
+     },
+     "year": {
+      "type": "integer",
+      "description": "Optional specific milestone year (2026, 2027, 2029, 2032, 2036, 2040, 2045)."
+     }
+    }
+   }
+  },
+  {
+   "name": "get_company_profile",
+   "description": "Retrieve a complete verified profile for a robotics company by slug id or name, including primary references, linked robots, documented hardware and software, and sector peers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "idOrName": {
+      "type": "string",
+      "description": "Company id slug (e.g. 'droid-org', 'figure-ai', 'galbot', 'harmonic-drive-systems') or company name."
+     }
+    },
+    "required": [
+     "idOrName"
+    ]
+   }
+  },
+  {
+   "name": "get_public_data_package",
+   "description": "Get the version, collection counts, SHA-256 digest, and download URLs for the complete public robotics data package.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_robotics_analytics",
+   "description": "Return live real-data analytics & macro robotics benchmarks: humanoid spec medians/leaders, actuator paradigm splits, 1995–2026 global founding velocity across 813 companies, top 15 robotics nations, 11-sector NDAA vs. China splits, and official IFR World Robotics annual installations (5M operational stock) & robot density.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "section": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "humanoids",
+       "founding",
+       "countries",
+       "sectors",
+       "ifr",
+       "capital"
+      ],
+      "default": "summary",
+      "description": "Specific analytics slice to return ('capital' returns Funding Today vs. Road to 1 Billion Robots model)."
+     }
+    }
+   }
+  },
+  {
+   "name": "get_robotics_catalog_part",
+   "description": "Get a verified hardware SKU by an exact catalog ID or manufacturer part number.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Exact catalog ID, part number or cell ID for the selected collection."
+     },
+     "manufacturer": {
+      "type": "string",
+      "description": "Optional exact manufacturer to disambiguate an MPN."
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_humanoid_robots",
+   "description": "Search 66 humanoid dossiers, 87 robotics platforms, or 36 dexterous hands with published specifications and source links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Search model, manufacturer or robotics platform details."
+     },
+     "collection": {
+      "type": "string",
+      "enum": [
+       "humanoids",
+       "atlas",
+       "hands"
+      ],
+      "default": "humanoids"
+     },
+     "id": {
+      "type": "string",
+      "description": "Return the exact dossier record with this ID."
+     },
+     "category": {
+      "type": "string",
+      "description": "Filter Atlas categories or hand drive types."
+     },
+     "region": {
+      "type": "string",
+      "description": "Region filter ('North America', 'Asia-Pacific', 'Europe', 'Middle East')."
+     },
+     "stage": {
+      "type": "string",
+      "description": "Deployment stage ('Mass Production', 'Commercial Pilot', 'Pre-Production', 'R&D / Prototype')."
+     },
+     "minPayloadKg": {
+      "type": "number",
+      "description": "Minimum payload capacity in kg."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_public_robotics_equities",
+   "description": "Query HUMANOIDS.ORG's 353 publicly traded robotics & supply-chain stock tickers across 25+ global exchanges and 6 Physical AI thematic baskets, with optional US/Allied NDAA exchange filter.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Search keyword across company name, ticker, exchange, or products (e.g. 'TYO', 'NVDA', 'reducer', 'LiDAR')."
+     },
+     "exchangeRegion": {
+      "type": "string",
+      "enum": [
+       "United States",
+       "Japan",
+       "China & Hong Kong",
+       "Europe & UK",
+       "South Korea",
+       "Rest of World"
+      ],
+      "description": "Filter by exchange region."
+     },
+     "basket": {
+      "type": "string",
+      "enum": [
+       "Humanoids & Embodied AI",
+       "Industrial Arms & Integrators",
+       "Warehouse & Intralogistics",
+       "Surgical & Medical",
+       "Autonomous, Aerial & Defense",
+       "Actuators, Magnets & Supply Chain"
+      ],
+      "description": "Filter by Physical AI thematic market basket."
+     },
+     "ndaaOnly": {
+      "type": "boolean",
+      "description": "Return only US/Allied non-China-domiciled listings."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20
+     }
+    }
+   }
+  },
+  {
+   "name": "list_robotics_battery_cells",
+   "description": "Read published quantitative cell profiles and their test conditions for the battery architect.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Exact catalog ID, part number or cell ID for the selected collection."
+     },
+     "manufacturer": {
+      "type": "string",
+      "description": "Optional exact manufacturer to disambiguate an MPN."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_robotics_events",
+   "description": "List verified 2026–2027 global robotics conferences, trade expos, competitions, and binding regulatory deadlines (51 milestones including Future of Humanoids Summit D.C. 02.22.27, ICRA, IROS, CoRL, GTC, Automate, Automatica, RoboCup) with direct .ics calendar links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Return a record by its exact identifier."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across event name, city, organizer, or focus (e.g. 'Munich', 'humanoid', 'EU', 'ICRA')."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "Humanoids & Physical AI",
+       "Academic & Research",
+       "Industrial & Trade Expo",
+       "Competitions",
+       "Regulatory Deadline"
+      ],
+      "description": "Filter by event track/category."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "North America",
+       "Europe",
+       "Asia-Pacific",
+       "Latin America",
+       "Middle East & Africa"
+      ],
+      "description": "Filter by geographic region."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_robotics_transmission_ratings",
+   "description": "List exact actuator and transmission model ratings with variants, measurement bases and manufacturer sources.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Exact catalog ID, part number or cell ID for the selected collection."
+     },
+     "manufacturer": {
+      "type": "string",
+      "description": "Optional exact manufacturer to disambiguate an MPN."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "model_embodied_ai_compute_and_data",
+   "description": "Embodied AI data-factory & edge-compute simulator modeling humanoid teleop trajectory collection costs, synthetic sim-to-real multipliers, onboard AI silicon battery share (Jetson AGX Thor 2,070 FP4 TFLOPS, Orin, Qualcomm IQ-9075, Horizon J6P), published robotics datasets (AgiBot World, π0, OXE, DROID), and the 1 Hz–20 kHz control loop stack.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetRealTeleopHours": {
+      "type": "number",
+      "minimum": 1000,
+      "maximum": 5000000,
+      "default": 100000,
+      "description": "Target usable real-world robot teleoperation hours to collect."
+     },
+     "teleopOperatorHourlyUsd": {
+      "type": "number",
+      "minimum": 6,
+      "maximum": 65,
+      "default": 22,
+      "description": "Loaded hourly wage per human teleoperator in USD."
+     },
+     "collectionStations": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 2000,
+      "default": 200,
+      "description": "Number of active robot data-collection stations/rigs."
+     },
+     "rigCapexPerStationUsd": {
+      "type": "number",
+      "minimum": 5000,
+      "maximum": 200000,
+      "default": 35000,
+      "description": "Hardware capital cost per data-collection robot rig in USD."
+     },
+     "simSyntheticMultiplier": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20,
+      "description": "Synthetic sim-to-real trajectory amplification multiplier."
+     },
+     "onboardComputeWatts": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 300,
+      "default": 100,
+      "description": "Onboard AI compute silicon power draw in watts (e.g. 100W Jetson Thor)."
+     },
+     "totalRobotPowerWatts": {
+      "type": "number",
+      "minimum": 150,
+      "maximum": 1200,
+      "default": 450,
+      "description": "Total average active humanoid electrical draw in watts."
+     }
+    }
+   }
+  },
+  {
+   "name": "model_humanoid_physics_and_materials",
+   "description": "First-principles physics & raw-materials calculator for scaling humanoid fleets (10M to 3B robots) grounded in official IEA 2025 grid electricity, sintered NdFeB permanent magnet (385,000 t/yr global, 94% China concentration), lithium-ion battery demand (1,500 GWh/yr), cell Wh/kg shift runtime, and actuator architectures.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fleetMillions": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3000,
+      "default": 1000,
+      "description": "Target installed humanoid fleet size in millions (e.g. 10, 100, 1000 for 1B, 3000 for 3B)."
+     },
+     "avgPowerWatts": {
+      "type": "number",
+      "minimum": 150,
+      "maximum": 1500,
+      "default": 450,
+      "description": "Average active electrical power draw per humanoid in watts."
+     },
+     "hoursPerDay": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 24,
+      "default": 10,
+      "description": "Active operating hours per day."
+     },
+     "operatingDaysPerYear": {
+      "type": "number",
+      "minimum": 100,
+      "maximum": 365,
+      "default": 330,
+      "description": "Active operating days per year."
+     },
+     "magnetKgPerRobot": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 6,
+      "default": 2.8,
+      "description": "Kilograms of sintered NdFeB permanent magnets across actuators per humanoid."
+     },
+     "batteryKwhPerRobot": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 6,
+      "default": 2.5,
+      "description": "Onboard battery pack energy capacity per humanoid in kWh."
+     },
+     "lifespanYears": {
+      "type": "number",
+      "minimum": 4,
+      "maximum": 15,
+      "default": 8,
+      "description": "Hardware replacement lifespan in years used for steady-state annual material build rates."
+     },
+     "batteryPackKg": {
+      "type": "number",
+      "minimum": 4,
+      "maximum": 22,
+      "default": 10,
+      "description": "Torso battery pack mass in kg used to evaluate untethered shift hours across battery chemistries."
+     }
+    }
+   }
+  },
+  {
+   "name": "model_labor_wage_crossover",
+   "description": "Interactive physical-labor economics calculator comparing humanoid effective cost per human-equivalent hour against 9 official U.S. BLS OEWS May 2024 physical occupations (14.3M U.S. workers), BLS ECEC benefits burden (29.7%), Deloitte/NAM 1.9M unfilled factory jobs, and UN 2024–2050 aging cliffs vs. IFR robot density.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unitCapexUsd": {
+      "type": "number",
+      "minimum": 5000,
+      "maximum": 250000,
+      "default": 35000,
+      "description": "Humanoid hardware acquisition CapEx in USD (e.g. 17000 for BofA 2030 target, 35000 for 2027 commercial, 120000 for 2025 pilot)."
+     },
+     "lifespanYears": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 12,
+      "default": 5,
+      "description": "Useful hardware depreciation lifespan in years."
+     },
+     "shiftsPerDay": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "default": 2,
+      "description": "Number of 8-hour daily shifts (1, 2, or 3)."
+     },
+     "productivityRatio": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 1.5,
+      "default": 0.75,
+      "description": "Robot task throughput relative to 1 human worker (e.g. 0.50 = half human speed, 1.00 = parity)."
+     },
+     "robotsPerSupervisor": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 10,
+      "description": "Fleet autonomy ratio: number of robots supervised per 1 remote/floor human operator."
+     },
+     "employerBurdenMultiplier": {
+      "type": "number",
+      "minimum": 1.15,
+      "maximum": 1.5,
+      "default": 1.35,
+      "description": "Employer payroll taxes + benefits multiplier over base wage (BLS ECEC implies ~1.42x)."
+     }
+    }
+   }
+  },
+  {
+   "name": "search_benchmarks",
+   "description": "Search HUMANOIDS.ORG's 32 open standardized robotics/VLA evaluation benchmarks (HumanoidBench, MuJoCo Playground, Isaac Lab, BEHAVIOR-1K, LIBERO, SIMPLER, RoboCasa, RoboTwin 2.0, ManiSkill3) plus physical competitions and the 4-tier autonomy verification rubric.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Return a record by its exact identifier."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across benchmark name, simulator, robot morphology, or metric (e.g. 'MuJoCo', 'Unitree', 'VLA', 'bimanual')."
+     },
+     "domain": {
+      "type": "string",
+      "enum": [
+       "Whole-Body Humanoid",
+       "Bimanual Manipulation",
+       "Household & Long-Horizon",
+       "VLA & Language Reasoning",
+       "Real-to-Sim Evaluation",
+       "GPU Physics & RL"
+      ],
+      "description": "Filter by exact benchmark domain."
+     },
+     "simulator": {
+      "type": "string",
+      "description": "Filter by physics engine or simulator (e.g. 'MuJoCo', 'SAPIEN', 'Isaac')."
+     },
+     "includePhysicalCompetitions": {
+      "type": "boolean",
+      "default": true,
+      "description": "Include real-world physical competitions and the 4-tier Teleop vs. 1x Autonomy rubric."
+     }
+    }
+   }
+  },
+  {
+   "name": "search_deployments",
+   "description": "Search 130 source-verified real-world factory pilots, commercial RaaS contracts, and multi-site scaled robotics deployments (Figure × BMW, Agility × GXO, Apptronik × Mercedes, UBTECH × BYD/Zeekr, Kawada NEXTAGE, Symbotic × Walmart, Waymo, Zipline, Intuitive Surgical).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Return a record by its exact identifier."
+     },
+     "q": {
+      "type": "string",
+      "description": "Search keyword across OEM, customer partner, location, or task (e.g. 'BMW', 'GXO', 'Walmart', 'automotive')."
+     },
+     "vertical": {
+      "type": "string",
+      "enum": [
+       "Automotive Manufacturing",
+       "Industrial Manufacturing",
+       "3PL & Warehousing",
+       "Retail & Commercial Service",
+       "Healthcare & Surgical",
+       "Autonomous Mobility & Delivery",
+       "Agriculture & Industrial Field"
+      ],
+      "description": "Filter by deployment vertical."
+     },
+     "maturity": {
+      "type": "string",
+      "enum": [
+       "Multi-Site Scaled Production",
+       "Commercial RaaS Contract",
+       "Commercial Deployment",
+       "On-Site Customer Pilot",
+       "Internal Factory Trial",
+       "Announced Program"
+      ],
+      "description": "Filter by commercialization maturity tier."
+     },
+     "robotClass": {
+      "type": "string",
+      "enum": [
+       "Bipedal Humanoid",
+       "Wheeled / Pedestal Humanoid",
+       "Warehouse & Mobile Manipulator",
+       "Fixed Industrial / Collaborative Robot",
+       "Surgical / Autonomous / Field"
+      ],
+      "description": "Filter by robot form factor class."
+     }
+    }
+   }
+  },
+  {
+   "name": "search_engineering_articles",
+   "description": "Search or retrieve HUMANOIDS.ORG's 24 long-form, primary-source robotics engineering guides. Pass exact slug for sections, equations, comparison tables, primary citations, and reference blueprints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection": {
+      "type": "string",
+      "enum": [
+       "articles",
+       "glossary"
+      ],
+      "description": "Select engineering articles or glossary terms."
+     },
+     "id": {
+      "type": "string",
+      "description": "Exact term ID when collection is glossary."
+     },
+     "slug": {
+      "type": "string",
+      "description": "Exact article slug to retrieve the full structured engineering guide."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "Hardware & Actuators",
+       "Sourcing & Supply Chain",
+       "Embodied AI & Open Source",
+       "Policy, Safety & Economics",
+       "Actuation",
+       "Control",
+       "Communications",
+       "Sensing & Safety",
+       "Power",
+       "Materials & Design",
+       "Embodied AI",
+       "Policy & Sourcing"
+      ],
+      "description": "Filter by engineering topic category."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across title, summary, takeaways, or section headings."
+     }
+    }
+   }
+  },
+  {
+   "name": "search_hardware_sourcing",
+   "description": "Search 140 verified global robotics hardware distributors, fabricators, OEM stores, and testing labs, plus 14 prototype-to-production procurement playbooks.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "vendorType": {
+      "type": "string",
+      "enum": [
+       "Global Electronics Distributors",
+       "Mechanical, Motion & Bearings",
+       "Custom CNC, Sheet Metal & 3D Print",
+       "PCB & PCBA Fabrication",
+       "Robotics Direct OEM & Dev Stores",
+       "Wire Harnesses, Batteries & Magnets",
+       "Certification, EMC & Safety Testing",
+       "global-electronics-distributors",
+       "mechanical-motion-bearings",
+       "custom-cnc-sheet-metal-3d-print",
+       "pcb-pcba-fabrication",
+       "robotics-direct-oem-dev-stores",
+       "wire-harnesses-batteries-magnets",
+       "certification-emc-safety-testing"
+      ],
+      "description": "Filter by a sourcing category name or index slug."
+     },
+     "moqProfile": {
+      "type": "string",
+      "enum": [
+       "No MOQ / Single-Unit",
+       "Low Prototype MOQ",
+       "Volume / OEM RFQ"
+      ],
+      "description": "Filter by minimum order quantity profile."
+     },
+     "ndaaOnly": {
+      "type": "boolean",
+      "description": "Filter to suppliers headquartered in allied countries. Confirm contract-specific eligibility and production origin separately."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across vendor profiles and procurement playbooks."
+     },
+     "playbook": {
+      "type": "string",
+      "enum": [
+       "actuators-motors-gearboxes",
+       "motor-drives-custom-pcba",
+       "structural-frames-carbon-bearings",
+       "vision-lidar-imu-tactile",
+       "batteries-bms-harnesses",
+       "ndaa-defense-federal-compliance",
+       "frameless-motor-magnet-gearbox",
+       "joint-flex-harness-slip-ring",
+       "battery-pack-test-certification",
+       "machinery-functional-safety-testing",
+       "structural-frame-production",
+       "sensor-head-optics-gmsl-thermal",
+       "ems-production-transfer",
+       "dual-source-origin-risk"
+      ],
+      "description": "Return a single procurement playbook by ID."
+     }
+    }
+   }
+  },
+  {
+   "name": "search_open_source_library",
+   "description": "Search HUMANOIDS.ORG's 260 link-verified open-source robotics & humanoid GitHub/Hugging Face repositories (open bipeds, arms, hands, LeRobot/openpi/GR00T VLAs, MuJoCo/Isaac Lab/Genesis sims, ROS 2, Zenoh & FOC firmware).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "Open Humanoids & Bipeds",
+       "Open Arms, Quads & Teleop",
+       "Open Hands & Tactile",
+       "VLAs, RL & Imitation Frameworks",
+       "Simulators & Physics Engines",
+       "Middleware, Firmware & Tooling",
+       "humanoids-bipeds",
+       "arms-quads-teleop",
+       "hands-tactile",
+       "vlas-rl-imitation",
+       "simulators-physics",
+       "middleware-firmware-tooling"
+      ],
+      "description": "Filter by a robotics repository category name or its index URL slug."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "Hardware + Software",
+       "Software / AI",
+       "Dataset / Weights",
+       "Firmware / Control"
+      ],
+      "description": "Filter by project type."
+     },
+     "hasBom": {
+      "type": "boolean",
+      "description": "Only return open hardware repos with publicly documented BOM costs."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across repo name, maintainer, license, stack tag, or description."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20
+     }
+    }
+   }
+  },
+  {
+   "name": "search_robot_comparisons",
+   "description": "Find sourced head-to-head robot comparisons by model name, manufacturer, or engineering focus.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Search robot models, companies, and comparison summaries."
+     },
+     "focus": {
+      "type": "string",
+      "description": "Exact comparison focus group."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "search_robotics_careers",
+   "description": "Explore 6 humanoid & robotics engineering skill tracks, official U.S. BLS OEWS robotics wage benchmarks, open-source skill repos, and 32 official company careers portals. Use collection research-labs to query 110 research teams and their documented projects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection": {
+      "type": "string",
+      "enum": [
+       "careers",
+       "research-labs"
+      ],
+      "default": "careers",
+      "description": "Choose company careers or academic and corporate research labs."
+     },
+     "id": {
+      "type": "string",
+      "description": "Canonical research lab identifier when collection is research-labs."
+     },
+     "track": {
+      "type": "string",
+      "enum": [
+       "wbc-rl",
+       "embodied-vla",
+       "actuators-mechatronics",
+       "embedded-ethercat",
+       "safety-iso",
+       "field-integration"
+      ],
+      "description": "Filter by engineering discipline track."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "North America",
+       "Europe",
+       "Asia-Pacific",
+       "Latin America",
+       "Middle East & Africa",
+       "Europe & UK"
+      ],
+      "description": "Filter by region. Use Europe for research labs and Europe & UK for company careers."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across company name, city, or technical focus."
+     }
+    }
+   }
+  },
+  {
+   "name": "search_robotics_companies",
+   "description": "Search and filter HUMANOIDS.ORG's verified global robotics industry directory (1640 companies across 11 sectors and 86 countries).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Free-text query across company name, flagship robots, ticker, city, or summary."
+     },
+     "sector": {
+      "type": "string",
+      "enum": [
+       "Humanoid OEM",
+       "Industrial & Cobot",
+       "Quadruped & Legged",
+       "Warehouse & AMR",
+       "Embodied AI & Software",
+       "Surgical & Rehab",
+       "Autonomous & Service",
+       "Aerial, Defense & Space",
+       "Ag, Construction & Field",
+       "Dexterous Hands",
+       "Supply Chain & Silicon"
+      ],
+      "description": "Filter by exact industry sector."
+     },
+     "region": {
+      "type": "string",
+      "enum": [
+       "North America",
+       "China",
+       "Europe & UK",
+       "Japan & Korea",
+       "Rest of World"
+      ],
+      "description": "Filter by region."
+     },
+     "country": {
+      "type": "string",
+      "description": "Filter by country name (e.g. 'United States', 'China', 'Germany', 'Japan')."
+     },
+     "publicOnly": {
+      "type": "boolean",
+      "description": "Return only publicly traded companies or subsidiaries with parent stock tickers."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 15
+     }
+    }
+   }
+  },
+  {
+   "name": "search_robotics_parts",
+   "description": "Search HUMANOIDS.ORG's 1619 datasheet-verified robotics & humanoid hardware SKUs (QDD/harmonic/roller-screw actuators, ODrive/Moteus/EtherCAT drives, 3D LiDAR, RealSense/ZED, tactile/F-T sensors, Jetson Thor, Molicel cells & hands) with interface, category, allied sourcing, and pricing filters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "Actuators & Reducers",
+       "Motor Drives & Fieldbus",
+       "Vision, LiDAR & IMUs",
+       "Force, Torque & Tactile",
+       "Compute, Power & Batteries",
+       "Hands, Bearings & Mechanics"
+      ],
+      "description": "Filter by hardware subsystem category."
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "ethercat",
+       "can-fd",
+       "gmsl2",
+       "ros2",
+       "rs485",
+       "usb3",
+       "poe"
+      ],
+      "description": "Filter by documented interface or protocol."
+     },
+     "index": {
+      "type": "string",
+      "enum": [
+       "actuators-reducers",
+       "motor-drives-fieldbus",
+       "vision-lidar-imus",
+       "force-torque-tactile",
+       "compute-power-batteries",
+       "hands-bearings-mechanics",
+       "ethercat",
+       "can-fd",
+       "gmsl2",
+       "ros2",
+       "rs485",
+       "usb3",
+       "poe",
+       "ndaa"
+      ],
+      "description": "Query a category, protocol, or allied sourcing index."
+     },
+     "priceType": {
+      "type": "string",
+      "enum": [
+       "Published MSRP",
+       "Distributor Tier",
+       "OEM RFQ",
+       "Open BOM"
+      ],
+      "description": "Filter by pricing availability."
+     },
+     "ndaaOnly": {
+      "type": "boolean",
+      "description": "Return NDAA-allied parts only."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across SKU, manufacturer, interface, or spec (e.g. 'EtherCAT', 'AK80', 'ODrive', 'Thor', 'Molicel')."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20
+     }
+    }
+   }
+  },
+  {
+   "name": "search_robotics_timeline",
+   "description": "Search HUMANOIDS.ORG's 67-milestone verified chronological history of robotics & humanoids from 1961 (Unimate) through 2027 (EU Machinery Regulation & D.C. Summit '27).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Return a record by its exact identifier."
+     },
+     "era": {
+      "type": "string",
+      "enum": [
+       "Industrial Origins (1961–1995)",
+       "Bipedal Pioneers (1996–2012)",
+       "Dynamic Control & QDD (2013–2021)",
+       "VLA & Commercial Pilots (2022–2024)",
+       "Scale & Foundation Era (2025–2026)",
+       "2027 Global Milestones"
+      ],
+      "description": "Filter by historical era."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "Hardware Breakthrough",
+       "AI & Software",
+       "Commercial Deployment",
+       "Policy & Capital"
+      ],
+      "description": "Filter by milestone category."
+     },
+     "fromYear": {
+      "type": "integer",
+      "minimum": 1960,
+      "maximum": 2027,
+      "description": "Minimum year inclusive."
+     },
+     "toYear": {
+      "type": "integer",
+      "minimum": 1960,
+      "maximum": 2027,
+      "description": "Maximum year inclusive."
+     },
+     "q": {
+      "type": "string",
+      "description": "Keyword across title, organization, robot, or significance (e.g. 'ASIMO', 'QDD', 'VLA', '2027')."
+     }
+    }
+   }
+  },
+  {
+   "name": "size_battery_pack",
+   "description": "Compare series and parallel configurations for 48 V, 72 V and 96 V class robots using published cell data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cellId": {
+      "type": "string",
+      "enum": [
+       "molicel-p45b",
+       "samsung-50s",
+       "amprius-sicore-sa04",
+       "lg-m50lt",
+       "eve-lf105"
+      ],
+      "description": "Published cell model"
+     },
+     "series": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "description": "Cells in series"
+     },
+     "parallel": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Cells in parallel"
+     },
+     "averageWatts": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10000000,
+      "description": "Average load (W)"
+     },
+     "usableEnergyPct": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 100,
+      "description": "Usable fraction of nominal energy (%)"
+     },
+     "packHardwareKg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Enclosure, BMS and harness mass (kg)"
+     },
+     "assemblyLimitA": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000000,
+      "description": "Verified assembly continuous current limit (A)"
+     }
+    },
+    "required": [
+     "cellId",
+     "series",
+     "parallel",
+     "averageWatts",
+     "usableEnergyPct"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "size_joint_actuator",
+   "description": "Size a rotary robot joint and compare the output demand with published actuator and reducer ratings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lengthM": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 100,
+      "description": "Joint to payload (m)"
+     },
+     "linkMassKg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Uniform link mass (kg)"
+     },
+     "payloadKg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "End payload mass (kg)"
+     },
+     "accelerationRadS2": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Peak angular acceleration (rad/s²)"
+     },
+     "angleFromDownDeg": {
+      "type": "number",
+      "minimum": -360,
+      "maximum": 360,
+      "description": "Angle from vertically downward (°)"
+     },
+     "outputSpeedRpm": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Target joint speed (rpm)"
+     },
+     "gearRatio": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 10000,
+      "description": "Motor speed ÷ joint speed"
+     },
+     "efficiencyPct": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 100,
+      "description": "Transmission efficiency (%)"
+     },
+     "peakDutyPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Peak-load duty cycle (%)"
+     },
+     "motorKtNmPerA": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 10000,
+      "description": "Motor torque constant (N·m/A)"
+     },
+     "motorKvRpmPerV": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 1000000,
+      "description": "Motor speed constant (rpm/V)"
+     },
+     "equivalentResistanceOhm": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Equivalent winding resistance (Ω)"
+     },
+     "supplyVoltageV": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 100000,
+      "description": "Supply voltage for catalog screening (V)"
+     }
+    },
+    "required": [
+     "lengthM",
+     "linkMassKg",
+     "payloadKg",
+     "accelerationRadS2",
+     "angleFromDownDeg",
+     "outputSpeedRpm",
+     "gearRatio",
+     "efficiencyPct",
+     "peakDutyPct"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

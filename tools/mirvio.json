@@ -1,0 +1,1424 @@
+{
+ "server": "Mirvio Cloud Video & Audio Tools",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "confirm_upload",
+   "title": "Confirm an uploaded file",
+   "description": "Confirms an upload with the receipt the upload address returned. Only confirmed uploads can be processed. Free.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "uploadId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{48}$"
+     },
+     "sizeBytes": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+     },
+     "receipt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     }
+    },
+    "required": [
+     "uploadId",
+     "sizeBytes",
+     "sha256",
+     "receipt"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "create_upload",
+   "title": "Start a file upload",
+   "description": "Creates a one-hour signed upload address for one file (max 2 GB; 250 MB on the free trial). Upload the bytes with the returned curl command, then pass its JSON output to confirm_upload. Free; daily upload limits apply.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "filename": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[^/\\\\\\x00-\\x1f]+$"
+     },
+     "contentType": {
+      "type": "string",
+      "pattern": "^(video|audio|image)\\/[a-zA-Z0-9.+-]+$|^application\\/(pdf|octet-stream|vnd\\.[a-zA-Z0-9.+-]+)$"
+     },
+     "sizeBytes": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 2147483648
+     }
+    },
+    "required": [
+     "filename",
+     "contentType",
+     "sizeBytes"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false
+   }
+  },
+  {
+   "name": "get_account",
+   "title": "Account and remaining video jobs",
+   "description": "Shows your Mirvio plan, remaining video jobs, and the cost of each tool. Free.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_capabilities",
+   "title": "Supported operations, limits, and effect recipes",
+   "description": "Lists cloud operations, output costs, and example options for RGB Glitch Scan and Side Voice + Center Layer. Free; creates no jobs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_download_url",
+   "title": "Get a result download link",
+   "description": "Returns a signed download link for one finished job. The link is valid for 5 minutes; call again for a new link. Results expire 24 hours after completion. Free.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "required": [
+     "jobId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_job_status",
+   "title": "Check job status",
+   "description": "Shows the status of each job in a batch: queued, running, done, failed, canceled, or expired. failed and canceled jobs returned their video job. expired means a finished result passed its 24-hour download window; that video job is not returned. Free.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "batchId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "required": [
+     "batchId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "prepare_swipeharbor_remake_plan",
+   "title": "Prepare SwipeHarbor → Mirvio creative remake plan",
+   "description": "Takes a SwipeHarbor creative hook, optional CTA, vertical, network, and reference URL and returns a structured Mirvio creative production checklist with recommended aspect ratios and safe zones from /api/public/ad-specs.json, 3 hook-variation rewrites, Script Diff comparison prompts, and direct Mirvio tool deep links. Free; creates no jobs.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "hook": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "description": "Opening 0–10s hook from a SwipeHarbor reference creative (1–240 chars)."
+     },
+     "cta": {
+      "description": "Primary call-to-action from the reference creative (<=80 chars).",
+      "type": "string",
+      "maxLength": 80
+     },
+     "vertical": {
+      "description": "Offer vertical slug (e.g. health-wellness, finance, home-services, supplements).",
+      "type": "string",
+      "maxLength": 48
+     },
+     "network": {
+      "description": "Target ad network or native placement (newsbreak, rumble, youtube, taboola, meta, outbrain, mgid, revcontent, dianomi, smartnews, tiktok, msn-native, msn_native, yahoo-native, yahoo_native).",
+      "type": "string",
+      "enum": [
+       "youtube",
+       "meta",
+       "newsbreak",
+       "rumble",
+       "taboola",
+       "outbrain",
+       "mgid",
+       "revcontent",
+       "dianomi",
+       "smartnews",
+       "msn",
+       "yahoo",
+       "msn-native",
+       "msn_native",
+       "yahoo-native",
+       "yahoo_native",
+       "tiktok"
+      ]
+     },
+     "creativeUrl": {
+      "description": "Optional HTTP/HTTPS reference creative URL (credentials and sensitive query parameters are stripped).",
+      "type": "string",
+      "maxLength": 2048
+     }
+    },
+    "required": [
+     "hook"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "submit_jobs",
+   "title": "Run cloud video and audio jobs",
+   "description": "Queues 1-10 operations (at most 40 cloud outputs). Supports reframe, compress, metadata, creative_mesh, audio_mesh, thumbnails, audio_split, video_join, and audio_join. Call get_capabilities for descriptions and effect recipes. COST: one video job per Creative Mesh variant, one per other operation. acknowledgeVideoJobs must equal this total. A failed or timed-out job returns its allowance; finished jobs keep their charge. Reuse requestKey with identical options for a safe retry without another charge. Upload and confirm all source and overlay files first.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "requestKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$",
+      "description": "Your own unique key for this submission (8-64 letters, digits, - or _). Reuse it to retry safely; a new key starts a new paid run."
+     },
+     "operations": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "reframe"
+          },
+          "uploadId": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{48}$"
+          },
+          "targetAspectRatio": {
+           "type": "string",
+           "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+           ]
+          },
+          "fillMode": {
+           "default": "blurpad",
+           "type": "string",
+           "enum": [
+            "crop",
+            "blurpad"
+           ]
+          }
+         },
+         "required": [
+          "kind",
+          "uploadId",
+          "targetAspectRatio"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "compress"
+          },
+          "uploadId": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{48}$"
+          },
+          "targetSizeBytes": {
+           "type": "integer",
+           "minimum": 100000,
+           "maximum": 1073741824
+          },
+          "qualityFloor": {
+           "default": "medium",
+           "type": "string",
+           "enum": [
+            "high",
+            "medium",
+            "low"
+           ]
+          }
+         },
+         "required": [
+          "kind",
+          "uploadId",
+          "targetSizeBytes"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "metadata"
+          },
+          "uploadId": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{48}$"
+          }
+         },
+         "required": [
+          "kind",
+          "uploadId"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "uploadId": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{48}$"
+          },
+          "kind": {
+           "type": "string",
+           "const": "creative_mesh"
+          },
+          "preset": {
+           "type": "string",
+           "enum": [
+            "subtle",
+            "balanced",
+            "aggressive"
+           ]
+          },
+          "platform": {
+           "default": "meta",
+           "type": "string",
+           "enum": [
+            "meta",
+            "tiktok",
+            "youtube"
+           ]
+          },
+          "variants": {
+           "default": 1,
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 10
+          },
+          "options": {
+           "default": {
+            "processingVersion": "creative-mesh-v1"
+           },
+           "type": "object",
+           "properties": {
+            "processingVersion": {
+             "type": "string",
+             "enum": [
+              "remesh-v2",
+              "creative-mesh-v1"
+             ]
+            },
+            "timing": {
+             "oneOf": [
+              {
+               "type": "object",
+               "properties": {
+                "mode": {
+                 "type": "string",
+                 "const": "factor"
+                },
+                "factor": {
+                 "type": "number",
+                 "minimum": 0.5,
+                 "maximum": 4
+                }
+               },
+               "required": [
+                "mode",
+                "factor"
+               ]
+              },
+              {
+               "type": "object",
+               "properties": {
+                "mode": {
+                 "type": "string",
+                 "const": "fit_duration"
+                },
+                "durationSec": {
+                 "type": "number",
+                 "exclusiveMinimum": 0,
+                 "maximum": 21600
+                }
+               },
+               "required": [
+                "mode",
+                "durationSec"
+               ]
+              }
+             ]
+            },
+            "remeshTarget": {
+             "oneOf": [
+              {
+               "type": "object",
+               "properties": {
+                "mode": {
+                 "type": "string",
+                 "const": "none"
+                }
+               },
+               "required": [
+                "mode"
+               ]
+              },
+              {
+               "type": "object",
+               "properties": {
+                "mode": {
+                 "type": "string",
+                 "const": "standard"
+                }
+               },
+               "required": [
+                "mode"
+               ]
+              },
+              {
+               "type": "object",
+               "properties": {
+                "mode": {
+                 "type": "string",
+                 "const": "strong"
+                }
+               },
+               "required": [
+                "mode"
+               ]
+              },
+              {
+               "type": "object",
+               "properties": {
+                "mode": {
+                 "type": "string",
+                 "const": "custom"
+                },
+                "threshold": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 100
+                }
+               },
+               "required": [
+                "mode",
+                "threshold"
+               ]
+              }
+             ]
+            },
+            "targetVisualDiffPct": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "deviceModel": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "audioMode": {
+             "type": "string",
+             "enum": [
+              "keep",
+              "replace",
+              "mute"
+             ]
+            },
+            "audioMeshPreset": {
+             "type": "string",
+             "const": "phase_wide"
+            },
+            "flipHorizontal": {
+             "type": "boolean"
+            },
+            "speedFactor": {
+             "type": "number",
+             "minimum": 0.5,
+             "maximum": 2
+            },
+            "targetFps": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 120
+            },
+            "brightnessShift": {
+             "type": "number",
+             "minimum": -1,
+             "maximum": 1
+            },
+            "contrastShift": {
+             "type": "number",
+             "minimum": -1,
+             "maximum": 1
+            },
+            "saturationShift": {
+             "type": "number",
+             "minimum": -1,
+             "maximum": 1
+            },
+            "shadowLift": {
+             "type": "number",
+             "minimum": -0.5,
+             "maximum": 0.5
+            },
+            "whiteBalanceShift": {
+             "type": "number",
+             "minimum": -1500,
+             "maximum": 1500
+            },
+            "noiseStrength": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 30
+            },
+            "pixelShift": {
+             "type": "boolean"
+            },
+            "colorJitter": {
+             "type": "boolean"
+            },
+            "microZoom": {
+             "type": "boolean"
+            },
+            "microRotate": {
+             "type": "boolean"
+            },
+            "edgeTrim": {
+             "type": "boolean"
+            },
+            "subsonicToneEnabled": {
+             "type": "boolean"
+            },
+            "subsonicToneHz": {
+             "type": "number",
+             "minimum": 20,
+             "maximum": 60
+            },
+            "subsonicToneVolume": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "audioPitchShift": {
+             "type": "boolean"
+            },
+            "audioPitchCents": {
+             "type": "integer",
+             "minimum": -1200,
+             "maximum": 1200
+            },
+            "audioEQ": {
+             "type": "boolean"
+            },
+            "intensity": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 3
+            },
+            "trimStart": {
+             "type": "number",
+             "minimum": 0
+            },
+            "trimEnd": {
+             "type": "number",
+             "minimum": 0
+            },
+            "visualOverlayEnabled": {
+             "type": "boolean"
+            },
+            "visualOverlayOpacity": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "visualLayers": {
+             "minItems": 1,
+             "maxItems": 7,
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "uploadId": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24,64}$"
+               },
+               "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+               },
+               "opacity": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+               },
+               "fit": {
+                "type": "string",
+                "enum": [
+                 "cover",
+                 "contain",
+                 "original"
+                ]
+               },
+               "position": {
+                "type": "string",
+                "enum": [
+                 "top-left",
+                 "top",
+                 "top-right",
+                 "left",
+                 "center",
+                 "right",
+                 "bottom-left",
+                 "bottom",
+                 "bottom-right"
+                ]
+               },
+               "startSec": {
+                "type": "number",
+                "minimum": 0
+               },
+               "endSec": {
+                "type": "number",
+                "exclusiveMinimum": 0
+               }
+              },
+              "required": [
+               "uploadId",
+               "label",
+               "opacity",
+               "fit",
+               "position"
+              ],
+              "additionalProperties": false
+             }
+            },
+            "colorWash": {
+             "type": "object",
+             "properties": {
+              "color": {
+               "type": "string",
+               "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "opacity": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 100
+              }
+             },
+             "required": [
+              "color",
+              "opacity"
+             ],
+             "additionalProperties": false
+            },
+            "clockOverlay": {
+             "type": "object",
+             "properties": {
+              "durationSec": {
+               "type": "number",
+               "minimum": 0.1,
+               "maximum": 10
+              },
+              "opacity": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 100
+              },
+              "position": {
+               "type": "string",
+               "enum": [
+                "top-left",
+                "top-right",
+                "bottom-left",
+                "bottom-right"
+               ]
+              }
+             },
+             "required": [
+              "durationSec",
+              "opacity",
+              "position"
+             ],
+             "additionalProperties": false
+            },
+            "glitchScan": {
+             "type": "object",
+             "properties": {
+              "startSec": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 21600
+              },
+              "endSec": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 21600
+              },
+              "cycleSec": {
+               "type": "number",
+               "minimum": 0.5,
+               "maximum": 10
+              },
+              "opacity": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 100
+              },
+              "blockSize": {
+               "type": "integer",
+               "minimum": 4,
+               "maximum": 64
+              },
+              "rgbShift": {
+               "type": "integer",
+               "minimum": 0,
+               "maximum": 32
+              },
+              "bandHeightPct": {
+               "type": "number",
+               "minimum": 5,
+               "maximum": 60
+              }
+             },
+             "required": [
+              "startSec",
+              "endSec",
+              "cycleSec",
+              "opacity",
+              "blockSize",
+              "rgbShift",
+              "bandHeightPct"
+             ],
+             "additionalProperties": false
+            },
+            "endCard": {
+             "type": "object",
+             "properties": {
+              "durationSec": {
+               "type": "number",
+               "minimum": 0.1,
+               "maximum": 10
+              },
+              "color": {
+               "type": "string",
+               "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+             },
+             "required": [
+              "durationSec",
+              "color"
+             ],
+             "additionalProperties": false
+            },
+            "pictureInPicture": {
+             "type": "object",
+             "properties": {
+              "uploadId": {
+               "type": "string",
+               "pattern": "^[a-f0-9]{24,64}$"
+              },
+              "label": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 160
+              },
+              "widthPct": {
+               "type": "number",
+               "minimum": 10,
+               "maximum": 90
+              },
+              "opacity": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 100
+              },
+              "position": {
+               "type": "string",
+               "enum": [
+                "top-left",
+                "top",
+                "top-right",
+                "left",
+                "center",
+                "right",
+                "bottom-left",
+                "bottom",
+                "bottom-right"
+               ]
+              },
+              "startSec": {
+               "type": "number",
+               "minimum": 0
+              },
+              "endSec": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              }
+             },
+             "required": [
+              "uploadId",
+              "label",
+              "widthPct",
+              "opacity",
+              "position",
+              "startSec",
+              "endSec"
+             ],
+             "additionalProperties": false
+            },
+            "reframeInsetPct": {
+             "type": "integer",
+             "minimum": 80,
+             "maximum": 100
+            },
+            "vignetteStrength": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "handheldShake": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "phoneUiOverlay": {
+             "type": "boolean"
+            },
+            "frameBorder": {
+             "type": "object",
+             "properties": {
+              "widthPct": {
+               "type": "number",
+               "minimum": 1,
+               "maximum": 12
+              },
+              "color": {
+               "type": "string",
+               "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+             },
+             "required": [
+              "widthPct",
+              "color"
+             ],
+             "additionalProperties": false
+            },
+            "styleFilter": {
+             "type": "string",
+             "enum": [
+              "off",
+              "random",
+              "vintage",
+              "warm",
+              "cool",
+              "cinematic"
+             ]
+            },
+            "lensWarp": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "resolutionShift": {
+             "type": "boolean"
+            },
+            "progressBar": {
+             "type": "object",
+             "properties": {
+              "color": {
+               "type": "string",
+               "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "position": {
+               "type": "string",
+               "enum": [
+                "bottom",
+                "top"
+               ]
+              }
+             },
+             "required": [
+              "color",
+              "position"
+             ],
+             "additionalProperties": false
+            },
+            "sharedVisualLayerUploadIds": {
+             "minItems": 1,
+             "maxItems": 7,
+             "type": "array",
+             "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24,64}$"
+             }
+            },
+            "comparisonSeed": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 80
+            },
+            "comparisonLabel": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 80
+            },
+            "audioOverlayEnabled": {
+             "type": "boolean"
+            },
+            "audioOverlayVolume": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "thumbnailVary": {
+             "type": "boolean"
+            },
+            "audioReplaceUploadId": {
+             "type": "string",
+             "pattern": "^[a-f0-9]{24,64}$"
+            },
+            "visualOverlayUploadId": {
+             "type": "string",
+             "pattern": "^[a-f0-9]{24,64}$"
+            },
+            "audioOverlayUploadId": {
+             "type": "string",
+             "pattern": "^[a-f0-9]{24,64}$"
+            },
+            "thumbnailCoverUploadId": {
+             "type": "string",
+             "pattern": "^[a-f0-9]{24,64}$"
+            },
+            "targetAr": {
+             "anyOf": [
+              {
+               "type": "string",
+               "enum": [
+                "1:1",
+                "16:9",
+                "4:5",
+                "9:16"
+               ]
+              },
+              {
+               "type": "object",
+               "properties": {
+                "w": {
+                 "type": "integer",
+                 "minimum": 2,
+                 "maximum": 7680
+                },
+                "h": {
+                 "type": "integer",
+                 "minimum": 2,
+                 "maximum": 7680
+                }
+               },
+               "required": [
+                "w",
+                "h"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            },
+            "fillMode": {
+             "type": "string",
+             "enum": [
+              "crop",
+              "blurpad"
+             ]
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "required": [
+          "uploadId",
+          "kind",
+          "preset"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "uploadId": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{48}$"
+          },
+          "kind": {
+           "type": "string",
+           "const": "audio_mesh"
+          },
+          "options": {
+           "type": "object",
+           "properties": {
+            "processingVersion": {
+             "default": "audio-mesh-v1",
+             "type": "string",
+             "enum": [
+              "audio-mesh-v1",
+              "audio-mesh-v2"
+             ]
+            },
+            "preset": {
+             "type": "string",
+             "enum": [
+              "phase_layered",
+              "phase_wide",
+              "phase_wide_deep",
+              "subtle",
+              "natural",
+              "deep",
+              "bright",
+              "custom"
+             ]
+            },
+            "mode": {
+             "type": "string",
+             "enum": [
+              "analyze_only",
+              "overlay",
+              "light",
+              "standard",
+              "phase_repair",
+              "custom",
+              "experimental_side_only"
+             ]
+            },
+            "baseMode": {
+             "default": "preserve",
+             "type": "string",
+             "enum": [
+              "preserve",
+              "replace"
+             ]
+            },
+            "pitchCents": {
+             "default": 0,
+             "type": "number",
+             "minimum": -400,
+             "maximum": 400
+            },
+            "eqBands": {
+             "default": [],
+             "maxItems": 3,
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "frequencyHz": {
+                "type": "number",
+                "minimum": 40,
+                "maximum": 16000
+               },
+               "gainDb": {
+                "type": "number",
+                "minimum": -12,
+                "maximum": 12
+               },
+               "q": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 10
+               }
+              },
+              "required": [
+               "frequencyHz",
+               "gainDb",
+               "q"
+              ],
+              "additionalProperties": false
+             }
+            },
+            "highPassHz": {
+             "default": null,
+             "anyOf": [
+              {
+               "type": "number",
+               "minimum": 20,
+               "maximum": 2000
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "lowPassHz": {
+             "default": null,
+             "anyOf": [
+              {
+               "type": "number",
+               "minimum": 2000,
+               "maximum": 20000
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "inputGainDb": {
+             "default": 0,
+             "type": "number",
+             "minimum": -12,
+             "maximum": 12
+            },
+            "pan": {
+             "default": 0,
+             "type": "number",
+             "minimum": -100,
+             "maximum": 100
+            },
+            "stereoWidthPct": {
+             "default": 100,
+             "type": "number",
+             "minimum": 0,
+             "maximum": 200
+            },
+            "haasDelayMs": {
+             "default": 0,
+             "type": "number",
+             "minimum": 0,
+             "maximum": 30
+            },
+            "midGainDb": {
+             "default": 0,
+             "type": "number",
+             "minimum": -60,
+             "maximum": 12
+            },
+            "sideGainDb": {
+             "default": 0,
+             "type": "number",
+             "minimum": -60,
+             "maximum": 12
+            },
+            "invertLeft": {
+             "default": false,
+             "type": "boolean"
+            },
+            "invertRight": {
+             "default": false,
+             "type": "boolean"
+            },
+            "phaseShift": {
+             "default": 0,
+             "type": "number",
+             "minimum": -1,
+             "maximum": 1
+            },
+            "tone": {
+             "default": {
+              "enabled": false,
+              "frequencyHz": 40,
+              "levelPct": 0
+             },
+             "type": "object",
+             "properties": {
+              "enabled": {
+               "default": false,
+               "type": "boolean"
+              },
+              "frequencyHz": {
+               "default": 40,
+               "type": "number",
+               "minimum": 20,
+               "maximum": 60
+              },
+              "levelPct": {
+               "default": 0,
+               "type": "number",
+               "minimum": 0,
+               "maximum": 10
+              }
+             },
+             "additionalProperties": false
+            },
+            "replacementUploadId": {
+             "type": "string",
+             "pattern": "^[a-f0-9]{24,64}$"
+            },
+            "overlayUploadId": {
+             "type": "string",
+             "pattern": "^[a-f0-9]{24,64}$"
+            },
+            "overlayVolumePct": {
+             "default": 0,
+             "type": "number",
+             "minimum": 0,
+             "maximum": 100
+            },
+            "loopOverlay": {
+             "default": false,
+             "type": "boolean"
+            },
+            "backgroundNoise": {
+             "default": {
+              "enabled": false,
+              "levelPct": 0
+             },
+             "type": "object",
+             "properties": {
+              "enabled": {
+               "default": false,
+               "type": "boolean"
+              },
+              "levelPct": {
+               "default": 0,
+               "type": "number",
+               "minimum": 0,
+               "maximum": 30
+              }
+             },
+             "additionalProperties": false
+            },
+            "fadeInSec": {
+             "default": 0,
+             "type": "number",
+             "minimum": 0,
+             "maximum": 10
+            },
+            "fadeOutSec": {
+             "default": 0,
+             "type": "number",
+             "minimum": 0,
+             "maximum": 10
+            },
+            "targetLufs": {
+             "default": null,
+             "anyOf": [
+              {
+               "type": "number",
+               "minimum": -24,
+               "maximum": -9
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "outputFormat": {
+             "default": "auto",
+             "type": "string",
+             "enum": [
+              "auto",
+              "m4a",
+              "wav"
+             ]
+            },
+            "previewDurationSec": {
+             "default": 0,
+             "type": "number",
+             "minimum": 0,
+             "maximum": 10
+            },
+            "allowMonoIncompatible": {
+             "default": false,
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "mode"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "required": [
+          "uploadId",
+          "kind",
+          "options"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "uploadId": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{48}$"
+          },
+          "kind": {
+           "type": "string",
+           "const": "thumbnails"
+          },
+          "count": {
+           "default": 12,
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 50
+          },
+          "format": {
+           "default": "jpg",
+           "type": "string",
+           "enum": [
+            "jpg",
+            "png"
+           ]
+          }
+         },
+         "required": [
+          "uploadId",
+          "kind"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "uploadId": {
+           "type": "string",
+           "pattern": "^[a-f0-9]{48}$"
+          },
+          "kind": {
+           "type": "string",
+           "const": "audio_split"
+          },
+          "maxSeconds": {
+           "default": 60,
+           "type": "integer",
+           "minimum": 10,
+           "maximum": 3600
+          }
+         },
+         "required": [
+          "uploadId",
+          "kind"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "video_join"
+          },
+          "uploadIds": {
+           "minItems": 2,
+           "maxItems": 6,
+           "type": "array",
+           "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{48}$"
+           }
+          }
+         },
+         "required": [
+          "kind",
+          "uploadIds"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "audio_join"
+          },
+          "uploadIds": {
+           "minItems": 2,
+           "maxItems": 20,
+           "type": "array",
+           "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{48}$"
+           }
+          }
+         },
+         "required": [
+          "kind",
+          "uploadIds"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "acknowledgeVideoJobs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "Exact total output count. Creative Mesh uses one output per variant; other operations use one each."
+     }
+    },
+    "required": [
+     "requestKey",
+     "operations",
+     "acknowledgeVideoJobs"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

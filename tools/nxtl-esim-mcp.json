@@ -1,0 +1,541 @@
+{
+ "server": "NXTL eSIM MCP",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "nxtl_account_capabilities",
+   "title": "What the assistant can do",
+   "description": "Use this when the customer asks what this assistant can and cannot do with their NXTL account.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_account_links",
+   "title": "My account pages",
+   "description": "Use this when the signed-in customer asks where to find something in their NXTL account on nxtlsim.com. Returns links to their account pages. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_account_summary",
+   "title": "Balance and benefits",
+   "description": "Use this when the signed-in customer asks for their NXTL balance or an account summary. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_auto_topup_status",
+   "title": "Auto top-up status",
+   "description": "Use this when the signed-in customer asks whether auto top-up is on, and its threshold and amount. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_balance_activity",
+   "title": "Balance history",
+   "description": "Use this when the signed-in customer asks why their balance changed, when they last topped up, or what they spent in a month. Returns balance history with amounts. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "month": {
+      "type": "string",
+      "description": "Optional calendar month YYYY-MM."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "all",
+       "topups",
+       "usage",
+       "credits"
+      ],
+      "description": "Optional filter. Defaults to all."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "30 entries per page. Defaults to 1."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_currencies",
+   "title": "Billing currencies",
+   "description": "Use this when someone asks which currencies NXTL shows or bills in.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_destination_rates",
+   "title": "Destination data rates",
+   "description": "Use this when someone asks what mobile data costs in a country with NXTL, or which networks NXTL uses there. Returns NXTL’s per-GB rate for each partner network. Signed out it shows published rates; signed in it shows this account’s own rates. Does not buy or reserve anything.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "country"
+    ],
+    "properties": {
+     "country": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 country code."
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "USD",
+       "EUR",
+       "GBP",
+       "CAD",
+       "AUD"
+      ],
+      "description": "Optional. Show the rates in this currency when the customer explicitly asks for it (e.g. \"in US dollars\"). Omit to use the account display currency."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_device_check",
+   "title": "eSIM device check",
+   "description": "Use this when someone asks whether a phone, tablet, laptop or hotspot supports eSIM, or if it needs to be unlocked. Returns the status from NXTL’s reviewed device list and what to check. Cannot see the person’s own device.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "model"
+    ],
+    "properties": {
+     "model": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80,
+      "description": "Device brand and model, such as iPhone 13, Pixel 7 or Galaxy S21."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_esim_status",
+   "title": "eSIM status",
+   "description": "Use this when the signed-in customer asks whether their NXTL eSIM is working, why it has no data, or which network it is on. Returns what NXTL has recorded (last connection, network, country, 4G/5G, data today). Cannot see the phone’s settings or signal. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "line_ref"
+    ],
+    "properties": {
+     "line_ref": {
+      "type": "string",
+      "description": "Opaque line reference from nxtl_list_esims."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_installation_guidance",
+   "title": "Install help",
+   "description": "Use this when the signed-in customer needs help installing or re-installing one of their eSIMs. Never returns activation or QR codes. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "line_ref": {
+      "type": "string",
+      "description": "Optional opaque line reference."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_knowledge",
+   "title": "NXTL help",
+   "description": "Use this for how-to and policy questions about NXTL: installing the eSIM, roaming settings, APN, top-ups, balance rules, hotspot, moving the eSIM to a new phone, troubleshooting. Returns NXTL’s verified help text. No prices and no account data.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string",
+      "description": "Optional topic id: product, balance-pause, roaming, eu-roaming, exchange, network, topup, payments, payment-failed, currency, unlimited, unlimited-destinations, esim-price, premium, tokens, referrals, rewards-adjustment, install, install-iphone, install-samsung, install-pixel, install-android, router, apn, which-esim-on-my-phone-is-nxtl, no-data, slow, no-signal, removed, saving-data, explain-usage, devices, compatibility, pricing, travel, sources, app, appearance, texts, whats-new, sign-in, esim-card, limits, nxtlai, connector, telegram, no-id, website, privacy, voip, faq, selling, support."
+     },
+     "query": {
+      "type": "string",
+      "description": "Optional short search words, such as \"new phone exchange\" or \"pixel install\"."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_list_esims",
+   "title": "My eSIMs",
+   "description": "Use this when the signed-in customer asks about their NXTL eSIMs, or before looking at one eSIM’s status or usage. Never returns activation or QR codes. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_membership_benefits",
+   "title": "Premium and Founder status",
+   "description": "Use this when the signed-in customer asks what their Premium or Founder status gives them. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_orders",
+   "title": "Orders and invoices",
+   "description": "Use this when the signed-in customer asks whether a payment went through, or for an invoice. Returns their orders with status and invoice links. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "all",
+       "unpaid",
+       "paid"
+      ],
+      "description": "Which orders to read. Defaults to all."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "How many recent orders, newest first. Defaults to 10."
+     },
+     "order": {
+      "type": "string",
+      "description": "One order number to read, such as 49545."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_site_page",
+   "title": "Read an nxtlsim.com page",
+   "description": "Use this to read one public page of nxtlsim.com (NXTL’s own website), found with the site search or a known path such as /esim-setup/. Account and payment pages are not readable. Prices in page text may be out of date; use the rate tools for current rates.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "url"
+    ],
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "An nxtlsim.com link or path, such as https://nxtlsim.com/esim-coverage/ or /faq/."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_site_search",
+   "title": "Search nxtlsim.com",
+   "description": "Use this when a page on nxtlsim.com (NXTL’s own website) would answer the question: country guides, coverage, compatible devices, set-up guides, FAQ, policies. Returns up to five pages with a link and excerpt. Public pages only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Short search words, such as \"Japan travel guide\", \"data needed Portugal\" or \"manual network selection\"."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_support",
+   "title": "Get help from NXTL",
+   "description": "Use this when the person wants to contact NXTL or find NXTL help pages.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_trip_data_estimate",
+   "title": "Trip data estimate",
+   "description": "Use this when someone asks how much mobile data a trip needs, or what the data for a trip would cost with NXTL. Give each destination with its days and a usage level (light, everyday or heavy). Returns GB per day, total GB and a cost range from the lowest to the highest network rate. An estimate, not a quote. Does not buy anything.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "destinations"
+    ],
+    "properties": {
+     "destinations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "country",
+        "days"
+       ],
+       "properties": {
+        "country": {
+         "type": "string",
+         "maxLength": 60,
+         "description": "Country name or ISO 3166-1 alpha-2 code, such as Japan or JP."
+        },
+        "days": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 365,
+         "description": "Days in this country."
+        }
+       }
+      }
+     },
+     "usage": {
+      "type": "string",
+      "enum": [
+       "light",
+       "everyday",
+       "heavy"
+      ],
+      "description": "Usage level. Defaults to everyday."
+     },
+     "wifi_at_night": {
+      "type": "boolean",
+      "description": "True when the traveller has Wi-Fi where they sleep. Lowers the estimate."
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "USD",
+       "EUR",
+       "GBP",
+       "CAD",
+       "AUD"
+      ],
+      "description": "Optional. Only when the person asks for a currency."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_usage_history",
+   "title": "Usage history",
+   "description": "Use this when the signed-in customer asks how much data one of their eSIMs used over some days. Up to 31 days per call, by session or by day. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "line_ref",
+     "from",
+     "to"
+    ],
+    "properties": {
+     "line_ref": {
+      "type": "string",
+      "description": "Opaque line reference from nxtl_list_esims."
+     },
+     "from": {
+      "type": "string",
+      "description": "Inclusive calendar date in the account timezone, YYYY-MM-DD."
+     },
+     "to": {
+      "type": "string",
+      "description": "Exclusive calendar date in the account timezone, YYYY-MM-DD. Maximum 31 days after from."
+     },
+     "period": {
+      "type": "string",
+      "description": "Preferred for relative ranges, in the account timezone (from and to are then ignored): today, yesterday, last_7_days, last_30_days (any last_N_days up to 31) or this_month. \"Last N days\" always includes today. Without period, to is EXCLUSIVE, so a range that should include today must end tomorrow."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Opaque page cursor. Omit for the first page."
+     },
+     "daily": {
+      "type": "boolean",
+      "description": "When true, return one row per day in the account timezone instead of individual sessions."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "nxtl_usage_limits",
+   "title": "Spending limits",
+   "description": "Use this when the signed-in customer asks about their spending limits on the account or one eSIM. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "line_ref": {
+      "type": "string",
+      "description": "Optional owned line. Omit for the account limit."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "nxtl://help/installation",
+   "name": "Installation guide",
+   "mimeType": "text/plain"
+  },
+  {
+   "uri": "nxtl://help/devices",
+   "name": "Device compatibility",
+   "mimeType": "text/plain"
+  },
+  {
+   "uri": "nxtl://help/product",
+   "name": "Published product terms",
+   "mimeType": "text/plain"
+  }
+ ]
+}

@@ -1,0 +1,398 @@
+{
+ "server": "Transferise",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "create_transfer_booking",
+   "title": "Create an airport transfer booking",
+   "description": "Use this only after get_transfer_quotes, when the user has chosen one vehicle AND explicitly confirmed the booking summary. Required from the user: first and last name, e-mail, mobile with country code, flight number (airport trips), hotel name or full address (unless the hotel itself was searched), adults/children/infants. Ask for all missing items in ONE message. Creates the booking at the price shown with the payment option the user chose: for card options it returns a secure Transferise payment link (the booking is confirmed after that payment); for cash to driver the user pays the driver. Never ask for card details in the chat. If the price changed, the tool returns the new price; show it and ask again.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "vehicle_id",
+     "expected_total",
+     "currency",
+     "pickup_date",
+     "pickup_time",
+     "adults",
+     "first_name",
+     "last_name",
+     "email",
+     "phone",
+     "user_confirmed"
+    ],
+    "properties": {
+     "pickup_location_id": {
+      "type": "string",
+      "pattern": "^(airport|hotel|destination):[0-9]+$",
+      "description": "Pickup location ID returned by search_transfer_locations. Use coordinates if no ID is available."
+     },
+     "pickup_latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90,
+      "description": "Pickup latitude in decimal degrees. Use with pickup_longitude when no pickup_location_id is available."
+     },
+     "pickup_longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "description": "Pickup longitude in decimal degrees. Use with pickup_latitude when no pickup_location_id is available."
+     },
+     "pickup_label": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Human-readable pickup location name or full address when using coordinates."
+     },
+     "dropoff_location_id": {
+      "type": "string",
+      "pattern": "^(airport|hotel|destination):[0-9]+$",
+      "description": "Drop-off location ID returned by search_transfer_locations. Use coordinates if no ID is available."
+     },
+     "dropoff_latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90,
+      "description": "Drop-off latitude in decimal degrees. Use with dropoff_longitude when no dropoff_location_id is available."
+     },
+     "dropoff_longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "description": "Drop-off longitude in decimal degrees. Use with dropoff_latitude when no dropoff_location_id is available."
+     },
+     "dropoff_label": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Human-readable drop-off location name or full address when using coordinates."
+     },
+     "pickup_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Pickup date in YYYY-MM-DD format. Use the date confirmed by the traveler."
+     },
+     "pickup_time": {
+      "type": "string",
+      "pattern": "^\\d{2}:\\d{2}$",
+      "description": "Pickup time in HH:MM 24-hour format. For airport arrivals, use the scheduled flight landing time."
+     },
+     "round_trip": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true for a round-trip transfer or false for a one-way transfer. Default is false."
+     },
+     "return_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Return transfer date in YYYY-MM-DD format. Required when round_trip is true."
+     },
+     "return_time": {
+      "type": "string",
+      "pattern": "^\\d{2}:\\d{2}$",
+      "description": "Return transfer pickup time in HH:MM 24-hour format. Required when round_trip is true."
+     },
+     "adults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Number of adult travelers, from 1 to 30."
+     },
+     "children": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "Number of children traveling, from 0 to 20."
+     },
+     "infants": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Number of infants traveling, from 0 to 10."
+     },
+     "vehicle_id": {
+      "type": "integer",
+      "description": "vehicle_id from get_transfer_quotes"
+     },
+     "expected_total": {
+      "type": "number",
+      "description": "total_price of that vehicle from get_transfer_quotes, as shown to the user"
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "EUR",
+       "USD",
+       "GBP",
+       "TRY",
+       "AED"
+      ],
+      "description": "Supported currency code for the transfer price. When booking, use the same currency as the selected quote."
+     },
+     "first_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "First name of the lead passenger as provided by the traveler."
+     },
+     "last_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Last name of the lead passenger as provided by the traveler."
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "maxLength": 190,
+      "description": "Valid email address of the lead passenger for booking confirmation and transfer information."
+     },
+     "phone": {
+      "type": "string",
+      "description": "Mobile number with country code, e.g. +44 7700 900123",
+      "maxLength": 30
+     },
+     "flight_number": {
+      "type": "string",
+      "maxLength": 12,
+      "description": "REQUIRED when the trip starts or ends at an airport: arrival flight for airport pickups, departure flight for airport drop-offs, e.g. TK1234"
+     },
+     "hotel": {
+      "type": "string",
+      "maxLength": 190,
+      "description": "REQUIRED unless the non-airport end is a hotel location_id: hotel name or full street address where the driver picks up / drops off"
+     },
+     "notes": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Child seat, extra luggage etc. (optional)"
+     },
+     "payment_method": {
+      "type": "string",
+      "enum": [
+       "cash_driver",
+       "iyzico_split",
+       "iyzico_full"
+      ],
+      "description": "One of the chosen vehicle's payment_methods from get_transfer_quotes, chosen by the user (cash to driver / deposit by card + rest cash / 100% by card). Required when the vehicle offers more than one."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "tr",
+       "de",
+       "ru"
+      ],
+      "description": "Language for names and the booking page: en, tr, de or ru. Use the language the user writes in."
+     },
+     "user_confirmed": {
+      "type": "boolean",
+      "description": "true only if the user explicitly confirmed this exact booking summary in the conversation"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_transfer_quotes",
+   "title": "Get live airport transfer prices",
+   "description": "Use this after both locations are known and the user has given the pickup date, pickup time and number of passengers. Returns the vehicles that are actually available with live prices, a recommended vehicle, the included services and free-cancellation window, and a booking_url. Prices are totals for the given passengers (and both directions when round_trip is true). After showing them, offer to book in the chat with create_transfer_booking.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pickup_date",
+     "pickup_time",
+     "passengers"
+    ],
+    "properties": {
+     "pickup_location_id": {
+      "type": "string",
+      "pattern": "^(airport|hotel|destination):[0-9]+$",
+      "description": "location_id from search_transfer_locations"
+     },
+     "pickup_latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90,
+      "description": "Pickup latitude in decimal degrees. Use with pickup_longitude when no pickup_location_id is available."
+     },
+     "pickup_longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "description": "Pickup longitude in decimal degrees. Use with pickup_latitude when no pickup_location_id is available."
+     },
+     "pickup_label": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Human-readable pickup location name or full address when using coordinates."
+     },
+     "dropoff_location_id": {
+      "type": "string",
+      "pattern": "^(airport|hotel|destination):[0-9]+$",
+      "description": "Drop-off location ID returned by search_transfer_locations. Use coordinates if no ID is available."
+     },
+     "dropoff_latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90,
+      "description": "Drop-off latitude in decimal degrees. Use with dropoff_longitude when no dropoff_location_id is available."
+     },
+     "dropoff_longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "description": "Drop-off longitude in decimal degrees. Use with dropoff_latitude when no dropoff_location_id is available."
+     },
+     "dropoff_label": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Human-readable drop-off location name or full address when using coordinates."
+     },
+     "pickup_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "YYYY-MM-DD, local date at pickup"
+     },
+     "pickup_time": {
+      "type": "string",
+      "pattern": "^\\d{2}:\\d{2}$",
+      "description": "HH:MM 24h, local time at pickup (flight landing time for airport pickups)"
+     },
+     "passengers": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Total number of travelers, including adults, children and infants. Supported range: 1 to 30."
+     },
+     "round_trip": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true for a round-trip transfer or false for a one-way transfer. Default is false."
+     },
+     "return_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Return transfer date in YYYY-MM-DD format. Required when round_trip is true."
+     },
+     "return_time": {
+      "type": "string",
+      "pattern": "^\\d{2}:\\d{2}$",
+      "description": "Return transfer pickup time in HH:MM 24-hour format. Required when round_trip is true."
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "EUR",
+       "USD",
+       "GBP",
+       "TRY",
+       "AED"
+      ],
+      "default": "EUR",
+      "description": "Supported currency code for the transfer price. When booking, use the same currency as the selected quote."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "tr",
+       "de",
+       "ru"
+      ],
+      "description": "Language for names and the booking page: en, tr, de or ru. Use the language the user writes in."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_transfer_locations",
+   "title": "Find transfer pickup or drop-off locations",
+   "description": "Use this when the user names an airport, hotel, resort, district or town for an airport transfer. Returns matching Transferise locations with a location_id to use in get_transfer_quotes. Search the pickup and the drop-off separately. Send only one location name per query, not the full user message, route, dates, passenger details or flight information. If validation fails, correct the query and retry once.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100,
+      "description": "One airport code, hotel, district or town name only, 2 to 100 characters. Examples: \"AYT\", \"Belek\", \"Rixos Downtown\". Never include both endpoints, dates or passenger details."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "tr",
+       "de",
+       "ru"
+      ],
+      "description": "Language for names and the booking page: en, tr, de or ru. Use the language the user writes in."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://transferise/booking-v1.html",
+   "name": "Transferise booking",
+   "description": "Vehicle choice, booking form and payment for Transferise airport transfers",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "airport_to_hotel",
+   "title": "Airport to hotel transfer",
+   "description": "Find available airport pickups and hotel transfers."
+  },
+  {
+   "name": "hotel_to_airport",
+   "title": "Hotel to airport transfer",
+   "description": "Find a transfer from a hotel to the departure airport."
+  },
+  {
+   "name": "round_trip_transfer",
+   "title": "Round-trip airport transfer",
+   "description": "Plan both arrival and departure transfers."
+  },
+  {
+   "name": "compare_transfer_prices",
+   "title": "Compare transfer options",
+   "description": "Compare available private and shared transfer options."
+  },
+  {
+   "name": "family_airport_transfer",
+   "title": "Family airport transfer",
+   "description": "Find suitable transport for families with children."
+  },
+  {
+   "name": "vip_group_transfer",
+   "title": "VIP and group airport transfer",
+   "description": "Find suitable vehicles for VIP travellers and groups."
+  }
+ ]
+}

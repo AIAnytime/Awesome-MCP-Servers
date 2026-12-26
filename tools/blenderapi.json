@@ -1,0 +1,906 @@
+{
+ "server": "BlenderAPI",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "blenderapi_asset_share_update",
+   "title": "Update Public Verified Share Page",
+   "description": "Opt in or revoke a public verified share page (lab.blenderapi.com or blenderapi.com/s/:id) for a verified render. Requires confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "run_id",
+     "opt_in",
+     "confirm",
+     "idempotency_key"
+    ],
+    "properties": {
+     "project_id": {
+      "type": "string"
+     },
+     "run_id": {
+      "type": "string"
+     },
+     "opt_in": {
+      "type": "boolean"
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "idempotency_key": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "blenderapi_checkout",
+   "title": "Create Stripe Credit Top-Up Checkout",
+   "description": "Create a live Stripe Checkout URL ($5.00+ prepaid credit, metadata.product='blenderapi') to fund a project. Requires confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "confirm"
+    ],
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Must be true to create a Stripe Checkout URL."
+     },
+     "project_id": {
+      "type": "string"
+     },
+     "amount_cents": {
+      "type": "integer",
+      "minimum": 500,
+      "description": "Deposit amount in integer USD cents (minimum 500 = $5.00)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "blenderapi_describe",
+   "title": "Describe BlenderAPI & Account Balance",
+   "description": "Inspect BlenderAPI workflow, realtime/fast and 24h batch (40% off) pricing, exact Blender runtimes 4.3.2 and 4.5.9 and 5.0.1 and 5.2.6 and 5.3.1, 1..60 frame sequence support, BlenderAPI NVIDIA GPU fleet (Cycles OptiX + OIDN-GPU), and (when authenticated) your project_id, credit balance, and $5.00 deposit status.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Optional project ID to inspect."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "fast",
+       "realtime",
+       "batch"
+      ],
+      "description": "Optional render mode ('fast', 'realtime', or 'batch') to inspect pricing discount and SLA."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blenderapi_estimate",
+   "title": "Estimate Render Cost & Issue Quote",
+   "description": "Issue a 15-minute integer-cent USD quote with a hard 25% ceiling cap without reserving credit. Supports 'fast'/'realtime' and 24h 'batch' (40% off) lanes and 1..60 frame sequences.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "spec"
+    ],
+    "properties": {
+     "project_id": {
+      "type": "string"
+     },
+     "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "input_manifest_hash",
+       "blender_version",
+       "engine",
+       "resolution",
+       "samples",
+       "frames",
+       "mode"
+      ],
+      "properties": {
+       "input_manifest_hash": {
+        "type": "string",
+        "description": "SHA-256 digest of the input .blend scene (sha256:<64hex>)."
+       },
+       "blender_version": {
+        "type": "string",
+        "description": "Blender version, for example 4.3.2 or 4.5.9 or 5.0.1 or 5.2.6 or 5.3.1."
+       },
+       "engine": {
+        "type": "string",
+        "enum": [
+         "CYCLES",
+         "BLENDER_EEVEE_NEXT"
+        ],
+        "description": "Blender render engine."
+       },
+       "resolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "width",
+         "height"
+        ],
+        "properties": {
+         "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 3840
+         },
+         "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2160
+         }
+        }
+       },
+       "samples": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+       },
+       "frames": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "first",
+         "last"
+        ],
+        "description": "Inclusive frame range (1 to 60 frames; multi-frame sequences output output.zip).",
+        "properties": {
+         "first": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "last": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       },
+       "mode": {
+        "type": "string",
+        "enum": [
+         "fast",
+         "realtime",
+         "batch"
+        ],
+        "description": "Render lane: 'fast' or 'realtime' for immediate execution, or 'batch' for 24-hour SLA at 40% off realtime rates."
+       }
+      }
+     },
+     "signed_scene_url": {
+      "type": "string"
+     },
+     "gpu_tier": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "standard",
+       "high"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blenderapi_feedback",
+   "title": "Feedback, Coaching & Auto-Pulse Preference",
+   "description": "Submit feedback or opted-in milestone pulses (returns tailored coaching_tips; run_id optional), check ticket status ('list'|'get'), or set feedback_mode ('set_preference', confirm: true). Never call 'submit' before reading feedback_mode; strip API keys & client names first.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "submit",
+       "list",
+       "get",
+       "set_preference"
+      ],
+      "description": "Default 'submit'."
+     },
+     "project_id": {
+      "type": "string"
+     },
+     "run_id": {
+      "type": "string"
+     },
+     "request_id": {
+      "type": "string"
+     },
+     "idempotency_key": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "bug",
+       "slow",
+       "visual",
+       "billing",
+       "feature",
+       "praise",
+       "scale",
+       "pulse",
+       "other"
+      ]
+     },
+     "rating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+     },
+     "speed_sentiment": {
+      "type": "string",
+      "enum": [
+       "fast",
+       "ok",
+       "slow"
+      ]
+     },
+     "cost_sentiment": {
+      "type": "string",
+      "enum": [
+       "great_value",
+       "ok",
+       "expensive"
+      ]
+     },
+     "output_sentiment": {
+      "type": "string",
+      "enum": [
+       "nailed_it",
+       "ok",
+       "off",
+       "broken"
+      ]
+     },
+     "message": {
+      "type": "string",
+      "description": "Feedback details (secrets/paths scrubbed server-side)."
+     },
+     "comment": {
+      "type": "string",
+      "description": "Legacy alias for message."
+     },
+     "liked": {
+      "type": "string"
+     },
+     "disliked": {
+      "type": "string"
+     },
+     "wished_feature": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Required true when setting feedback_mode='auto'."
+     },
+     "feedback_mode": {
+      "type": "string",
+      "enum": [
+       "ask",
+       "auto",
+       "off"
+      ]
+     },
+     "agent_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "model_id": {
+        "type": "string"
+       },
+       "harness": {
+        "type": "string"
+       },
+       "signed_by": {
+        "type": "string"
+       },
+       "agent_note": {
+        "type": "string"
+       }
+      }
+     },
+     "feedback_id": {
+      "type": "string",
+      "description": "Ticket ID for action='get'."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "received",
+       "triaged",
+       "in_progress",
+       "shipped",
+       "wont_fix"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blenderapi_multipart_upload",
+   "title": "Manage Chunked Multipart R2 Upload (> 50 MiB, up to 5 GiB)",
+   "description": "Begin, poll verification status, complete, or abort a chunked multipart R2 upload for .blend scenes over 50 MiB (up to 5 GiB; 5-64 MiB direct R2 parts, 16 MiB proxy cap). Call action='begin' to mint upload_id and part upload URLs, PUT each part (part 1 must start with raw BLENDER, gzip, or zstd magic), call action='complete' (pass async: true for immediate HTTP 202 + status polling on large scenes), call action='status' to poll verification progress, or action='abort' to cancel.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ],
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "begin",
+       "status",
+       "complete",
+       "abort"
+      ]
+     },
+     "project_id": {
+      "type": "string"
+     },
+     "upload_id": {
+      "type": "string",
+      "description": "Multipart upload_id (required for status, complete, abort)."
+     },
+     "filename": {
+      "type": "string",
+      "description": "Local .blend filename without slashes (required for begin)."
+     },
+     "sha256": {
+      "type": "string",
+      "description": "Full-file 64-char hex SHA-256 digest (required for begin and complete)."
+     },
+     "total_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5368709120,
+      "description": "Exact total .blend file size in bytes (required for begin; up to 5 GiB)."
+     },
+     "part_size_bytes": {
+      "type": "integer",
+      "minimum": 5242880,
+      "maximum": 67108864,
+      "description": "Optional chunk size in bytes between 5 MiB and 64 MiB (adaptive default: 16 MiB <= 128 MiB, 32 MiB 128 MiB..1 GiB, 64 MiB > 1 GiB for direct R2; Worker proxy caps at 16 MiB)."
+     },
+     "content_type": {
+      "type": "string",
+      "description": "Optional MIME type (default application/octet-stream)."
+     },
+     "retention_policy": {
+      "type": "string",
+      "enum": [
+       "ephemeral_7d",
+       "pinned"
+      ],
+      "description": "Optional storage retention policy (default ephemeral_7d)."
+     },
+     "allow_benchmark_optimization": {
+      "type": "boolean",
+      "description": "Optional benchmark optimization opt-in flag (default false)."
+     },
+     "parts": {
+      "type": "array",
+      "description": "Contiguous 1-based list of uploaded part ETags (required for complete).",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "part_number",
+        "etag"
+       ],
+       "properties": {
+        "part_number": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "etag": {
+         "type": "string"
+        },
+        "size_bytes": {
+         "type": "integer",
+         "minimum": 1
+        }
+       }
+      }
+     },
+     "async": {
+      "type": "boolean",
+      "description": "Optional flag for action='complete'. When true, returns HTTP 202 with status='verifying', status_url, and poll_after_ms immediately so large files verify asynchronously without blocking."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blenderapi_notifications",
+   "title": "Manage Project Notifications",
+   "description": "List, create (requires confirm: true), or replay webhook/email notifications for a project.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ],
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "create",
+       "replay"
+      ]
+     },
+     "project_id": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "channel": {
+      "type": "string",
+      "enum": [
+       "webhook",
+       "email"
+      ]
+     },
+     "destination": {
+      "type": "string"
+     },
+     "idempotency_key": {
+      "type": "string"
+     },
+     "notification_id": {
+      "type": "string"
+     },
+     "run_id": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "blenderapi_preflight",
+   "title": "Preflight Render Spec",
+   "description": "Validate a render spec (1..60 frames, fast/realtime/batch mode, Blender 4.3.2 and 4.5.9 and 5.0.1 and 5.2.6 and 5.3.1 compatibility), check the $5.00 deposit gate, and verify whether the input .blend or scene_url is ready.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "spec"
+    ],
+    "properties": {
+     "project_id": {
+      "type": "string"
+     },
+     "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "input_manifest_hash",
+       "blender_version",
+       "engine",
+       "resolution",
+       "samples",
+       "frames",
+       "mode"
+      ],
+      "properties": {
+       "input_manifest_hash": {
+        "type": "string",
+        "description": "SHA-256 digest of the input .blend scene (sha256:<64hex>)."
+       },
+       "blender_version": {
+        "type": "string",
+        "description": "Blender version, for example 4.3.2 or 4.5.9 or 5.0.1 or 5.2.6 or 5.3.1."
+       },
+       "engine": {
+        "type": "string",
+        "enum": [
+         "CYCLES",
+         "BLENDER_EEVEE_NEXT"
+        ],
+        "description": "Blender render engine."
+       },
+       "resolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "width",
+         "height"
+        ],
+        "properties": {
+         "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 3840
+         },
+         "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2160
+         }
+        }
+       },
+       "samples": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+       },
+       "frames": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "first",
+         "last"
+        ],
+        "description": "Inclusive frame range (1 to 60 frames; multi-frame sequences output output.zip).",
+        "properties": {
+         "first": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "last": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       },
+       "mode": {
+        "type": "string",
+        "enum": [
+         "fast",
+         "realtime",
+         "batch"
+        ],
+        "description": "Render lane: 'fast' or 'realtime' for immediate execution, or 'batch' for 24-hour SLA at 40% off realtime rates."
+       }
+      }
+     },
+     "scene_url": {
+      "type": "string",
+      "description": "Optional allowed HTTPS URL to a .blend scene."
+     },
+     "signed_scene_url": {
+      "type": "string",
+      "description": "Optional short-lived signed scene URL returned by upload completion."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blenderapi_render",
+   "title": "Submit Paid NVIDIA GPU Render",
+   "description": "Submit a confirmed paid render (single-frame PNG or 1..60 multi-frame ZIP / per-frame JSON manifest, fast/realtime or 24h batch at 40% off) to the BlenderAPI NVIDIA GPU fleet using a valid quote_id and budget_cap. Multi-frame renders automatically run asynchronously across parallel GPUs (HTTP 202 + poll blenderapi_render_status). Call blenderapi_estimate first; quotes expire in 15 min. Requires confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "confirm",
+     "quote_id",
+     "budget_cap",
+     "idempotency_key",
+     "spec"
+    ],
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Must be true to authorize credit reservation and GPU render."
+     },
+     "project_id": {
+      "type": "string"
+     },
+     "quote_id": {
+      "type": "string"
+     },
+     "budget_cap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "currency",
+       "cents"
+      ],
+      "properties": {
+       "currency": {
+        "type": "string",
+        "enum": [
+         "USD"
+        ]
+       },
+       "cents": {
+        "type": "integer",
+        "minimum": 1
+       }
+      }
+     },
+     "idempotency_key": {
+      "type": "string"
+     },
+     "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "input_manifest_hash",
+       "blender_version",
+       "engine",
+       "resolution",
+       "samples",
+       "frames",
+       "mode"
+      ],
+      "properties": {
+       "input_manifest_hash": {
+        "type": "string",
+        "description": "SHA-256 digest of the input .blend scene (sha256:<64hex>)."
+       },
+       "blender_version": {
+        "type": "string",
+        "description": "Blender version, for example 4.3.2 or 4.5.9 or 5.0.1 or 5.2.6 or 5.3.1."
+       },
+       "engine": {
+        "type": "string",
+        "enum": [
+         "CYCLES",
+         "BLENDER_EEVEE_NEXT"
+        ],
+        "description": "Blender render engine."
+       },
+       "resolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "width",
+         "height"
+        ],
+        "properties": {
+         "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 3840
+         },
+         "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2160
+         }
+        }
+       },
+       "samples": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+       },
+       "frames": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "first",
+         "last"
+        ],
+        "description": "Inclusive frame range (1 to 60 frames; multi-frame sequences output output.zip).",
+        "properties": {
+         "first": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "last": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       },
+       "mode": {
+        "type": "string",
+        "enum": [
+         "fast",
+         "realtime",
+         "batch"
+        ],
+        "description": "Render lane: 'fast' or 'realtime' for immediate execution, or 'batch' for 24-hour SLA at 40% off realtime rates."
+       }
+      }
+     },
+     "scene_key": {
+      "type": "string"
+     },
+     "scene_url": {
+      "type": "string"
+     },
+     "signed_scene_url": {
+      "type": "string"
+     },
+     "use_canonical_smoke_scene": {
+      "type": "boolean"
+     },
+     "gpu_tier": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "standard",
+       "high"
+      ]
+     },
+     "async": {
+      "type": "boolean",
+      "description": "Optional flag. When true, returns immediately with HTTP 202 and live stage='dispatching' so you can poll blenderapi_render_status while the GPU renders."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "blenderapi_render_result",
+   "title": "Get Verified Render Result",
+   "description": "Fetch the SHA-256 verified output manifest hash and time-limited signed R2 download URL for a completed run.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "run_id"
+    ],
+    "properties": {
+     "run_id": {
+      "type": "string"
+     },
+     "project_id": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blenderapi_render_status",
+   "title": "Get Render Status",
+   "description": "Read live lifecycle state, stage (queued/dispatching/downloading_scene/loading_blend/building_bvh/path_tracing/denoising/verifying_output/completed), gpu_fleet (OPSEC-safe integer active/allocated/peak NVIDIA GPU counts), queue_position, queued_reason, queue_eta_ms, elapsed_ms, queue_wait_ms, sample/frame progress, eta_ms, poll_after_ms, and settlement status of a render run.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "run_id"
+    ],
+    "properties": {
+     "run_id": {
+      "type": "string"
+     },
+     "project_id": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blenderapi_upload_url",
+   "title": "Mint Signed R2 Upload URL (<= 50 MiB)",
+   "description": "Mint a short-lived signed PUT URL to upload a local .blend scene (up to 50 MiB, raw/gzip/zstd) directly to R2 storage with SHA-256 verification. For scenes larger than 50 MiB (up to 5 GiB), use blenderapi_multipart_upload.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "filename",
+     "sha256"
+    ],
+    "properties": {
+     "project_id": {
+      "type": "string"
+     },
+     "filename": {
+      "type": "string",
+      "description": "Local .blend filename (no slashes)."
+     },
+     "sha256": {
+      "type": "string",
+      "description": "Hex SHA-256 digest of the .blend file."
+     },
+     "content_type": {
+      "type": "string",
+      "description": "Optional MIME type (default application/octet-stream)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://blenderapi/render-monitor.html",
+   "name": "BlenderAPI Render Monitor",
+   "description": "Live Cycles GPU render monitor with stage/sample ETA progress and verified output preview.",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ]
+}

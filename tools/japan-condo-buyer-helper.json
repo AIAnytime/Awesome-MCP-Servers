@@ -1,0 +1,105 @@
+{
+ "server": "Japan Condo Buyer Helper",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "max_price_for_yield",
+   "title": "Highest price that still reaches a yield",
+   "description": "For a tenanted Japanese condo: the highest price at which annual rent minus building fees still gives the target yield, with each step, and a lower limit if you set a safety margin. Can count a minimum building fee per square metre, because some buildings start with a very low repair reserve that is raised later. Excludes property tax, rental management, vacancy, buying costs, loan interest and income tax.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "monthly_rent_yen": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000
+     },
+     "monthly_building_fees_yen": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Management fee plus repair reserve, per month"
+     },
+     "target_yield_percent": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 50
+     },
+     "asking_price_yen": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10000000000000
+     },
+     "safety_margin_percent": {
+      "default": 0,
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90
+     },
+     "floor_area_m2": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100000
+     },
+     "minimum_fee_yen_per_m2": {
+      "default": 0,
+      "description": "Count at least this much building fee per m² per month; needs floor_area_m2",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "monthly_rent_yen",
+     "monthly_building_fees_yen",
+     "target_yield_percent"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "questions_for_agent",
+   "title": "Japanese questions for the agent",
+   "description": "Given which of eight items a Japanese used-condo listing already answers, returns a ready-to-send polite Japanese message asking the agent for the rest, with an English translation of each question. Read the listing first and pass only the items it clearly answers.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "answered_by_listing": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "fees",
+        "fee_increases",
+        "repair_fund_and_loans",
+        "long_term_repair_plan",
+        "major_repairs",
+        "unpaid_fees",
+        "renovation_and_pipes",
+        "occupancy_and_handover"
+       ]
+      },
+      "description": "Items the listing sheet clearly answers. Leave empty to ask all eight."
+     }
+    },
+    "required": [
+     "answered_by_listing"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

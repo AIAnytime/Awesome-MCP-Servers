@@ -1,0 +1,174 @@
+{
+ "server": "OmniForge Launch Audit",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "audit_ai_search_visibility",
+   "title": "AI Search (GEO), Crawler Access & llms.txt Readiness Audit",
+   "description": "Inspect a live website URL for Generative Engine Optimization (GEO) and AI assistant citation readiness: verifies whether `/robots.txt` allows 8 major AI search crawlers (OAI-SearchBot, GPTBot, ChatGPT-User, PerplexityBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot), validates `/llms.txt` and `/llms-full.txt` Markdown indexes, and extracts Schema.org `application/ld+json` entities. Use this tool for AI SEO and `/llms.txt` checks on a single URL; use `full_launch_readiness_audit` when running a complete pre-launch sweep.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public website URL or domain to inspect (e.g. 'https://cal.com' or 'linear.app')."
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_email_deliverability",
+   "title": "SPF, DKIM, DMARC & DNSBL Email Deliverability Audit",
+   "description": "Audit a sending domain's email authentication and inbox placement health: resolves MX servers, recursively counts SPF DNS lookups against the RFC 7208 10-lookup hard limit, probes 18 standard ESP DKIM selectors, validates DMARC policy enforcement, checks MTA-STS/BIMI, and tests the primary mail IP against major DNSBL blacklists. Use this tool for diagnosing why transactional or marketing emails land in spam; use `full_launch_readiness_audit` when also checking brand conflicts and AI search crawlers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "description": "Target sending domain to inspect (e.g. 'stripe.com' or 'acme.io')."
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_web_app_security",
+   "title": "VibeShield v7.0 — 6-Phase Web & AI App Security Audit",
+   "description": "Run a strictly read-only, non-destructive 6-phase deep security audit on a live web application URL (Next.js, Vite, Lovable, Bolt, Cursor, Supabase, Firebase): checks real TLS port 443 cert & CNAME subdomain takeover, unpacks up to 24 full JS bundles (<=2.5MB each) across 52 secret patterns, runs 28 SPA-filtered sensitive endpoint probes (GraphQL introspection, .env, .git, SourceMaps, Open Redirect, CORS), audits Supabase PostgREST RLS (up to 20 tables) & Firebase RTDB/Firestore read rules, parses Mozilla Observatory headers/CSP AST/HSTS/cookies, and matches passive framework CVEs (e.g. CVE-2025-29927, CVE-2025-48757).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public HTTPS web application URL to audit (e.g. 'https://yourapp.vercel.app'). Only audit apps you own or are authorized to test."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "deep",
+       "fast"
+      ],
+      "description": "Scan depth: 'deep' runs all 6 phases (~6-16s); 'fast' runs quick triage (<5s).",
+      "default": "deep"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_brand_availability",
+   "title": "Brand, Domain & USPTO Trademark Availability Check",
+   "description": "Check a single candidate startup or product name across top TLDs (.com, .io, .ai, .dev via live RDAP/DNS), public developer handles (GitHub, npm, PyPI, Bluesky), and live USPTO trademark records, returning a 0-100 Brand Readiness Score. Use this tool when evaluating candidate names before registering a domain; use `full_launch_readiness_audit` instead when auditing an already-chosen domain across brand, email DNS, and AI search visibility together.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Candidate brand or product name to screen (alphanumeric label, e.g. 'linear' or 'resend')."
+     },
+     "tlds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional list of domain extensions without leading dots (defaults to ['com', 'io', 'ai', 'dev'], max 6).",
+      "default": [
+       "com",
+       "io",
+       "ai",
+       "dev"
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "full_launch_readiness_audit",
+   "title": "3-in-1 Startup & Domain Launch Readiness Audit",
+   "description": "Run a comprehensive, parallel 3-pillar pre-launch audit on a production domain — combining brand/trademark conflict screening, SPF/DKIM/DMARC/DNSBL email deliverability verification, and AI search (`robots.txt`, `/llms.txt`, Schema.org JSON-LD) readiness into one unified 0-100 Launch Scorecard and prioritized remediation checklist. Reach for this tool when preparing a domain for launch or diagnosing overall technical growth readiness; use the specialized single-pillar tools when iterating on just one area.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "description": "Primary production domain to audit (e.g. 'resend.com' or 'acme.io')."
+     },
+     "brandName": {
+      "type": "string",
+      "description": "Optional brand label if different from the domain's second-level label."
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "launch-audit://catalog/pro-toolkits",
+   "name": "ShipBastion Plans & Pre-Launch Audit Capabilities",
+   "description": "Reference matrix comparing free single-domain MCP checks with ShipBastion Pro ($19/mo) and Agency ($49/mo) monitoring, Fix Packs, and API tokens.",
+   "mimeType": "application/json"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "pre-launch-checklist",
+   "description": "Run a complete launch readiness audit (Brand + Email DNS + AI Search GEO + Web Security) and generate a prioritized remediation plan."
+  },
+  {
+   "name": "fix-emails-going-to-spam",
+   "description": "Diagnose SPF 10-lookup limits, missing DKIM selectors, and DMARC p=none gaps on a sending domain."
+  },
+  {
+   "name": "pre-launch-security-audit",
+   "description": "Run VibeShield v7.0 6-phase deep web & AI app security audit (secrets, Supabase RLS, Firebase, TLS 443, CSP, CVEs) on a deployment URL."
+  }
+ ]
+}

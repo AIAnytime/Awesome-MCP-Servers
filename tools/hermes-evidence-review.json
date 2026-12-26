@@ -1,0 +1,158 @@
+{
+ "server": "Hermes Labs Evidence Review",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "assess_evidence_coverage",
+   "description": "Checks evaluation coverage and evidence gaps using only counts and flags. The optional observed_passes count bounds the pass rate across all planned cases when results are missing. Inputs are unverified.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "expected_cases": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Number of cases the review intended to assess."
+     },
+     "observed_cases": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Number of intended cases with an observed result."
+     },
+     "observed_passes": {
+      "description": "Passing cases among observed_cases. Supply only for equally weighted pass/fail results. Omit if unknown.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     },
+     "independent_source_available": {
+      "type": "boolean",
+      "description": "Whether results can be checked against evidence independent of the report being assessed."
+     },
+     "failures_inspected": {
+      "type": "boolean",
+      "description": "Whether failing or missing cases were inspected individually; false if unknown."
+     }
+    },
+    "required": [
+     "expected_cases",
+     "observed_cases",
+     "independent_source_available",
+     "failures_inspected"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_evidence_review_brief",
+   "description": "Checks brief readiness using readiness flags and an evidence category. It accepts neither draft text nor raw evidence. Returns missing details, next steps, and the general written brief link.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "system_identified": {
+      "type": "boolean",
+      "description": "The brief identifies one system and the affected workflow."
+     },
+     "expected_behavior_described": {
+      "type": "boolean",
+      "description": "The brief describes the expected behavior."
+     },
+     "observed_behavior_described": {
+      "type": "boolean",
+      "description": "The brief describes what was observed."
+     },
+     "evidence": {
+      "type": "string",
+      "enum": [
+       "shareable_reproduction",
+       "shareable_failing_record",
+       "restricted",
+       "none"
+      ],
+      "description": "Evidence availability only. Keep the reproduction, trace, log, or session record outside this call."
+     }
+    },
+    "required": [
+     "system_identified",
+     "expected_behavior_described",
+     "observed_behavior_described",
+     "evidence"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_evidence_review",
+   "description": "Returns the general written brief URL for AI reliability review, the service scope, and a synthetic failure example. Accepts no arguments. This example does not evaluate a draft brief.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "suggest_evidence_review_scope",
+   "description": "Suggests Engineering when a change is requested and the failing layer is known. Otherwise, it suggests Diagnosis. Returns the offer, its dedicated intake link, and the next step. Scope and terms are agreed before paid work starts.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "work_requested": {
+      "type": "string",
+      "enum": [
+       "investigate_failure",
+       "implement_change"
+      ]
+     },
+     "failing_layer_known": {
+      "type": "boolean",
+      "description": "The buyer has identified the layer that needs the change."
+     },
+     "change_described": {
+      "type": "boolean",
+      "description": "The buyer can describe a specific engineering change."
+     },
+     "verification_described": {
+      "type": "boolean",
+      "description": "The buyer can describe how to verify the change."
+     }
+    },
+    "required": [
+     "work_requested",
+     "failing_layer_known",
+     "change_described",
+     "verification_described"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

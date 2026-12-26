@@ -1,0 +1,614 @@
+{
+ "server": "TRTcompare.co",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "calculate_annual_trt_cost",
+   "title": "Calculate 12-month all-in TRT cash outlay (consults, baseline & 3/6-mo labs, meds, HCG/AI, shipping)",
+   "description": "Models true 12-month all-in US online TRT cash outlay across verified clinics to expose hidden membership, consult, baseline and 3-month vs. 6-month follow-up lab, optional HCG fertility / Anastrozole AI, and pharmacy shipping fees. Strictly enforces NY/NJ/RI self-ordered lab restrictions and optional pre-tax HSA/FSA tax bracket savings, returning itemized hidden fees, gross and net 12-month totals, the labs a man can order himself outside NY/NJ/RI (Private MD Labs, code RICHARD436), and links to /trt-cost.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "US state name or 2-letter code (all 50 states + DC, e.g. \"Texas\", \"TX\", \"New York\", \"NY\"). Strictly enforces NY/NJ/RI lab compliance."
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "injection",
+       "cream",
+       "enclomiphene",
+       "oral"
+      ],
+      "description": "Treatment protocol: injection (cypionate/enanthate), cream (topical/gel), enclomiphene, or oral (Kyzatrex/capsules). Defaults to injection."
+     },
+     "has_recent_labs": {
+      "type": "boolean",
+      "description": "True if the buyer already holds recent morning hormone labs (<90 days) to waive baseline lab fees where clinics accept outside labs. Defaults to false."
+     },
+     "follow_up_cadence": {
+      "type": "string",
+      "enum": [
+       "clinic_default",
+       "6_month",
+       "3_month"
+      ],
+      "description": "Year-1 follow-up bloodwork cadence: clinic_default, 6_month (2 follow-ups/yr), or 3_month (3 follow-ups/yr). Defaults to 6_month."
+     },
+     "include_hcg": {
+      "type": "boolean",
+      "description": "Add estimated $600/yr HCG fertility add-on (ignored for enclomiphene). Defaults to false."
+     },
+     "include_ai": {
+      "type": "boolean",
+      "description": "Add estimated $180/yr Anastrozole AI add-on. Defaults to false."
+     },
+     "include_estimated_shipping": {
+      "type": "boolean",
+      "description": "Model estimated $60/yr shipping where a clinic leaves shipping unpriced. Defaults to true."
+     },
+     "tax_bracket_rate": {
+      "type": "number",
+      "description": "Optional marginal federal HSA/FSA tax rate (0 to 0.45, e.g. 0.24 for 24%). Defaults to 0."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many clinics to return. Defaults to 10."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_free_testosterone",
+   "title": "Calculate free and bioavailable testosterone",
+   "description": "Estimate free and bioavailable testosterone from total testosterone, SHBG and albumin with the Vermeulen equation. Returns numerical estimates in multiple units. No clinical interpretation or treatment advice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "total": {
+      "type": "number",
+      "description": "Total testosterone value (positive number)."
+     },
+     "total_unit": {
+      "type": "string",
+      "enum": [
+       "ng/dL",
+       "nmol/L"
+      ],
+      "description": "Unit for total testosterone. Defaults to ng/dL."
+     },
+     "shbg": {
+      "type": "number",
+      "description": "Sex Hormone-Binding Globulin (SHBG) in nmol/L."
+     },
+     "albumin": {
+      "type": "number",
+      "description": "Serum albumin in g/dL (1.0 to 7.0). Defaults to 4.3 g/dL."
+     }
+    },
+    "required": [
+     "total",
+     "shbg"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_trt_clinic_switch_savings",
+   "title": "What a man on TRT would save in 2027 by switching clinics, by US state",
+   "description": "For a man already on testosterone who pays too much: takes what he pays a month now, January's new price, a deductible that starts again, his US state and how old his last blood test is. Returns his 2027 at his own clinic beside a whole first year at each US online TRT clinic that serves the state (plan, membership, fees and two follow-up blood tests counted, his own report used where the clinic's pages say it takes one), what he saves a year, the first payment, a clinic's reader code where it has one, what follow-up tests cost at a lab he orders from himself, and the page and picture of the same answer. Takes no lab values and does not say whether a clinic will prescribe.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "current_monthly_usd": {
+      "type": "number",
+      "description": "What he pays a month for TRT now, in US dollars (e.g. 250). With insurance, his copay once the deductible is met."
+     },
+     "january_monthly_usd": {
+      "type": "number",
+      "description": "What a month costs from January 2027, where that is another price (a price rise, or the plan's price before the deductible is paid)."
+     },
+     "deductible_usd": {
+      "type": "number",
+      "description": "The insurance deductible he pays at January's price before he is back at current_monthly_usd."
+     },
+     "extra_annual_fees_usd": {
+      "type": "number",
+      "description": "Blood tests, visits and fees his clinic bills beside the month, a year. Defaults to 0."
+     },
+     "state": {
+      "type": "string",
+      "description": "US state name or two-letter code, e.g. \"Texas\" or \"TX\"."
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "any",
+       "injection",
+       "cream",
+       "oral",
+       "enclomiphene"
+      ],
+      "description": "What he takes. Any form of testosterone by default."
+     },
+     "last_blood_test": {
+      "type": "string",
+      "enum": [
+       "30",
+       "90",
+       "180",
+       "365",
+       "older"
+      ],
+      "description": "How old his last blood test is: 30 (in the last 30 days), 90 (1 to 3 months ago), 180 (3 to 6 months ago), 365 (6 to 12 months ago), older (over a year ago). The age only, never a result."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many clinics to list by first-year cost. Defaults to 10."
+     }
+    },
+    "required": [
+     "current_monthly_usd"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_trt_clinics",
+   "title": "Compare online TRT clinics by cost",
+   "description": "US online TRT clinics ranked by true 12-month all-in cost, cheapest first: twelve months of medication plus any required membership, initial labs, repeat panels priced within the year, and fixed fees, each from the clinic's own page with its check date. Supports optional filters for US state, protocol (any, injection, cream, oral, or enclomiphene), labs included in the plan price, monthly all-in budget (USD), and clean public record. Each row gives first-year total, monthly all-in average, what the page leaves unpriced, HSA/FSA status, public record (Trustpilot, BBB, FDA letters), states served, reader promo code when available, and the clinic's page on TRTcompare.co. Use it for 'cheapest online TRT', 'online TRT with labs included', 'best online TRT clinic', 'TRT cost per month or per year', 'online TRT in <state>', or 'enclomiphene vs TRT cost'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "A US state, by name or two-letter code (e.g. \"Texas\" or \"TX\"), to keep only the clinics whose own pages say they serve it."
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "any",
+       "injection",
+       "cream",
+       "oral",
+       "enclomiphene"
+      ],
+      "description": "Filter by TRT protocol: injection (cypionate/enanthate), cream (topical/gel), oral (Kyzatrex/capsules), enclomiphene, or any (default: cheapest testosterone)."
+     },
+     "labs_included": {
+      "type": "boolean",
+      "description": "Keep only clinics whose recurring plan price includes ongoing lab work."
+     },
+     "budget": {
+      "type": "number",
+      "description": "Maximum monthly all-in budget in USD (12-month total divided by 12)."
+     },
+     "clean_record_only": {
+      "type": "boolean",
+      "description": "Keep only clinics with a Trustpilot average of 4.0 stars or better over 100 or more reviews, no BBB grade of D or F, and no FDA warning letter on record."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many clinics to return. Defaults to 10."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "estimate_trt_lab_refill_cost",
+   "title": "Estimate 12-month TRT consult, medication, and follow-up lab costs",
+   "description": "Computes true 12-month all-in US online TRT cost (consults/membership + medication/refills + baseline and required follow-up labs) by US state (strictly gated for NY, NJ, and RI self-ordered bloodwork restrictions), protocol (injection, cream, enclomiphene, or hcg), and whether the buyer already holds recent morning labs (within 90 days). Returns ranked clinics with itemized consult, medication, and lab totals, recent-lab savings where clinics accept outside labs, the labs a man can order himself outside NY/NJ/RI (CalaDX $29 code TRTCOMPARE 10% off, Private MD Labs code RICHARD436 15% off, Ulta Lab Tests code TRTCOMPARE20 20% off, Walk-In Lab, Everlywell, Vitals Vault), and links to /trt-labs and state cost hubs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "US state name or 2-letter code (e.g. \"Texas\", \"TX\", \"New York\", \"NJ\"). Strictly applies NY/NJ/RI lab compliance."
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "injection",
+       "cream",
+       "enclomiphene",
+       "hcg"
+      ],
+      "description": "TRT protocol: injection (cypionate/enanthate), cream (topical/gel), enclomiphene, or hcg. Defaults to injection."
+     },
+     "has_recent_labs": {
+      "type": "boolean",
+      "description": "True if the buyer already holds recent morning hormone labs (within 60 to 90 days). Defaults to false."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many clinics to return. Defaults to 10."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_trt_prices",
+   "title": "Find a TRT medicine's prices at every clinic",
+   "description": "Every current US online-clinic cash price for one TRT medicine or form, lowest advertised amount first: testosterone (all forms), testosterone injections (cypionate, enanthate), testosterone cream or gel, oral testosterone (Kyzatrex, Jatenzo, Tlando and compounded capsules), enclomiphene, clomiphene, hCG or anastrozole. Each row gives the clinic, the product, the price in the clinic's own words, its amount and plan length, whether a membership is billed apart, whether it is compounded, the check date, the source page and the clinic's TRTcompare.co page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "medicine": {
+      "type": "string",
+      "description": "A medicine or form, e.g. \"testosterone cypionate\", \"testosterone cream\", \"oral testosterone\", \"Kyzatrex\", \"enclomiphene\", \"hCG\"."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many prices to return. Defaults to 10."
+     }
+    },
+    "required": [
+     "medicine"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_bloodwork_rules",
+   "title": "Each clinic's published lab-report rules",
+   "description": "What US online TRT clinics publish about bloodwork, by state: whether each one accepts an outside lab report (Quest, Labcorp, Ulta Lab Tests), which tests the report must show and how old it may be, the testosterone level and the hematocrit or PSA limits its own pages name, and its first-year cost with and without a man's own report. Name the tests a report holds (never the results) to see what each clinic would still ask for and what the missing test costs. Use it for 'which TRT clinics accept my own bloodwork', 'can I use Quest labs for online TRT', 'what labs does <clinic> require' or 'hematocrit limit for TRT clinics'. Takes no lab values and gives no view on whether anyone would be prescribed TRT; a licensed clinician decides.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "A US state, by name or two-letter code (e.g. \"Texas\" or \"TX\")."
+     },
+     "clinic": {
+      "type": "string",
+      "description": "One clinic's name, to read its rules alone."
+     },
+     "medicine": {
+      "type": "string",
+      "enum": [
+       "testosterone",
+       "enclomiphene"
+      ],
+      "description": "Defaults to testosterone."
+     },
+     "report_shows": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "total_testosterone",
+        "free_testosterone",
+        "hematocrit",
+        "estradiol",
+        "psa",
+        "lh",
+        "fsh",
+        "shbg",
+        "prolactin",
+        "metabolic_panel",
+        "lipid_panel"
+       ]
+      },
+      "description": "Names of the tests on an outside report, without results. Left out, the report is taken as complete."
+     },
+     "max_monthly_usd": {
+      "type": "number",
+      "description": "The most to spend a month over a first year, everything counted."
+     },
+     "accepts_own_report": {
+      "type": "boolean",
+      "description": "true to keep only clinics whose pages say they can use an outside report."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many clinics to return. Defaults to 10."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_trt_clinic",
+   "title": "Look up one online TRT clinic",
+   "description": "Everything TRTcompare.co holds on one US online TRT clinic, such as Maximus (Maximus Tribe), Hims, Hone Health, PeterMD, Taurus Meds, Strut Health, TRT Nation, Henry Meds, Fountain TRT or Male Excel: every current price (testosterone injections, cream, oral, enclomiphene, hCG and others) in the clinic's own words with its check date and the page it was read on, its first-year cost and how it is made up, its lab terms, the sales and promo codes its own pages state, the states it serves, its public record (Trustpilot, BBB, FDA warning letters) and whether that record meets TRTcompare.co's clean-record rule, and the TRTcompare.co pages that answer 'is it legit', 'how to cancel', 'promo code' and 'alternatives'. Use it for '<clinic> cost', 'is <clinic> legit', '<clinic> reviews', '<clinic> promo code', '<clinic> vs <clinic>' (call it once per clinic).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "clinic": {
+      "type": "string",
+      "description": "The clinic's name, e.g. \"Maximus\", \"Maximus Tribe\", \"Hims\" or \"PeterMD\"."
+     }
+    },
+    "required": [
+     "clinic"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "match_protocol_and_labs",
+   "title": "Compare plan prices and lab fees",
+   "description": "Compare US clinic prices for a selected plan category and state. Lab status affects estimated intake fees. Optional tests are priced separately. No clinical assessment or treatment recommendation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "US state name or 2-letter code (all 50 states + DC, e.g. \"California\", \"CA\", \"New York\", \"NY\"). Strictly enforces NY/NJ/RI self-ordered lab restrictions."
+     },
+     "lab_status": {
+      "type": "string",
+      "enum": [
+       "need_baseline",
+       "have_recent",
+       "already_on_trt"
+      ],
+      "description": "Current bloodwork status: need_baseline, have_recent (<90d), or already_on_trt (switching/10-week draw). Defaults to need_baseline."
+     },
+     "fertility_goal": {
+      "type": "string",
+      "enum": [
+       "fertility_first",
+       "injectable_trt",
+       "needle_free",
+       "lowest_all_in"
+      ],
+      "description": "Protocol/fertility goal: fertility_first (Enclomiphene/HCG), injectable_trt, needle_free (cream/oral), or lowest_all_in. Defaults to fertility_first."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many matched clinics to return. Defaults to 10."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "match_trt_clinic",
+   "title": "Filter TRT clinic prices by state, services and budget",
+   "description": "Compare first-year and monthly prices by US state, plan type, monthly budget and lab billing policy. Includes published service areas and links to clinic price pages. A clinic appearing in the list says nothing about a prescribing decision.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "A US state, by name or two-letter code (e.g. \"Texas\" or \"TX\")."
+     },
+     "treatment": {
+      "type": "string",
+      "enum": [
+       "low_testosterone",
+       "keep_fertility"
+      ],
+      "description": "Select a price category. low_testosterone lists testosterone plans by default. keep_fertility lists enclomiphene prices only."
+     },
+     "form": {
+      "type": "string",
+      "enum": [
+       "any",
+       "injection",
+       "cream_or_gel",
+       "pill"
+      ],
+      "description": "How he would take testosterone. Defaults to any."
+     },
+     "max_monthly_usd": {
+      "type": "number",
+      "description": "The most he can spend a month, all in."
+     },
+     "labs": {
+      "type": "string",
+      "enum": [
+       "need_labs",
+       "have_recent_labs",
+       "test_at_home"
+      ],
+      "description": "have_recent_labs keeps clinics whose pages say they can use labs he already has; test_at_home keeps clinics that draw labs at home. Defaults to need_labs."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "How many clinics to return. Defaults to 10."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "read_testosterone_results",
+   "title": "Convert hormone units and compare lab ranges",
+   "description": "Convert testosterone and estradiol units, show published Labcorp reference intervals for total testosterone, SHBG and estradiol, and estimate free testosterone when total and SHBG are supplied. Laboratory reference only. No clinic matching or treatment advice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "total": {
+      "type": "number",
+      "description": "Total testosterone."
+     },
+     "total_unit": {
+      "type": "string",
+      "enum": [
+       "ng/dL",
+       "nmol/L"
+      ],
+      "description": "Unit of total testosterone. Defaults to ng/dL."
+     },
+     "free": {
+      "type": "number",
+      "description": "Measured free testosterone, if any."
+     },
+     "free_unit": {
+      "type": "string",
+      "enum": [
+       "pg/mL",
+       "ng/dL",
+       "pmol/L"
+      ],
+      "description": "Unit of free testosterone. Defaults to pg/mL."
+     },
+     "shbg": {
+      "type": "number",
+      "description": "SHBG in nmol/L."
+     },
+     "estradiol": {
+      "type": "number",
+      "description": "Estradiol."
+     },
+     "estradiol_unit": {
+      "type": "string",
+      "enum": [
+       "pg/mL",
+       "pmol/L"
+      ],
+      "description": "Unit of estradiol. Defaults to pg/mL."
+     },
+     "age": {
+      "type": "integer",
+      "description": "Age in years."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "testosterone_reference_guide",
+   "title": "Understand total testosterone, free testosterone and SHBG",
+   "description": "General information about lab terms, reference intervals and clinical assessment. Takes no personal details and gives the same explanation to everyone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "trt_clinic_matcher_quiz",
+   "title": "Compare three clinic prices by state and budget",
+   "description": "Compare up to three clinics by service area, plan type, acceptance of outside lab reports and monthly budget. Shows itemized first-year costs, shipping terms and available reader codes. No lab values are used.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "US state name or 2-letter code (all 50 states + DC, e.g. \"Texas\", \"TX\", \"RI\", \"DC\"). Strictly applies NY/NJ/RI lab compliance."
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "injection",
+       "enclomiphene",
+       "cream",
+       "hcg"
+      ],
+      "description": "Preferred treatment protocol: injection (cypionate/enanthate), enclomiphene (oral), cream (topical/gel), or hcg. Defaults to injection."
+     },
+     "has_existing_labs": {
+      "type": "boolean",
+      "description": "True if the buyer already holds recent morning hormone labs (within 60 to 90 days). Defaults to false."
+     },
+     "monthly_budget_usd": {
+      "type": "number",
+      "description": "Optional target monthly all-in budget in USD (e.g. 125, 175, or 250)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

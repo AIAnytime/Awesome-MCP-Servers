@@ -1,0 +1,740 @@
+{
+ "server": "Polycool Polymarket",
+ "checked": "2026-12-26",
+ "tools": [
+  {
+   "name": "get_alerts",
+   "title": "Polymarket live alerts (big bets and price moves)",
+   "description": "live polymarket alerts: every bet of $10,000 or more (min_usd) placed since your last call, newest first, with polycool's tracked top traders flagged (their all-time profit given); with kind moves or all, also the most traded markets whose price moved 10 cents or more (min_move_c) in the last hour. call it once without since, then pass back the cursor it returns as since: once a minute is plenty, or add wait (up to 25 s) to get the next alert as soon as it lands. tracked_only keeps the bets of tracked top traders only. read live from polymarket.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "since": {
+      "type": "string",
+      "description": "the cursor of the previous answer, or a delay (1h, 90m, 1d), date, time or unix time. first call: leave it out for the last 30 minutes, or say how far back (24h at most)"
+     },
+     "min_usd": {
+      "type": "number",
+      "minimum": 1000,
+      "maximum": 1000000,
+      "description": "smallest bet in dollars (default 10000)"
+     },
+     "tracked_only": {
+      "type": "boolean",
+      "description": "only the bets of polycool's tracked top traders (default false)"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "bets",
+       "moves",
+       "all"
+      ],
+      "description": "bets (default): big bets; moves: price moves of the 200 most traded markets; all: both"
+     },
+     "min_move_c": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 50,
+      "description": "smallest price move over the last hour, in cents, for kind moves or all (default 10)"
+     },
+     "wait": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 25,
+      "description": "seconds to wait for a new alert when there is none yet (0 to 25, default 0): the answer comes as soon as one lands"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "rows to return, 1 to 50 (default 20)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_arbitrage",
+   "title": "Polymarket vs Kalshi price gaps",
+   "description": "polymarket vs kalshi arbitrage scanner: the same nba, nfl and nhl games priced on both, with the cost of buying both sides (polymarket taker fee included, kalshi fee not included) and the gap left. a positive gap is rare and small. refreshed every 3 minutes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "league": {
+      "type": "string",
+      "enum": [
+       "all",
+       "nba",
+       "nfl",
+       "nhl"
+      ],
+      "description": "all (default), nba, nfl or nhl"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "rows to return, 1 to 30 (default 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_brief",
+   "title": "Polymarket today in one call",
+   "description": "polymarket today in one call: volume and open interest, the number one trader of the day, week, month and all time, what smart money agrees on and the biggest whale trades. use it for a market recap or when the question is broad.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_leaderboard",
+   "title": "Polymarket leaderboard by period",
+   "description": "ranking by time period, all categories together: the polymarket leaderboard of the top 10 traders by profit made today, this week, this month or all time, plus the volume leader of the period and the number one trader of each category. refreshed hourly. for a ranking inside one category or sport (politics, nba, tennis...), use get_top_traders instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "period": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week",
+       "month",
+       "all"
+      ],
+      "description": "day (default), week, month or all"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "rows to return, 1 to 10 (default 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_market",
+   "title": "Polymarket market detail and price history",
+   "description": "read one polymarket event in full with its price history: give it in plain words (fed decision in january, 2028 democratic nominee), a slug, a polymarket.com link or an id (condition id from a trade), no search needed first. returns every outcome's price (0.62 = 62% implied probability), bid, ask and spread, volume, liquidity, end date and resolution rules, the result once resolved, and the price history of the most likely outcomes. also says who holds it: the biggest holders of each side (yes and no), with the tracked top traders among them, their all-time profit and edge, and who is buying now: its latest trades of $500 or more and which side the money went to over 24 hours and 7 days. and its order book: what buying or selling $100, $1,000, $10,000 (or size_usd) really costs, average price and slippage. while a result is being settled: whether it is proposed or disputed at the uma oracle. and the same event on kalshi when one matches: each outcome's kalshi bid and ask, and the gap. with at (a past date or 7d): every market's price then and its change since. read live from polymarket.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "market"
+    ],
+    "properties": {
+     "market": {
+      "type": "string",
+      "description": "a polymarket.com link, a slug (fed-decision-in-january), a market's condition id (0x...), outcome token id, or market or event number. plain words work too: the most traded matching event is taken"
+     },
+     "history": {
+      "type": "string",
+      "enum": [
+       "1h",
+       "6h",
+       "1d",
+       "1w",
+       "1m",
+       "max",
+       "none"
+      ],
+      "description": "price history window: 1h (every minute), 6h (every 5 minutes), 1d (hourly), 1w (every 4 hours, default), 1m or max (daily), none to skip it"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "markets listed for an event with several outcomes, most likely first, 1 to 30 (default 10); the first 2 get a full price history, the next 2 a summary"
+     },
+     "holders": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "biggest holders listed per side of the first market, 0 to 20 (default 5, 0 to skip). link one market of the event to get its holders"
+     },
+     "trades": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "latest big trades ($500 or more) listed for the first market, 0 to 20 (default 5, 0 to skip)"
+     },
+     "trades_min_usd": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1000000,
+      "description": "smallest trade listed in trades, in dollars (default 500; 1 for every trade)"
+     },
+     "kalshi": {
+      "type": "boolean",
+      "description": "set the same event on kalshi beside it when one matches, with each outcome's kalshi price and the gap (default true)"
+     },
+     "depth": {
+      "type": "boolean",
+      "description": "order book of the first market (default true; false on the REST API unless asked): what buying or selling $100, $1,000 and $10,000 really costs (average price, slippage in cents) and the money near the best price"
+     },
+     "size_usd": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1000000,
+      "description": "also price a buy and a sale of this many dollars in the order book"
+     },
+     "at": {
+      "type": "string",
+      "description": "a past date (2024-10-01), time (2024-10-01T18:00Z) or delay (7d, 12h, 3w): adds each listed market's price at that moment and its change since, in one call"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_polymarket_stats",
+   "title": "Polymarket statistics",
+   "description": "polymarket market-wide statistics: trading volume (day, 7 days, 30 days, year to date, all time, record day), open interest and fees paid by traders, split international / us. answers how big polymarket is and how much volume it does. daily, from defillama.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "monthly": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24,
+      "description": "also return this many months of volume history, 0 to 24 (default 0)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_smart_money",
+   "title": "Polymarket smart money, last 24 hours",
+   "description": "what polymarket smart money is buying and selling: the last 24 hours of trades by the most profitable tracked wallets. consensus = markets several top traders bought together (at least twice as many buyers as the other side), contested = markets where top traders bought both sides, net_buys and net_sells = where the most money went in or out, most_active traders and their largest single trades. refreshed hourly.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "view": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "consensus",
+       "contested",
+       "net_buys",
+       "net_sells",
+       "most_active",
+       "largest"
+      ],
+      "description": "summary (default) = totals plus the top rows of each list; or one full list"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "rows to return, 1 to 12 (default 5)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_top_traders",
+   "title": "Top Polymarket traders by category",
+   "description": "ranking by category: the top 10 most profitable polymarket traders of one category or sport, counted since they started (not a time period). by default only traders still active: a trade in the last 30 days, 2%+ profit per dollar traded, no market makers or bots; scope all_time gives the all-time top 10 unfiltered (many of those stopped trading). each row has the edge per bet over the last 90 days. crypto-updown = 5 and 15 minute markets, rising = best last 30 days, winrate = highest true win rate. answers who are the best polymarket traders or wallets to follow in a field. for the best traders of today, this week or this month, use get_leaderboard instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "overall",
+       "politics",
+       "sports",
+       "crypto",
+       "crypto-updown",
+       "finance",
+       "economics",
+       "tech",
+       "culture",
+       "mentions",
+       "weather",
+       "esports",
+       "cs2",
+       "lol",
+       "dota2",
+       "valorant",
+       "tennis",
+       "soccer",
+       "basketball",
+       "nfl",
+       "nhl",
+       "ncaa",
+       "ufc",
+       "f1",
+       "rising",
+       "winrate"
+      ],
+      "description": "ranking to read (default overall)"
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "active",
+       "all_time"
+      ],
+      "description": "active (default) = still trading, no market makers or bots; all_time = the all-time top 10 as on the polycoolapp.com page"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "rows to return, 1 to 10 (default 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_trader",
+   "title": "Polymarket trader profile",
+   "description": "one trader, in depth: the profile of a polymarket trader or wallet: all-time profit (pnl), volume, true win rate, markets won and lost, best and worst market, rankings per category, what the trader is betting on right now (biggest open positions, live, with entry price and unrealized profit) and the latest trades. with market (a link, slug or words): what this trader holds and held in that one event and their trades in it. any polymarket wallet works: one outside the ~1,000 tracked top traders is read live, without win rate. for 2 to 10 traders at once, use get_traders instead.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "trader"
+    ],
+    "properties": {
+     "trader": {
+      "type": "string",
+      "description": "trader name, slug from search_traders, wallet address (0x...), X handle or a pasted polymarket.com profile link"
+     },
+     "recent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "how many recent trades to include, 0 to 10 (default 10)"
+     },
+     "positions": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "how many open bets to include for a tracked trader, biggest first, read live, 0 to 20 (default 5)"
+     },
+     "market": {
+      "type": "string",
+      "description": "optional: a polymarket.com link, a slug or words for one event. adds in_market: what this trader holds and held in it (shares, entry price, value, profit) and their trades in it"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_trader_trades",
+   "title": "Live trades of Polymarket traders",
+   "description": "follow traders live: the latest trades of 1 to 10 polymarket traders or wallets in one call, newest first: side, outcome, price, shares and dollars, market, for sports the kickoff time and whether the bet was placed in play, and price_move_24h_c (how that outcome's price moved in the 24 hours before the trade, in cents: buying after a drop or after a rise). pass the cursor of the previous answer as since to get only the new trades; polling once a minute is plenty. for a trader's profile and stats, use get_trader.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "traders"
+    ],
+    "properties": {
+     "traders": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "1 to 10 names, slugs, wallet addresses or polymarket.com profile links"
+     },
+     "since": {
+      "type": "string",
+      "description": "only trades after this point: the cursor of the previous answer, or a delay (1h, 2d), date or unix time (30 days back at most). default: the last 24 hours"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "trades to return, newest first, 1 to 50 (default 20)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_traders",
+   "title": "Several Polymarket trader profiles",
+   "description": "several traders at once: the profiles of 2 to 10 polymarket traders in one call, to compare them side by side (profit, true win rate, rankings, the 3 latest trades each). up to 3 untracked wallets per call. for a single trader with their 10 latest trades, use get_trader instead.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "traders"
+    ],
+    "properties": {
+     "traders": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "up to 10 names, slugs, wallet addresses or polymarket.com profile links"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_whale_trades",
+   "title": "Polymarket whale trades",
+   "description": "polymarket whale tracker: every trade of $10,000 or more in the last 24 hours. largest = the biggest bets, latest = the most recent, markets = where whales put the most money, wallets = the biggest whale wallets. refreshed every 30 minutes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "view": {
+      "type": "string",
+      "enum": [
+       "largest",
+       "latest",
+       "markets",
+       "wallets"
+      ],
+      "description": "largest (default), latest, markets or wallets"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "rows to return, 1 to 20 (default 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_markets",
+   "title": "Search Polymarket markets and odds",
+   "description": "find polymarket markets by topic and read their current odds: give words like \"fed rate\", \"bitcoin 150k\", \"super bowl\" or \"election\" and get the matching events, each with its markets, the price of every outcome (price 0.62 = 62% implied probability), 24-hour change, volume, liquidity and end date, and for a match its start time and live score. without words, it lists what is trending, the odds that moved most in 24 hours (sort movers) or what ends soon (sort ending_soon), in all of polymarket or one category. pass an event's slug to get_market for its price history and its biggest holders. read live from polymarket.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "topic words in english, 3 to 100 characters, e.g. fed rate, bitcoin, super bowl, trump. leave empty to list what is trending"
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "trending",
+       "movers",
+       "ending_soon"
+      ],
+      "description": "without q: trending (default) = most traded in the last 24 hours; movers = biggest price change over 24 hours, up or down (no matches, no market in its last day); ending_soon = ends within the next hours (see hours), most traded first"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "politics",
+       "elections",
+       "geopolitics",
+       "sports",
+       "esports",
+       "soccer",
+       "tennis",
+       "basketball",
+       "nba",
+       "nfl",
+       "crypto",
+       "economy",
+       "finance",
+       "tech",
+       "ai",
+       "culture",
+       "weather"
+      ],
+      "description": "without q: keep one category"
+     },
+     "hours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 168,
+      "description": "with sort ending_soon: how far ahead, 1 to 168 hours (default 24)"
+     },
+     "among_top": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 500,
+      "description": "with sort movers: rank the moves among the N most traded open markets of the last 24 hours, games included (e.g. 100)"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "closed"
+      ],
+      "description": "with q: active = open markets (default), closed = resolved or ended"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "rows to return, 1 to 10 (default 5)"
+     },
+     "markets_per_event": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "markets shown per event, most likely first (a match: most traded first), 1 to 20 (default 5)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_traders",
+   "title": "Search Polymarket traders",
+   "description": "find a trader: look up polymarket traders by name, nickname (e.g. domer, the french whale) or wallet address, or filter and sort the tracked traders yourself (category, win rate, edge per bet, profit per dollar, activity, no market makers or bots). covers the tracked polymarket wallets with $250,000 or more all-time profit. for a ready-made top 10, use get_top_traders (one category) or get_leaderboard (one period: today, week, month).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "part of a trader name, or a wallet address (0x...). leave empty to list."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "politics",
+       "sports",
+       "esports",
+       "crypto",
+       "economics",
+       "finance",
+       "tech",
+       "culture",
+       "mentions",
+       "overall",
+       "tennis",
+       "soccer",
+       "basketball",
+       "weather"
+      ],
+      "description": "keep traders whose main category is this one; tennis, soccer, basketball and weather = what they bet on most over the last 90 days"
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "pnl",
+       "volume",
+       "win_rate",
+       "edge",
+       "profit_per_dollar",
+       "recent"
+      ],
+      "description": "pnl = all-time profit (default), volume, win_rate, edge = edge score over 90 days (average return per bet, shrunk when bets are few), profit_per_dollar, recent = last trade first"
+     },
+     "min_win_rate": {
+      "type": "number",
+      "description": "minimum true win rate in percent, e.g. 60"
+     },
+     "min_edge": {
+      "type": "number",
+      "description": "minimum average return per bet over the last 90 days, in percent, e.g. 5"
+     },
+     "min_profit_per_dollar": {
+      "type": "number",
+      "description": "minimum all-time profit per dollar traded, in percent, e.g. 2 (market makers are under 2)"
+     },
+     "exclude_flags": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "market_maker",
+        "bot",
+        "high_frequency",
+        "low_sample",
+        "inactive_30d"
+       ]
+      },
+      "description": "leave out traders with any of these flags (low_sample = under 20 bets in 90 days)"
+     },
+     "active_days": {
+      "type": "integer",
+      "description": "keep traders whose last trade is within this many days"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "rows to return, 1 to 50 (default 10)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "polycool://leaderboard/day",
+   "name": "leaderboard-day",
+   "title": "Polymarket leaderboard, today",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "polycool://leaderboard/week",
+   "name": "leaderboard-week",
+   "title": "Polymarket leaderboard, this week",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "polycool://top-traders/overall",
+   "name": "top-traders-overall",
+   "title": "Most profitable Polymarket traders",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "polycool://markets/trending",
+   "name": "markets-trending",
+   "title": "Trending Polymarket markets",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "polycool://whales/latest",
+   "name": "whales-latest",
+   "title": "Latest Polymarket whale trades",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "polycool://smart-money",
+   "name": "smart-money",
+   "title": "What Polymarket smart money is trading",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "polycool://stats",
+   "name": "stats",
+   "title": "Polymarket volume and open interest",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "polycool://categories",
+   "name": "categories",
+   "title": "Categories for rankings and market search",
+   "mimeType": "application/json"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "market_odds",
+   "title": "Polymarket odds on a topic",
+   "description": "the current odds of the polymarket markets on one topic"
+  },
+  {
+   "name": "market_moves",
+   "title": "How Polymarket odds moved",
+   "description": "how the odds of one polymarket event moved over a day, a week or a month"
+  },
+  {
+   "name": "whats_trending",
+   "title": "What is trending on Polymarket",
+   "description": "the most traded polymarket events right now, overall or in one category"
+  },
+  {
+   "name": "who_holds",
+   "title": "Who holds a Polymarket market",
+   "description": "the biggest holders of each side of one market and the top traders among them"
+  },
+  {
+   "name": "find_trader_to_follow",
+   "title": "Find a Polymarket trader to follow",
+   "description": "the best polymarket traders in a category, compared"
+  },
+  {
+   "name": "check_trader",
+   "title": "Check a Polymarket trader",
+   "description": "profit, win rate, rankings and latest trades of one trader or wallet"
+  },
+  {
+   "name": "smart_money_recap",
+   "title": "What is Polymarket smart money buying",
+   "description": "the last 24 hours of the most profitable wallets"
+  },
+  {
+   "name": "polymarket_recap",
+   "title": "Polymarket recap",
+   "description": "volume, leaders, smart money and whales in one summary"
+  }
+ ]
+}
