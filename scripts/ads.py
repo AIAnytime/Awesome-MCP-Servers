@@ -134,6 +134,8 @@ def page_body(config: dict, servers_count: int, remote_count: int, live_count: i
     worker = str(config.get("worker", "")).rstrip("/")
     contact = config.get("contact_email", "")
     contact_html = f' or email <a href="mailto:{esc(contact)}">{esc(contact)}</a>' if contact else ""
+    pay = str(config.get("payment", "")).strip()
+    pay_text = f"a {esc(pay)} invoice" if pay else "a payment link"
     traffic = config.get("traffic", "")
     traffic_html = f"<p>{esc(traffic)}</p>" if traffic else "<p>Monthly visitors, top countries and per-page numbers are available on request, measured with privacy-friendly analytics that leave out bots.</p>"
     body = f"""
@@ -163,13 +165,13 @@ def page_body(config: dict, servers_count: int, remote_count: int, live_count: i
 <tr><td><b>Home page + YouTube</b></td><td>A home page spot plus a mention on the AI Anytime YouTube channel.</td><td>On request</td><td>Ask</td></tr>
 </tbody>
 </table>
-<p class="note">Prices are in {esc(cur)}, billed monthly, no long contract. Sponsored spots are marked "Sponsored" and never change a server's checks, status or its place in the directory. We review every request and may decline products that are not relevant to developers.</p>
+<p class="note">Prices are in {esc(cur)}, billed monthly{" through " + esc(pay) if pay else ""}, no long contract. Sponsored spots are marked "Sponsored" and never change a server's checks, status or its place in the directory. We review every request and may decline products that are not relevant to developers.</p>
 <details class="adcats"><summary>Category availability</summary><table class="adtable"><tbody>{cat_rows}</tbody></table></details>
 </section>
 
 <section id="request">
 <h2>Request a placement</h2>
-<p>Tell us what you want to promote. We reply within two working days with available dates and a payment link{contact_html}.</p>
+<p>Tell us what you want to promote. We reply within two working days with available dates and {pay_text}{contact_html}.</p>
 <form id="adform" class="adform" action="{esc(worker)}/ads/request" method="post">
 <label>Company or product<input name="company" required maxlength="120" autocomplete="organization"></label>
 <label>Website<input name="website" type="url" required maxlength="300" placeholder="https://"></label>
