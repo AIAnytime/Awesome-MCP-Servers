@@ -115,7 +115,11 @@ def cards(config: dict, slot: str, root: str, title: str = "Sponsored") -> str:
 
 def plug(root: str) -> str:
     """A quiet line shown where a sponsored row would be when none is booked."""
-    return f'<p class="ad-plug"><a href="{root}advertise/">Feature your product here</a> · placements from $49/month</p>'
+    return (f'<a class="ad-plug" href="{root}advertise/">'
+            '<span class="ad-plug-tag">Sponsored spot available</span>'
+            '<span class="ad-plug-main"><b>Feature your product here</b>'
+            '<span>Reach developers choosing MCP servers and AI tools. Placements from $49/month.</span></span>'
+            '<span class="ad-plug-cta">Advertise →</span></a>')
 
 
 def api(config: dict) -> dict:
@@ -227,8 +231,13 @@ CSS = """
 .ad a:hover{border-color:var(--accent)}
 .ad-d{color:var(--mute);font-size:.8rem}
 .ad-t{color:var(--mute);font-size:.88rem}
-.ad-plug{font-size:.82rem;color:var(--mute);margin:4px 0 18px}
-.ad-plug a{color:var(--mute)}
+.ad-plug{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;margin:6px 0 22px;padding:14px 18px;border:1.5px dashed var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--card));color:var(--ink);text-decoration:none}
+.ad-plug:hover{border-style:solid;background:color-mix(in srgb,var(--accent) 13%,var(--card))}
+.ad-plug-tag{font-size:.72rem;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ad-plug-main{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.ad-plug-main b{font-size:1.02rem}
+.ad-plug-main span{color:var(--mute);font-size:.88rem}
+.ad-plug-cta{font-weight:600;font-size:.92rem;background:var(--accent);color:var(--bg);border-radius:8px;padding:8px 14px;white-space:nowrap}
 .adtable{width:100%;border-collapse:collapse;font-size:.92rem;margin:6px 0 10px}
 .adtable th,.adtable td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .adtable th{color:var(--mute);font-weight:500;font-size:.82rem}
