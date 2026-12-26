@@ -133,9 +133,12 @@ def page_body(config: dict, servers_count: int, remote_count: int, live_count: i
     cat_options = "".join(f'<option value="{esc(slug)}">{esc(name)}</option>' for slug, name in CATEGORIES.items())
     worker = str(config.get("worker", "")).rstrip("/")
     contact = config.get("contact_email", "")
-    contact_html = f' or email <a href="mailto:{esc(contact)}">{esc(contact)}</a>' if contact else ""
+    contact_html = f', or email <a href="mailto:{esc(contact)}">{esc(contact)}</a>' if contact else ""
     pay = str(config.get("payment", "")).strip()
     pay_text = f"a {esc(pay)} invoice" if pay else "a payment link"
+    pay_badge = ('<p class="paybadge"><span>Billed monthly with</span>'
+                 '<img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-color.svg" alt="PayPal" width="96" height="26" loading="lazy" referrerpolicy="no-referrer"></p>'
+                 if pay.lower() == "paypal" else "")
     traffic = config.get("traffic", "")
     traffic_html = f"<p>{esc(traffic)}</p>" if traffic else "<p>Monthly visitors, top countries and per-page numbers are available on request, measured with privacy-friendly analytics that leave out bots.</p>"
     body = f"""
@@ -166,6 +169,7 @@ def page_body(config: dict, servers_count: int, remote_count: int, live_count: i
 </tbody>
 </table>
 <p class="note">Prices are in {esc(cur)}, billed monthly{" through " + esc(pay) if pay else ""}, no long contract. Sponsored spots are marked "Sponsored" and never change a server's checks, status or its place in the directory. We review every request and may decline products that are not relevant to developers.</p>
+{pay_badge}
 <details class="adcats"><summary>Category availability</summary><table class="adtable"><tbody>{cat_rows}</tbody></table></details>
 </section>
 
@@ -188,6 +192,7 @@ def page_body(config: dict, servers_count: int, remote_count: int, live_count: i
 <label class="wide">Anything else<textarea name="message" rows="4" maxlength="2000"></textarea></label>
 <label class="hp" aria-hidden="true">Fax<input name="fax" tabindex="-1" autocomplete="off"></label>
 <button type="submit">Send request</button>
+{pay_badge.replace('class="paybadge"', 'class="paybadge inform"')}
 <p id="admsg" class="note" role="status"></p>
 </form>
 <p class="note">We use your details only to reply to this request. They are not published.</p>
@@ -235,6 +240,9 @@ CSS = """
 .adform input:focus,.adform select:focus,.adform textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .adform button{justify-self:start;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
 .adform button[disabled]{opacity:.6}
+.paybadge{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;margin:4px 0 8px;font-size:.84rem;color:#4a4f5a}
+.paybadge img{display:block;height:22px;width:auto}
+.adform .paybadge.inform{grid-column:1/-1;justify-self:start;margin:0}
 .adform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media (max-width:640px){.adform{grid-template-columns:1fr}.adtable th:nth-child(2),.adtable td:nth-child(2){display:none}}
 """
