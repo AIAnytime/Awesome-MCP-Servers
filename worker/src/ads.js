@@ -8,7 +8,7 @@
 //   GET  /go/<id>              counts a click on a sponsored placement, then redirects to its url.
 //                              Urls come from the site's /api/placements.json, so this is not an open redirect.
 //
-// Bindings: KV namespace ADS. Secrets: ADMIN_KEY, GITHUB_TOKEN. Vars: SITE_URL, REPO.
+// Bindings: KV namespace ADS. Secrets: ADMIN_KEY, GITHUB_TOKEN, RESEND_API_KEY. Vars: SITE_URL, REPO, NOTIFY_EMAIL, MAIL_FROM.
 
 const SLOTS = new Set(["home", "category", "youtube", "other"]);
 const MAX_PER_IP_PER_DAY = 5;
@@ -84,8 +84,58 @@ async function submit(request, env, ctx) {
   return Response.json({ ok: true, id }, { headers });
 }
 
-// The repo is public, so the issue says only that a request arrived and which slot type.
+// Email the owner through Resend when a key is set; otherwise fall back to a GitHub issue.
 async function notifyOwner(env, record) {
+  if (env.RESEND_API_KEY && env.NOTIFY_EMAIL) return emailOwner(env, record);
+  return issueOwner(env, record);
+}
+
+export function requestEmail(record) {
+  const slot = record.slot + (record.category ? ` (${record.category})` : "");
+  const lines = [
+    `New placement request from the Advertise page.`,
+    ``,
+    `Company:  ${record.company}`,
+    `Website:  ${record.website}`,
+    `Name:     ${record.name || "-"}`,
+    `Email:    ${record.email}`,
+    `Slot:     ${slot}`,
+    `Budget:   ${record.budget || "-"}`,
+    `Country:  ${record.country || "-"}`,
+    `Received: ${record.at}`,
+    `Id:       ${record.id}`,
+    ``,
+    record.message ? `Message:\n${record.message}` : `No message.`,
+    ``,
+    `Reply to this email to answer them directly.`,
+  ];
+  return {
+    subject: `Placement request: ${record.company} (${slot})`.replace(/[\r\n]+/g, " ").slice(0, 150),
+    text: lines.join("\n"),
+  };
+}
+
+async function emailOwner(env, record) {
+  const { subject, text } = requestEmail(record);
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json", "user-agent": "mcp-directory-ads" },
+    body: JSON.stringify({
+      from: env.MAIL_FROM || "MCP Directory <onboarding@resend.dev>",
+      to: [env.NOTIFY_EMAIL],
+      reply_to: record.email,
+      subject,
+      text,
+    }),
+  });
+  if (!res.ok) {
+    console.error("resend failed", res.status, (await res.text()).slice(0, 300));
+    await issueOwner(env, record); // still leave a trace somewhere
+  }
+}
+
+// The repo is public, so the issue says only that a request arrived and which slot type.
+async function issueOwner(env, record) {
   if (!env.GITHUB_TOKEN || !env.REPO) return;
   const api = (path, init) => fetch(`https://api.github.com/repos/${env.REPO}${path}`, {
     ...init,
