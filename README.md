@@ -701,6 +701,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Warden MCP](https://github.com/warden-protocol/warden-mcp)** `http` — Remote MCP server for Warden Token Terminal: AI agents find tokens, quote swaps and trade onchain on Base, BNB Chain, Robinhood Chain and Arc within limits the user sets. Market tools need no account; wallet and trading tools need a free Warden account (OAuth or agent key).
 - **[Wine Labs](https://winelabs.ai/agents)** `http` — Wine identity matching, prices, auction results, merchant comparisons, and cellar workflows; Wine Labs account and OAuth sign-in required.
 - **[ZapToll](https://github.com/agrandrey-sys/zaptoll)** `http` — Pay-per-call tools for agents: delayed US stock quotes, crypto prices, SEC filings, web search and page reading, PDF text, screenshots and US property checks (FEMA flood zone, census data). Free key with $5 of credits, no signup · [Docs](https://zaptoll.com/docs)
+- [EORMath MCP Server](https://github.com/usoftglobal/eormath-mcp) - Open-source MIT MCP server calculating statutory employer payroll burden and EOR vs. local entity break-even across 42 countries.
 
 ### Marketing, content & social
 
