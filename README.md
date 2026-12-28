@@ -421,7 +421,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Xquik](https://github.com/Xquik-dev/x-twitter-scraper)** `http` — X/Twitter search, extraction workflows, account insights, webhooks, and SDK access. [Docs](https://docs.xquik.com/mcp/overview)
 - **[You.com](https://github.com/youdotcom-oss/mcp)** `http` — Web search via the hosted You.com MCP. Works with no API key on the free profile (about 100 searches a day). Endpoint: `https://api.you.com/mcp?profile=free` · [Docs](https://you.com/docs/agents/mcp-server)
 - **[YouTube Transcripts MCP](https://github.com/gunnargray-dev/youtube-transcripts-mcp)** `http` — YouTube transcripts with video metadata (text, timestamped segments or SRT), filtered YouTube search, chapters, and timestamped extractive summaries; no YouTube API key. Local stdio free; hosted pay-per-call on Apify (API token). Endpoint: `https://parallelstudio--youtube-transcripts-mcp.apify.actor/mcp` · Registry: `io.github.gunnargray-dev/youtube-transcripts-mcp`
-- **[IPtorch](https://iptorch.com/free-patent-search-connector)** - Free remote MCP server (`https://iptorch.com/mcp/open`, `npx -y iptorch-mcp`) for prior-art search across 7.2M combined US utility grants (1976+) and EP publications (1978+) in mechanical fields.
+- **[IPtorch](https://iptorch.com/free-patent-search-connector)** - Free remote MCP server (`https://iptorch.com/mcp/open`, `npx -y iptorch-mcp`) for prior-art search across 6.2M combined US utility grants (1976+) and EP publications (1978+) in mechanical fields.
 
 ### Knowledge, memory & context
 
