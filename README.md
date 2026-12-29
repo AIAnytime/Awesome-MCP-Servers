@@ -922,6 +922,8 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Marketing, content & social
 
+- [RankInPublic MCP](https://github.com/sonnet35/rankinpublic-agents) - Zero-auth remote Streamable HTTP MCP server (`https://rankinpublic.xyz/api/mcp`) for submitting SaaS products and verifying DR 55 backlinks.
+
 - **[A7s.ai](https://a7s.ai/docs/mcp)** `http` — Web and AI traffic analytics (A7s Analytics) with 46 native MCP tools for real-time visitors, 25+ AI crawlers & GEO, Google Search Console SEO, and Stripe/Creem/Waffo/Dodo Payments revenue attribution. OAuth 2.1 or Bearer API key (read-only by default); free tier covers 5 sites and 100K human pageviews/month. Endpoint: `https://a7s.ai/mcp` · [Website](https://a7s.ai) · [GitHub](https://github.com/A7s-AI/a7s)
 - **[Adgent](https://adgent.app/features#mcp)** `http` — Google Ads and Meta Ads accounts through Adgent: decisions, brand memory, change history and metrics from Adgent's own record, plus ad changes that run only after Adgent's approval question is answered. OAuth sign-in, requires an Adgent workspace.
 - **[AdMakeAI](https://github.com/mesmerlord/admakeai-mcp)** `http` — Generate Meta and TikTok ad images and UGC-style video ads, pull competitors' live ads from the Meta Ad Library, and draft and report on Meta campaigns. OAuth 2.1 sign-in or an `x-api-key` header; 30 free credits, no card. Endpoint: `https://admakeai.com/api/mcp` · [Docs](https://admakeai.com/agents) · Registry: `com.admakeai/admakeai`
