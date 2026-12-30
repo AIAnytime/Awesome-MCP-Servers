@@ -808,6 +808,7 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Finance & markets
 
+- [AdValorem Starknet MCP](https://github.com/ValoremFoundation/advalorem-starknet-civic/tree/main/mcp) - Zero-dependency MIT-licensed Starknet Mainnet MCP server (v2.2.0, 13 tools) for 2.00% STRK & BTC staking/delegation pools, live validator/delegator leaderboard, Hyperliquid perps funding scanner, AVNU Paymaster swaps, AgentNet, and Civic RWA/UBI vaults.
 - **[0xArchive](https://github.com/0xArchiveIO/0xarchive-mcp)** `http` — Current and historical market data for Hyperliquid and Lighter: order books, trades, candles, funding, open interest, liquidations and account positions. OAuth sign-in with an 0xArchive account, no API key; the free plan covers the most recent 30 days. Endpoint: `https://mcp.0xarchive.io/mcp` · [Docs](https://docs.0xarchive.io/mcp-server)
 - **[Acquill Australian Tax](https://tax-au.acquill.com/docs)** `http` — Read-only Australian tax research: searches fifteen federal tax Acts and regulations by section, ATO public rulings and ATO guidance, and gives dated rates; free, no account or API key. Endpoint: `https://tax-au.acquill.com/mcp`
 - **[Acquill Canadian Tax](https://github.com/Etchedy/acquill-canadian-tax)** `http` — Read-only Canadian tax research: searches CRA guidance, reads Income Tax Act, Excise Tax Act and Regulations sections, finds court decisions, gives dated rates, and runs 12 calculators (corporate tax, salary vs dividend, CCA, instalments); no account or API key. Endpoint: `https://tax.acquill.com/mcp`
