@@ -1029,6 +1029,7 @@ A listing is not a security review. Read a server's source and permissions befor
 - **[Wheremind](https://wheremind.ai/maps-mcp)** `http` — Hosted maps server: live place search, place details, nearby search, forward and reverse geocoding, and turn-by-turn directions, with no Maps API key to manage. Read-only tools; invite-only beta with OAuth or a stored Bearer header. Endpoint: `https://wheremind.ai/mcp` · [Docs](https://wheremind.ai/llms.txt) · Registry: `ai.wheremind/wheremind`
 - **[Zaptu](https://zaptu.ai/agents/)** `http` — Connects people with independent local US home-service pros: send a consented contact request for house cleaning, pest control and other services, or get a plumbing number the person dials. A contact request, not a booking; no auth. Endpoint: `https://api.zaptu.ai/mcp` · Registry: `ai.zaptu/zaptu`
 - **[ZeroAi MCP](https://github.com/shaodianzuo-code/zeroai-mcp)** `stdio` — Read-only catalog of the ZeroAi storefront: search AI membership and CDK products, check stock, and get a purchase link; it does not place orders or take payment. 质保订阅，不保封号. Install: `npx -y github:shaodianzuo-code/zeroai-mcp`
+- [HomeFairCost MCP Server](https://github.com/usoftglobal/homefaircost-mcp) - Open-source MIT MCP server estimating US 50-state residential repair costs from BLS OEWS wages and home warranty break-even math.
 
 ### Work & productivity
 
