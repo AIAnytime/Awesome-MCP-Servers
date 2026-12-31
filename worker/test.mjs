@@ -146,7 +146,7 @@ assert.deepEqual(await (await worker.fetch(signed({ type: "payment.failed", data
   let r = await worker.fetch(form(good), aenv);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("access-control-allow-origin"), "https://mcp.aianytime.net");
-  assert.equal(issueBodies.length, 1, "owner notified");
+  assert.equal(issueBodies.length, 1, "owner notified (no Resend key: issue fallback)");
   assert.ok(!issueBodies[0].includes("acme"), "no personal details in the public issue");
 
   assert.equal((await worker.fetch(form({ ...good, email: "nope" }), aenv)).status, 422, "bad email rejected");
@@ -171,6 +171,19 @@ assert.deepEqual(await (await worker.fetch(signed({ type: "payment.failed", data
   const clicks = await (await worker.fetch(new Request("https://w.example/ads/clicks", { headers: { authorization: "Bearer admin-secret" } }), aenv)).json();
   assert.equal(clicks.clicks[0].placement, "acme-home");
   assert.equal(clicks.clicks[0].clicks, 1);
+  // with a Resend key, the request is emailed with reply-to set to the requester
+  let mails = [];
+  globalThis.fetch = async (url, init = {}) => {
+    if (String(url) === "https://api.resend.com/emails") { mails.push(JSON.parse(init.body)); return Response.json({ id: "m1" }); }
+    return Response.json({ number: 8 }, { status: 201 });
+  };
+  const menv = { ...aenv, RESEND_API_KEY: "re_test", NOTIFY_EMAIL: "owner@example.com" };
+  assert.equal((await worker.fetch(form({ ...good, company: "Mail Co" }, "5.5.5.5"), menv)).status, 200);
+  assert.equal(mails.length, 1);
+  assert.deepEqual(mails[0].to, ["owner@example.com"]);
+  assert.equal(mails[0].reply_to, "ads@acme.example");
+  assert.match(mails[0].subject, /Mail Co/);
+  assert.match(mails[0].text, /https:\/\/acme\.example/);
   globalThis.fetch = prevFetch;
 }
 
