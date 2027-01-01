@@ -125,6 +125,7 @@ A listing is not a security review. Read a server's source and permissions befor
 
 ### Agents, IDEs & developer tools
 
+- **[9RouterX](https://github.com/yanstd888/9routerx)** `stdio` `http` — Self-hosted MIT Go LLM gateway with a built-in 10-tool MCP server (JSON-RPC 2.0 over stdio and `POST /api/mcp`), multi-provider failover, and per-key spend budgets for Claude Code, Cursor, Codex, and Cline. Auth: `ROUTERX_MCP_TOKEN`. · [Docs](https://9routerx.yanstd.dev/)
 - **[A1 Gallery](https://www.a1.gallery/mcp)** `http` — Design references from a hand-picked gallery of real live websites: sections, full pages, fonts, font pairings and the colours, type sizes and spacing measured off each page. OAuth, free A1 account (30 calls a week). Endpoint: `https://www.a1.gallery/api/mcp`
 - **[Actions CI/CD Security & Cost MCP](https://github.com/xiaomo945/actions-cicd-security-cost-mcp)** `stdio` — MIT-licensed Node.js MCP server auditing GitHub Actions workflows for unpinned tags, script injections, token scopes, and runner cost. Install: `node src/main.mjs --mcp-stdio` · [Docs](https://tryouraitools.com/kit/)
 - **[AgencyX](https://agencyx.dev/developers)** `http` — Build and edit small-business websites: pages, blog posts, forms, SEO settings and publishing. OAuth or access token; works on the Free plan. Endpoint: `https://cms.agencyx.dev/api/mcp`
