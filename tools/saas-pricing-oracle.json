@@ -1,0 +1,92 @@
+{
+ "server": "SaaS Pricing & Hidden-Tier Extractor",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "compare_saas_tco",
+   "description": "Use when a procurement agent compares SaaS vendors: given 1-10 vendors (names or normalized tiers), seats, billing (monthly/annual) and required flags (sso, audit_logs, hipaa), compute deterministic 12-month TCO, the tier each vendor forces you into to get those features (the SSO-tax detector), the dollar enterprise-feature tax versus the cheapest baseline tier, and a cheapest-first ranking. Returns an Ed25519-signed receipt.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "vendors"
+    ],
+    "properties": {
+     "vendors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "1 to 10 vendor names/domains, or normalized vendor objects {vendor, tiers:[{name, price_monthly_usd, price_annual_monthly_usd, billing_unit, features:{sso_saml, audit_logs, hipaa}, addons}]}.",
+      "items": {}
+     },
+     "seats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000,
+      "description": "Seat (or host) count. Default 1."
+     },
+     "billing": {
+      "type": "string",
+      "enum": [
+       "monthly",
+       "annual"
+      ],
+      "description": "Billing cadence. Default annual."
+     },
+     "required": {
+      "type": "object",
+      "description": "Required enterprise features.",
+      "properties": {
+       "sso": {
+        "type": "boolean"
+       },
+       "audit_logs": {
+        "type": "boolean"
+       },
+       "hipaa": {
+        "type": "boolean"
+       }
+      }
+     },
+     "sso": {
+      "type": "boolean",
+      "description": "Shorthand for required.sso."
+     },
+     "audit_logs": {
+      "type": "boolean",
+      "description": "Shorthand for required.audit_logs."
+     },
+     "hipaa": {
+      "type": "boolean",
+      "description": "Shorthand for required.hipaa."
+     }
+    }
+   }
+  },
+  {
+   "name": "extract_saas_pricing",
+   "description": "Use when a procurement or software-comparison agent evaluates a SaaS signup: look up a known vendor (40 curated B2B/dev SaaS vendors with dated sources) or parse a pricing_url (https, SSRF-guarded) or pasted pricing_text into normalized tiers, seat/usage prices, monthly vs annual cadence, free-tier limits, overage signals, and hidden enterprise gates (SSO/SAML, audit logs, HIPAA/BAA, SOC 2, seat minimums), including an SSO-tax signal. Returns an Ed25519-signed receipt.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "vendor": {
+      "type": "string",
+      "description": "Vendor name or domain, e.g. GitHub, linear.app. Looked up in the curated dated table."
+     },
+     "pricing_url": {
+      "type": "string",
+      "description": "Optional https pricing page URL to fetch and parse live (public hosts only; private/loopback/IP-literal hosts and redirects to them are blocked)."
+     },
+     "pricing_text": {
+      "type": "string",
+      "maxLength": 120000,
+      "description": "Optional pricing page text or HTML the agent already fetched. Parsed deterministically."
+     },
+     "live": {
+      "type": "boolean",
+      "description": "If true and pricing_url/pricing_text is supplied, parse live even when the vendor is curated."
+     }
+    }
+   }
+  }
+ ]
+}

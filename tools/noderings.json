@@ -1,0 +1,1264 @@
+{
+ "server": "NodeRings",
+ "checked": "2026-11-29",
+ "tools": [
+  {
+   "name": "add_reserved_ip",
+   "description": "Reserve one address inside an existing prefix.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ip_address": {
+      "type": "string",
+      "description": "Address inside the prefix CIDR"
+     },
+     "prefix_id": {
+      "type": "string",
+      "description": "Prefix UUID from list_prefixes"
+     }
+    },
+    "required": [
+     "prefix_id",
+     "ip_address"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_dns_zone",
+   "description": "Create a blank DNS zone for an apex domain. Use the returned id with upsert_dns_record. Does not import existing records. The zone stays pending until the registrar delegates the domain to the returned nameservers. Fails with already_exists if the domain is already hosted (use list_dns_zones) and when the zone quota is reached.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Apex domain to host"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_network",
+   "description": "Create an IPAM network. This does not allocate addresses.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "type": "string",
+      "description": "Network description"
+     },
+     "dns_servers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "description": "DNS server IP addresses"
+     },
+     "mac_address_prefix": {
+      "type": "string",
+      "description": "First three MAC octets"
+     },
+     "name": {
+      "type": "string",
+      "description": "Network name"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_plan",
+   "description": "Clone a template plan into one region on the given nodes. Prices, CPU limits, and credit policy stay on the template. Returns success only; call list_preflight_checks to find the new plan.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "currency": {
+      "type": "string",
+      "description": "ISO 4217 currency code. Must match the template currency from list_template_plans"
+     },
+     "node_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "description": "Node UUIDs from list_nodes. At least one"
+     },
+     "plan_id": {
+      "type": "string",
+      "description": "Template plan UUID from list_template_plans"
+     },
+     "region_id": {
+      "type": "string",
+      "description": "Region UUID from list_regions"
+     }
+    },
+    "required": [
+     "plan_id",
+     "region_id",
+     "node_ids",
+     "currency"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_prefix",
+   "description": "Create an IPAM prefix on an existing network. Gateway and reserved addresses must sit inside the CIDR.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "allocation_strategy": {
+      "type": "string",
+      "description": "ALLOCATION_STRATEGY_SEQUENTIAL"
+     },
+     "cidr": {
+      "type": "string",
+      "description": "Prefix in CIDR notation"
+     },
+     "description": {
+      "type": "string",
+      "description": "Prefix description"
+     },
+     "gateway": {
+      "type": "string",
+      "description": "Gateway address inside the CIDR"
+     },
+     "network_id": {
+      "type": "string",
+      "description": "Network UUID from list_networks"
+     },
+     "reserved_ips": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "description": "Addresses inside the CIDR to reserve"
+     },
+     "vm_assignment_prefix_length": {
+      "type": "integer",
+      "description": "Required for IPv6. Assignment prefix length"
+     }
+    },
+    "required": [
+     "network_id",
+     "cidr"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_snapshot",
+   "description": "Create a snapshot of a virtual machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "type": "string",
+      "description": "Optional snapshot description"
+     },
+     "vm_id": {
+      "type": "string",
+      "description": "Virtual machine UUID"
+     }
+    },
+    "required": [
+     "vm_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_ticket",
+   "description": "Create a support ticket.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "message": {
+      "type": "string",
+      "description": "Ticket message (10-16384 characters)"
+     },
+     "title": {
+      "type": "string",
+      "description": "Ticket title (10-255 characters)"
+     }
+    },
+    "required": [
+     "title",
+     "message"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_virtual_machine",
+   "description": "Create a virtual machine using SSH keys (no passwords).",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "distro": {
+      "type": "string",
+      "description": "Distro enum name from list_distros"
+     },
+     "hostname": {
+      "type": "string",
+      "description": "Virtual machine hostname"
+     },
+     "plan_id": {
+      "type": "string",
+      "description": "Marketplace plan UUID from list_marketplace_offerings"
+     },
+     "region_id": {
+      "type": "string",
+      "description": "Region UUID from list_marketplace_offerings or get_marketplace_plan"
+     },
+     "ssh_key_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "description": "SSH key UUIDs from list_ssh_keys; passwords are not accepted"
+     }
+    },
+    "required": [
+     "hostname",
+     "plan_id",
+     "region_id",
+     "distro",
+     "ssh_key_ids"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_vm_template",
+   "description": "Record a VM template that already exists on a node. template_id is the hypervisor template id, not a value to invent. cloud_init_template_id must already exist.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "cloud_init_template_id": {
+      "type": "string",
+      "description": "UUID of a Cloud-Init template that already exists. This tool does not create Cloud-Init scripts"
+     },
+     "distro": {
+      "type": "string",
+      "description": "Distro enum name from list_distros"
+     },
+     "name": {
+      "type": "string",
+      "description": "Template name"
+     },
+     "node_id": {
+      "type": "string",
+      "description": "Node UUID from list_nodes"
+     },
+     "template_id": {
+      "type": "integer",
+      "description": "Hypervisor template id already present on the node. Proxmox ids start at 100"
+     }
+    },
+    "required": [
+     "name",
+     "distro",
+     "template_id",
+     "node_id",
+     "cloud_init_template_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "delete_virtual_machine",
+   "description": "Permanently delete a virtual machine. Removes the VM, its snapshots, and its backups, and releases its addresses. If this was the last VM on its subscription, that subscription is cancelled immediately and a final hourly usage charge is recorded. Call only when the user explicitly asked to delete this VM.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Virtual machine UUID from list_virtual_machines or get_virtual_machine"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_agent",
+   "description": "Get a provider agent by UUID. Does not return peering configuration or error text.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_dashboard_summary",
+   "description": "Summarize the provider fleet: active VMs, customers, nodes, tickets, and region and plan breakdowns.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_dns_zone",
+   "description": "Get a DNS zone by UUID.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_firewall_ruleset",
+   "description": "Get a firewall rule set by UUID.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_identity",
+   "description": "Get the authenticated Noderings identity (service account).",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_marketplace_plan",
+   "description": "Get a marketplace plan by UUID with the regions it can be deployed in (region_id values for create_virtual_machine).",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "plan_id": {
+      "type": "string",
+      "description": "Marketplace plan UUID (the id from list_marketplace_offerings)"
+     }
+    },
+    "required": [
+     "plan_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_node",
+   "description": "Get a provider node by UUID.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_node_placement_policy",
+   "description": "Get the node placement policy. Read this before update_node_placement_policy; that call replaces the whole policy.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_organization",
+   "description": "Get an organization by UUID.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_platform",
+   "description": "Get a platform by UUID. Includes driver, service status, and endpoint URL.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_prefix_utilization",
+   "description": "Get address utilization for one prefix.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "prefix_id": {
+      "type": "string",
+      "description": "Prefix UUID from list_prefixes"
+     }
+    },
+    "required": [
+     "prefix_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_provider_customer",
+   "description": "Get one customer organization by UUID. Does not include payment details or billing amounts.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "client_organization_id": {
+      "type": "string",
+      "description": "Customer organization UUID from list_provider_customers"
+     }
+    },
+    "required": [
+     "client_organization_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_provider_onboarding_checklist",
+   "description": "Get the provider onboarding checklist.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_region",
+   "description": "Get a region by UUID.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_ticket",
+   "description": "Get a support ticket by UUID.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_virtual_machine",
+   "description": "Get a virtual machine by UUID, including ipv4 and ipv6 when allocated. Does not return a guest login user or SSH key material.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Resource UUID"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_agents",
+   "description": "List provider agents. Does not return peering configuration or install commands.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_backups",
+   "description": "List backups for a virtual machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "vm_id": {
+      "type": "string",
+      "description": "Virtual machine UUID"
+     }
+    },
+    "required": [
+     "vm_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_distros",
+   "description": "List guest operating systems. Use the distro value as create_virtual_machine.distro.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_dns_records",
+   "description": "List DNS records in a zone.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "zone_id": {
+      "type": "string",
+      "description": "DNS zone UUID"
+     }
+    },
+    "required": [
+     "zone_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_dns_zones",
+   "description": "List DNS zones.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_firewall_rulesets",
+   "description": "List firewall rule sets.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_marketplace_offerings",
+   "description": "Search marketplace offerings with a natural-language query. Each result carries the plan_id (id) and region_id for create_virtual_machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Natural-language search query (1-500 chars) e.g. vps in germany with 2 vcpu"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_networks",
+   "description": "List IPAM networks.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_nodes",
+   "description": "List provider nodes.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_organizations",
+   "description": "List organizations visible to the service account.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_plans",
+   "description": "List Noderings subscription plans (billing tiers). Not the plan_id for create_virtual_machine; use list_marketplace_offerings for that. Not the plan_id for create_plan; use list_template_plans for that.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_platforms",
+   "description": "List platforms.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_prefixes",
+   "description": "List IPAM prefixes for one network. Pass network_id from list_networks. An empty network_id returns a note to call list_networks first.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "network_id": {
+      "type": "string",
+      "description": "Network UUID from list_networks. Omit this and the tool tells you to call list_networks first."
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_preflight_checks",
+   "description": "List marketplace preflight status for provider plans.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_provider_customers",
+   "description": "List customer organizations that have purchased from this provider. Does not include payment details.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_provider_virtual_machines",
+   "description": "List guest virtual machines running on this provider. This is the provider view; it does not include MAC addresses.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "customer_email": {
+      "type": "string",
+      "description": "Optional case-insensitive substring of the customer contact email"
+     },
+     "node_id": {
+      "type": "string",
+      "description": "Optional node UUID filter"
+     },
+     "platform_id": {
+      "type": "string",
+      "description": "Optional platform UUID filter"
+     },
+     "region_id": {
+      "type": "string",
+      "description": "Optional region UUID filter"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_regions",
+   "description": "List regions.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_snapshots",
+   "description": "List snapshots for a virtual machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "vm_id": {
+      "type": "string",
+      "description": "Virtual machine UUID"
+     }
+    },
+    "required": [
+     "vm_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_ssh_keys",
+   "description": "List SSH keys of the organization (UUID, name, fingerprint). Use the id values as create_virtual_machine.ssh_key_ids.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_template_plans",
+   "description": "List template plans a provider can clone. These are not subscription tiers. Pass code to narrow the list. Use an id from here as create_plan.plan_id. Prices are not returned.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "Optional template code"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_tickets",
+   "description": "List support tickets.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_virtual_machines",
+   "description": "List virtual machines. Each summary includes id, name, status, region, and ipv4/ipv6 when allocated.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_vm_templates",
+   "description": "List VM templates. template_id is the hypervisor template id already present on the node.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "remove_reserved_ip",
+   "description": "Remove one reserved address from a prefix.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ip_address": {
+      "type": "string",
+      "description": "Address inside the prefix CIDR"
+     },
+     "prefix_id": {
+      "type": "string",
+      "description": "Prefix UUID from list_prefixes"
+     }
+    },
+    "required": [
+     "prefix_id",
+     "ip_address"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_node_placement_policy",
+   "description": "Replace the node placement policy. Omitted region overrides are cleared. Read get_node_placement_policy first.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "default_strategy": {
+      "type": "string",
+      "description": "NODE_PLACEMENT_STRATEGY_FIRST_STABLE"
+     },
+     "region_overrides": {
+      "items": {
+       "properties": {
+        "region_id": {
+         "type": "string",
+         "description": "Region UUID from list_regions"
+        },
+        "strategy": {
+         "type": "string",
+         "description": "NODE_PLACEMENT_STRATEGY_FIRST_STABLE"
+        }
+       },
+       "additionalProperties": false,
+       "type": "object",
+       "required": [
+        "region_id",
+        "strategy"
+       ]
+      },
+      "type": "array",
+      "description": "Full replacement list. Omitting overrides clears them. Read get_node_placement_policy first."
+     }
+    },
+    "required": [
+     "default_strategy"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_virtual_machine_power",
+   "description": "Start, stop, or reboot a virtual machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Power action: start"
+     },
+     "id": {
+      "type": "string",
+      "description": "Virtual machine UUID"
+     }
+    },
+    "required": [
+     "id",
+     "action"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "upsert_dns_record",
+   "description": "Create a DNS record. Overwrites an existing name+type only when allow_overwrite is true. Types: A, AAAA, CNAME, MX, TXT.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "allow_overwrite": {
+      "type": "boolean",
+      "description": "If true"
+     },
+     "content": {
+      "type": "string",
+      "description": "Record data matching the type"
+     },
+     "name": {
+      "type": "string",
+      "description": "Record name (@"
+     },
+     "ttl": {
+      "type": "integer",
+      "description": "TTL in seconds"
+     },
+     "type": {
+      "type": "string",
+      "description": "Record type: A"
+     },
+     "zone_id": {
+      "type": "string",
+      "description": "DNS zone UUID"
+     }
+    },
+    "required": [
+     "zone_id",
+     "name",
+     "type",
+     "content"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [],
+ "prompts": []
+}

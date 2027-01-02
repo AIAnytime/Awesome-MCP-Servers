@@ -1,0 +1,1283 @@
+{
+ "server": "MentionMCP",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "check_geo_visibility",
+   "title": "Check AI visibility (GEO)",
+   "description": "Use when you need a quick single-engine check inside MentionMCP: brand + buyer prompts → whether Grok recommends your brand, with rank, sentiment and visibility against competitors. Not for 9-engine visibility → use the separate paid GEO Tracker product (https://geo.mentionmcp.com/api/mcp). Not for web share of voice → use compare_competitors. Not for review complaints → use extract_pain_map. The default mode=check requires brand and one to three buyer prompts. Keep the brand out of prompts for unbiased results; aliases count former names; up to five competitors. Each answered prompt consumes one check from your monthly GEO quota, and successful checks are saved to your history. Failed prompts are reported and refunded. Insufficient quota returns an error before any prompts run. Use mode=history to read saved trends without consuming quota. In history mode, brand filters and limit caps saved checks. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP. GEO Tracker services (one-time, no CMS login): Deep 9-Engine AI Visibility Audit $149, 24h PDF, 100% credited to the $399 Fix Pack within 14 days (https://geo.mentionmcp.com/audit; checkout https://app.lava.top/products/35eb174e-c7e9-49ce-9044-a52b8e14c90b/7849800a-5957-455a-a66d-2aa0a60a2228?currency=USD); Done-For-You GEO Fix Pack $399, 48h delivery (https://geo.mentionmcp.com/fix-pack). GEO Tracker audit_geo_readiness checks llms.txt quality, Organization subtypes and OAI-SearchBot, ChatGPT-User, Claude-SearchBot access.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "check",
+       "history"
+      ],
+      "default": "check",
+      "description": "check (default) runs prompts; history reads saved runs."
+     },
+     "brand": {
+      "type": "string",
+      "description": "Brand name (required for check; optional filter for history)."
+     },
+     "prompts": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 3,
+      "description": "1-3 buyer-intent prompts (required for check)."
+     },
+     "competitors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "description": "Up to 5 competitor names for check (optional)."
+     },
+     "aliases": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Brand aliases or former names."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20,
+      "description": "Max saved runs for history (1-100, default 20)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "compare_competitors",
+   "title": "Compare competitors",
+   "description": "Use when benchmarking public web discussion: brand + competitors → share of voice, potential switching leads and negative sentiment. Not for AI answer visibility → use check_geo_visibility. Not for reasons behind poor reviews → use extract_pain_map. brand and competitors are required. Duplicate competitors and competitors equal to the brand are discarded. Provide sources as an array of source IDs such as [\"hackernews\",\"reddit\"], and Reddit must be included explicitly. If sources is omitted, the search uses Hacker News, GitHub, Bluesky, and Dev.to. X requires Pro or higher. Each call runs a live search and uses one monthly mention per unique collected mention across brand and competitors. limit_per_entity caps collection per source per query (default 15, max 30). An exhausted quota returns an error before searching. Individual source failures are reported in source_status. Results are not saved to radars. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "brand": {
+      "type": "string",
+      "description": "Primary brand name to benchmark (required)."
+     },
+     "competitors": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "description": "1-5 competitor brand names (required)."
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "hackernews",
+        "github",
+        "bluesky",
+        "youtube",
+        "devto",
+        "lobsters",
+        "app_store",
+        "google_play",
+        "rss",
+        "x",
+        "g2",
+        "capterra",
+        "trustpilot",
+        "shopify_apps",
+        "chrome_webstore",
+        "wordpress_plugins",
+        "vscode_marketplace",
+        "reddit",
+        "forums",
+        "stackexchange",
+        "lemmy",
+        "mastodon",
+        "producthunt",
+        "news",
+        "npm",
+        "crates",
+        "telegram"
+       ]
+      },
+      "description": "Source IDs incl. telegram. Reddit is NOT included by default."
+     },
+     "limit_per_entity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "default": 15,
+      "description": "Max mentions per source per entity (1-30, default 15)."
+     }
+    },
+    "required": [
+     "brand",
+     "competitors"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "configure_alerts",
+   "title": "Configure lead and review alerts",
+   "description": "Use when setting, listing or deleting alert rules: email, webhook and native Slack alerts (slack_webhook_url) for new mentions collected by your radars, with sentiment conditions (sentiment, max_sentiment_score) and a scheduled daily digest (digest_hour_utc). Not for creating or changing radars → use manage_radars. set (default) creates or updates the rule for the scope. Supply radar_id for one radar, or omit it for the account-wide rule covering all radars and watched page changes. Omitted settings remain unchanged on updates; set webhook_url to null to remove a webhook. list returns every alert rule on your account. delete removes only the selected rule (deleted=false if none). An unknown radar_id returns an error. Configuring and listing rules consume no mention quota. Delivery requires a paid plan; repeated alerts follow the rule's cooldown (60 minutes by default). With set, send_test=true immediately sends a real test through the enabled channels. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "set",
+       "list",
+       "delete"
+      ],
+      "default": "set",
+      "description": "set (default) saves fields, list returns all rules, delete removes the radar_id rule."
+     },
+     "radar_id": {
+      "type": "string",
+      "description": "Radar UUID to configure or delete; omit for all radars."
+     },
+     "email_enabled": {
+      "type": "boolean",
+      "description": "Enable or disable email alerts (paid plans)."
+     },
+     "webhook_url": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Public HTTPS webhook URL (paid)."
+     },
+     "slack_webhook_url": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Slack incoming webhook https://hooks.slack.com/services/... (paid). Null clears it."
+     },
+     "sentiment": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "positive",
+       "neutral",
+       "negative",
+       null
+      ],
+      "description": "Also alert on this sentiment, e.g. negative. Null clears it."
+     },
+     "max_sentiment_score": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": -1,
+      "maximum": 1,
+      "description": "Also alert when sentiment_score <= value, e.g. -0.2. Null clears."
+     },
+     "digest_hour_utc": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "maximum": 23,
+      "description": "Daily digest hour (UTC, 0-23) by email/Slack (paid). Null disables."
+     },
+     "min_intent_score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 70,
+      "description": "Trigger alert when intent_score >= threshold (0-100, default 70)."
+     },
+     "max_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 3,
+      "description": "Trigger alert when review rating <= threshold (1-5, default 3.0)."
+     },
+     "cooldown_minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "default": 60,
+      "description": "Minutes between alerts for this rule (5-10080, default 60)."
+     },
+     "send_test": {
+      "type": "boolean",
+      "default": false,
+      "description": "Send a test alert to enabled channels (default false)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "draft_reply",
+   "title": "Draft a reply to a mention",
+   "description": "Use when drafting a response to a public post or review: post details + your product value → a suggested reply for a person to edit and publish; this tool never posts anything. Not for recording outreach → use update_mention_status. Not for finding the post → use get_mentions or search_live_mentions. Provide product_name and value_prop, plus either mention_id or mention_text. Use mention_id from get_mentions for a saved mention, which also supplies its source and URL. Use mention_text for a live result or pasted post, optionally with source and url. tone: helpful (default), casual, founder or technical. include_link defaults to false; true may include the original post URL. Each draft uses one reply from your monthly draft quota. An unknown mention_id, missing required input, or exhausted quota returns an error. If text generation is unavailable, the tool returns a template-based draft. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mention_id": {
+      "type": "string",
+      "description": "Stored mention UUID from get_mentions (or pass mention_text)."
+     },
+     "mention_text": {
+      "type": "string",
+      "description": "Raw mention text when mention_id is omitted."
+     },
+     "source": {
+      "type": "string",
+      "description": "Target platform ID (e.g. reddit, x, g2)."
+     },
+     "url": {
+      "type": "string",
+      "description": "Original post URL; infers platform, appended if include_link=true."
+     },
+     "product_name": {
+      "type": "string",
+      "description": "Your product or company name (required)."
+     },
+     "value_prop": {
+      "type": "string",
+      "description": "1-2 sentence value proposition (required)."
+     },
+     "tone": {
+      "type": "string",
+      "enum": [
+       "helpful",
+       "casual",
+       "founder",
+       "technical"
+      ],
+      "default": "helpful",
+      "description": "Reply voice: helpful (default), casual, founder, or technical."
+     },
+     "include_link": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include URL in draft (default false)."
+     }
+    },
+    "required": [
+     "product_name",
+     "value_prop"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "export_leads",
+   "title": "Export leads",
+   "description": "Use when transferring saved leads to a CRM or spreadsheet: optional filters → JSON (default) or CSV export with notes, tags and URLs. Not for interactive browsing → use get_mentions. Not for live web discovery → use search_live_mentions. Optional radar_id, status and min_intent_score filters narrow the export. Each page returns 100 leads by default, and limit accepts up to 500. Pass next_cursor as cursor for the next page. Exporting changes no leads and uses no mention quota. No matching leads produce an empty export. An unknown radar or invalid cursor returns an error. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "new",
+       "saved",
+       "contacted",
+       "replied",
+       "won",
+       "ignored",
+       "dismissed"
+      ],
+      "description": "Lead status filter; omit for all."
+     },
+     "radar_id": {
+      "type": "string",
+      "description": "Saved radar UUID filter; omit for all."
+     },
+     "min_intent_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Min intent_score filter (0-100)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "json",
+       "csv"
+      ],
+      "default": "json",
+      "description": "Export format: json (default) or csv."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "default": 100,
+      "description": "Max leads returned (1-500, default 100)."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Next-page cursor from the previous next_cursor."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Numeric offset; prefer cursor."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "extract_pain_map",
+   "title": "Extract competitor pain map",
+   "description": "Use when analyzing complaints: competitor → ranked pains, quotes and ideas from negative reviews. Not for web share of voice → use compare_competitors. Not for AI answer visibility → use check_geo_visibility. Identify the target by name with competitor or its alias product. Add domain (for example, dub.co) and context_terms to distinguish products with similar names. app_store_id and google_play_id select exact apps for live searches. Omit sources to analyze all supported review sites. To choose different sources, provide source IDs or the presets b2b_reviews (G2, Capterra, Trustpilot, and Hacker News) and marketplace_reviews (software marketplaces). Saved radar mentions and live reviews are included by default; set include_live to false to analyze only saved mentions. Each call uses one analysis from your pain-map quota; Free also has a daily limit. The resulting report and newly fetched reviews are not saved. No complaints returns an empty report; failed analysis returns keyword-based groups. A missing target name, unknown source, or exhausted quota returns an error. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "competitor": {
+      "type": "string",
+      "description": "Competitor or product name."
+     },
+     "product": {
+      "type": "string",
+      "description": "Alias of competitor."
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Review sources or presets."
+     },
+     "max_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 2,
+      "description": "Max star rating treated as negative (1-5, default 2)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 30,
+      "description": "Max negative reviews analyzed (1-100, default 30)."
+     },
+     "app_store_id": {
+      "type": "string",
+      "description": "Apple App Store track ID for a specific iOS app."
+     },
+     "google_play_id": {
+      "type": "string",
+      "description": "Android package name to fetch Google Play reviews (optional)."
+     },
+     "include_saved": {
+      "type": "boolean",
+      "default": true,
+      "description": "Include negative mentions from saved radars (default true)."
+     },
+     "include_live": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fetch live negative reviews (default true)."
+     },
+     "domain": {
+      "type": "string",
+      "description": "Brand domain, e.g. dub.co."
+     },
+     "context_terms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Product context words."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_digest",
+   "title": "Get a grouped mention digest",
+   "description": "Use when you want a morning or periodic summary of stored radar mentions: optional since (default last 24h) and radar_id → new mentions grouped per radar with counts, sentiment breakdown, counts by source and top high-intent items. Not for paging through every mention → use get_mentions. Not for live web discovery → use search_live_mentions. include_replies: true (with product_name and value_prop) adds suggested replies for human review via draft_reply and its quota. email: true emails the digest to the account email (paid). For a daily digest set digest_hour_utc via configure_alerts. Reads stored data only; no mention quota. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "since": {
+      "type": "string",
+      "description": "ISO 8601 or relative (24h, 7d); default 24h."
+     },
+     "radar_id": {
+      "type": "string",
+      "description": "Limit to one saved radar UUID; omit for all radars."
+     },
+     "top": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 5,
+      "description": "Top high-intent items per radar (1-20, default 5)."
+     },
+     "include_replies": {
+      "type": "boolean",
+      "default": false,
+      "description": "Add suggested reply drafts to top items (uses draft_reply quota)."
+     },
+     "reply_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 3,
+      "description": "Max suggested replies in total (1-10, default 3)."
+     },
+     "product_name": {
+      "type": "string",
+      "description": "Your product name (required with include_replies)."
+     },
+     "value_prop": {
+      "type": "string",
+      "description": "1-2 sentence value proposition (required with include_replies)."
+     },
+     "tone": {
+      "type": "string",
+      "enum": [
+       "helpful",
+       "casual",
+       "founder",
+       "technical"
+      ],
+      "description": "Reply voice for suggested replies."
+     },
+     "email": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also email the digest to the account email (paid plans)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_mentions",
+   "title": "Get stored mentions",
+   "description": "Use when reviewing captured radar data: optional filters → saved mentions and leads within your plan's history window. Not for live web discovery → use search_live_mentions. Not for CRM or spreadsheet exports → use export_leads. Not for changing a lead → use update_mention_status. All supplied filters must match. The parameter query searches titles and bodies. Each mention includes sentiment and sentiment_score (-1 to 1); filter with sentiment or min/max_sentiment_score. Results are newest first, or ranked by relevance when query is supplied. A page contains 20 mentions by default and at most 200. For the next page, pass next_cursor as cursor with the same filters. Pass mention_id to retrieve one full mention. An unknown, inaccessible or filtered-out mention_id returns found=false. Malformed IDs, unknown radars, and invalid cursors return an error. Reads stored data only; no mention quota. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mention_id": {
+      "type": "string",
+      "description": "Mention UUID; returns that one stored mention in full."
+     },
+     "radar_id": {
+      "type": "string",
+      "description": "Saved radar UUID filter; omit for all radars."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "hackernews",
+       "github",
+       "bluesky",
+       "youtube",
+       "devto",
+       "lobsters",
+       "app_store",
+       "google_play",
+       "rss",
+       "x",
+       "g2",
+       "capterra",
+       "trustpilot",
+       "shopify_apps",
+       "chrome_webstore",
+       "wordpress_plugins",
+       "vscode_marketplace",
+       "reddit",
+       "forums",
+       "stackexchange",
+       "lemmy",
+       "mastodon",
+       "producthunt",
+       "news",
+       "npm",
+       "crates",
+       "telegram",
+       "marketplace_reviews",
+       "b2b_reviews",
+       "saas_devtools",
+       "ai_tools",
+       "mobile_apps",
+       "indie_hackers",
+       "agencies",
+       "fast_pulse",
+       "hn",
+       "hacker news",
+       "hacker_news",
+       "gh",
+       "bsky",
+       "yt",
+       "dev.to",
+       "dev",
+       "lobste",
+       "lobste.rs",
+       "appstore",
+       "app store",
+       "ios",
+       "apple",
+       "googleplay",
+       "google play",
+       "android",
+       "play",
+       "atom",
+       "feed",
+       "twitter",
+       "x.com",
+       "twitter.com",
+       "g2.com",
+       "g2crowd",
+       "g2 crowd",
+       "capterra.com",
+       "trustpilot.com",
+       "shopify",
+       "shopify app store",
+       "shopify_app_store",
+       "apps.shopify.com",
+       "chrome_web_store",
+       "chrome",
+       "chrome web store",
+       "chromewebstore",
+       "wordpress",
+       "wordpress.org",
+       "wordpress_plugin",
+       "wp_plugins",
+       "reddit.com",
+       "subreddit",
+       "forum",
+       "discourse",
+       "discourse forums",
+       "discourse_forums",
+       "vscode",
+       "vs code",
+       "vs_code",
+       "visual studio code",
+       "vscode_market",
+       "stackoverflow",
+       "stack_overflow",
+       "stack overflow",
+       "so",
+       "masto",
+       "fediverse",
+       "threadiverse",
+       "ph",
+       "product_hunt",
+       "crates.io",
+       "npmjs",
+       "tg",
+       "t.me"
+      ],
+      "description": "Source ID filter."
+     },
+     "since": {
+      "type": "string",
+      "description": "ISO 8601 lower bound on mention timestamp."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 20,
+      "description": "Page size (1-200, default 20)."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Next-page cursor from the previous next_cursor."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Numeric offset; prefer cursor."
+     },
+     "unread_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "Return only status 'new' mentions (default false)."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "new",
+       "saved",
+       "contacted",
+       "replied",
+       "won",
+       "ignored",
+       "dismissed"
+      ],
+      "description": "Alias of lead_status."
+     },
+     "lead_status": {
+      "type": "string",
+      "enum": [
+       "new",
+       "saved",
+       "contacted",
+       "replied",
+       "won",
+       "ignored",
+       "dismissed"
+      ],
+      "description": "Lead CRM status filter (values as update_mention_status)."
+     },
+     "min_intent_score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Min intent_score filter (0-100)."
+     },
+     "sentiment": {
+      "type": "string",
+      "enum": [
+       "positive",
+       "neutral",
+       "negative"
+      ],
+      "description": "Sentiment filter: positive, neutral or negative."
+     },
+     "min_sentiment_score": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1,
+      "description": "Min sentiment_score (-1 to 1)."
+     },
+     "max_sentiment_score": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1,
+      "description": "Max sentiment_score (-1 to 1), e.g. -0.2."
+     },
+     "query": {
+      "type": "string",
+      "description": "Full-text search over stored titles/bodies."
+     },
+     "text_format": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "json"
+      ],
+      "default": "summary",
+      "description": "Text format: summary (default) or json."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_usage_and_plan",
+   "title": "Get usage and plan",
+   "description": "Use when starting a batch of searches or after a quota error: no input → current MentionMCP plan, limits and usage counters. Not for reading collected mentions → use get_mentions. Pass no arguments. If a quota is exhausted, postpone further consuming calls; get_mentions can still read stored mentions. Consumes no plan quota. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP. For prepaid crypto plans, plan_renews_at is the expiry date. There is no automatic renewal. For shared company memory across a team, use the separate Team Memory MCP: https://team.mentionmcp.com (includes weekly manager reports; 14-day free trial, no card; paid plans from $29/mo per workspace).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "manage_page_watches",
+   "title": "Manage competitor page watches",
+   "description": "Use when tracking competitor websites: public URL or watch_id + action → watches or line-by-line text changes (e.g. pricing pages). Not for brand or keyword discussions → use manage_radars. watch requires a public HTTP(S) url and saves an initial snapshot; optional name, page_type and check_interval_minutes (default 360). list returns all your watches and their watch_id values. check and delete require a watch_id. diffs reads saved changes without fetching pages; optional watch_id selects one watch, and limit defaults to the newest 20 changes. check immediately fetches the page and saves any detected changes without sending a notification; scheduled checks can trigger alerts. delete permanently removes the watch and all its saved changes. No action consumes the mention quota. Private or duplicate URLs, unknown watches and the watch limit return an error. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "watch",
+       "list",
+       "check",
+       "diffs",
+       "delete"
+      ],
+      "description": "Operation (required): watch, list, check, diffs, delete."
+     },
+     "watch_id": {
+      "type": "string",
+      "description": "Watch UUID (required for check/delete)."
+     },
+     "url": {
+      "type": "string",
+      "description": "Public http(s) page URL (private hosts blocked)."
+     },
+     "name": {
+      "type": "string",
+      "description": "Short label for watch (defaults to hostname)."
+     },
+     "page_type": {
+      "type": "string",
+      "enum": [
+       "pricing",
+       "changelog",
+       "landing"
+      ],
+      "default": "pricing",
+      "description": "Page type for watch: pricing (default), changelog, landing."
+     },
+     "check_interval_minutes": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 10080,
+      "default": 360,
+      "description": "Check interval in minutes for watch (15-10080, default 360)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20,
+      "description": "Max diffs returned for diffs (1-100, default 20)."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "manage_radars",
+   "title": "Manage mention radars",
+   "description": "Use when setting up ongoing keyword monitoring: create, list, poll or delete radars that collect public mentions in the background. Not for browsing stored results → use get_mentions. Not for website changes → use manage_page_watches. Not for alert settings → use configure_alerts. list and presets return your radars or starter presets. create requires name (or a preset from presets to supply one) and keywords, or app_store_id, google_play_id, or rss_urls instead of keywords. The radar matches any keyword and discards posts containing exclude_keywords. Optional sources is an array of lowercase source IDs, such as [\"hackernews\",\"github\",\"reddit\"]; marketplace_reviews and b2b_reviews expand into groups of review sites. Explicit sources override preset sources; defaults never include Reddit or X. For RSS feeds, also supply public URLs in rss_urls; X requires Pro or higher. For forums, create accepts up to 10 Discourse forum hosts in forum_domains. Each create adds a new radar within your plan's radar limit and does not search immediately. poll and delete each require the radar_id of one of your radars. poll checks sources now and returns newly saved mentions, using one monthly mention per new mention and skipping duplicates; it stops when quota runs out. delete permanently removes the radar and its radar-specific alert rule. The other actions consume no mention quota. Missing parameters, unknown IDs, unknown sources, or reaching the radar limit return an error. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "create",
+       "list",
+       "delete",
+       "poll",
+       "presets"
+      ],
+      "description": "Operation (required): create, list, delete, poll, presets."
+     },
+     "radar_id": {
+      "type": "string",
+      "description": "Radar UUID (required for delete/poll)."
+     },
+     "name": {
+      "type": "string",
+      "description": "Radar name for create (defaults to preset name)."
+     },
+     "preset": {
+      "type": "string",
+      "description": "Preset id from action=presets for create."
+     },
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Keywords/phrases (OR match) for create."
+     },
+     "exclude_keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Excluded words/phrases for create."
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "hackernews",
+        "github",
+        "bluesky",
+        "youtube",
+        "devto",
+        "lobsters",
+        "app_store",
+        "google_play",
+        "rss",
+        "x",
+        "g2",
+        "capterra",
+        "trustpilot",
+        "shopify_apps",
+        "chrome_webstore",
+        "wordpress_plugins",
+        "vscode_marketplace",
+        "reddit",
+        "forums",
+        "stackexchange",
+        "lemmy",
+        "mastodon",
+        "producthunt",
+        "news",
+        "npm",
+        "crates",
+        "telegram",
+        "marketplace_reviews",
+        "b2b_reviews"
+       ]
+      },
+      "description": "Source IDs, incl. telegram (public channels). Reddit is NOT included by default."
+     },
+     "app_store_id": {
+      "type": "string",
+      "description": "Apple App Store track ID for create (optional)."
+     },
+     "google_play_id": {
+      "type": "string",
+      "description": "Google Play package name for create (optional)."
+     },
+     "rss_urls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Public http(s) RSS/Atom URLs for create (optional)."
+     },
+     "forum_domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Discourse forum hosts for create (max 10, optional)."
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_live_mentions",
+   "title": "Search live mentions",
+   "description": "Use when discovering current public mentions: keywords or query → one ranked list of live posts, not saved to radars. Not for browsing captured mentions → use get_mentions. Not for downloading saved leads → use export_leads. Not for ongoing monitoring → use manage_radars. Provide keywords or query; keywords takes precedence if both are supplied. limit caps results per source (default 20); max_results caps the combined list (default 15). sources overrides preset sources when provided. Reddit is excluded by default, so include reddit in sources to search it. No pagination; narrow with since or exclude_keywords, or use detail=compact. Repeated searches may return results cached for up to seven minutes. Without an account, a free keyless trial allows 3 calls per IP address per 24 hours and up to 5 mentions per call, then returns an error with a retry delay. For authenticated users, each returned mention uses one unit of monthly mention quota, even when cached. Individual source failures appear in sources, and invalid searches fail with an error. For full access, authenticate with an API key or OAuth. X requires Pro or higher, or paid per-search access via x402. The shared limit is 120 MCP requests per minute per IP; any further request returns a retry delay.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Keywords/phrases (OR match)."
+     },
+     "query": {
+      "type": "string",
+      "description": "Query string alternative to keywords."
+     },
+     "exclude_keywords": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Terms to exclude (whole-word/exact phrase)."
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "hackernews",
+        "github",
+        "bluesky",
+        "youtube",
+        "devto",
+        "lobsters",
+        "app_store",
+        "google_play",
+        "rss",
+        "x",
+        "g2",
+        "capterra",
+        "trustpilot",
+        "shopify_apps",
+        "chrome_webstore",
+        "wordpress_plugins",
+        "vscode_marketplace",
+        "reddit",
+        "forums",
+        "stackexchange",
+        "lemmy",
+        "mastodon",
+        "producthunt",
+        "news",
+        "npm",
+        "crates",
+        "telegram",
+        "marketplace_reviews",
+        "b2b_reviews"
+       ]
+      },
+      "description": "telegram = public Telegram channels. Reddit is NOT included by default; x is Pro+."
+     },
+     "app_store_id": {
+      "type": "string",
+      "description": "Numeric Apple App Store track ID (optional)."
+     },
+     "google_play_id": {
+      "type": "string",
+      "description": "Google Play package name (optional)."
+     },
+     "rss_urls": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Public http(s) RSS/Atom URLs (optional)."
+     },
+     "forum_domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "description": "Up to 10 Discourse hosts; if sources omitted, only forums."
+     },
+     "since": {
+      "type": "string",
+      "description": "ISO 8601 or duration (24h, 7d)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20,
+      "description": "Max mentions per source (1-50, default 20)."
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 15,
+      "description": "Overall cap (1-200, default 15) after rerank."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "compact",
+       "full"
+      ],
+      "default": "full",
+      "description": "full (default) or compact (~60% smaller, recommended for agents)."
+     },
+     "text_format": {
+      "type": "string",
+      "enum": [
+       "summary",
+       "json"
+      ],
+      "default": "summary",
+      "description": "Text format: summary (default) or json."
+     },
+     "max_snippet_chars": {
+      "type": "integer",
+      "minimum": 40,
+      "maximum": 1500,
+      "default": 220,
+      "description": "Compact snippet max chars (40-1500, default 220)."
+     },
+     "domain": {
+      "type": "string",
+      "description": "Brand domain (e.g. linear.app) for soft relevance boost."
+     },
+     "context_terms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Product/context words for soft relevance boost."
+     },
+     "preset": {
+      "type": "string",
+      "description": "Preset id from list_presets or fast_pulse."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_mention_status",
+   "title": "Update lead status of a mention",
+   "description": "Use when recording outreach: mention_id + status → updated local lead state, notes or tags. Not for writing a response → use draft_reply. Not for exporting leads → use export_leads. mention_id, from get_mentions, and status are required for every update. Statuses: new, saved, contacted, replied, won, ignored, dismissed. Supplied notes and tags replace previous values; empty values clear them. note is an alias of notes, limited to 1,000 characters, and takes precedence if both are supplied. An unknown mention_id returns mention_not_found. Malformed IDs, unsupported statuses, or invalid notes and tags return an invalid_arguments error. Repeating the same update leaves the same saved state. This tool uses no mention quota and does not post anything to external platforms. Authenticate with an API key or OAuth; the shared limit is 120 MCP requests per minute per IP.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mention_id": {
+      "type": "string",
+      "description": "Stored mention UUID (required)."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "new",
+       "saved",
+       "contacted",
+       "replied",
+       "won",
+       "ignored",
+       "dismissed"
+      ],
+      "description": "Lead status (required), see enum."
+     },
+     "notes": {
+      "type": "string",
+      "description": "Lead notes; replaces existing (optional)."
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Alias of notes (max 1000 chars)."
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "maxItems": 10,
+      "description": "Up to 10 tags, max 40 chars each (replaces existing)."
+     }
+    },
+    "required": [
+     "mention_id",
+     "status"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "skill://mentionmcp/playbook",
+   "name": "MentionMCP playbook",
+   "title": "MentionMCP playbook",
+   "description": "Full MentionMCP playbook (skill.md): lead radar, pain map, GEO, competitor change radar and reply drafting rules.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "ui://mentionmcp/lead-card.html",
+   "name": "MentionMCP Lead Card",
+   "title": "MentionMCP Lead Card",
+   "description": "MCP Apps UI: interactive lead cards with intent score, source link, draft reply copy and Save / Replied / Won / Ignore buttons.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://mentionmcp/pain-map-card.html",
+   "name": "MentionMCP Pain Map Card",
+   "title": "MentionMCP Pain Map Card",
+   "description": "MCP Apps UI: ranked competitor pains with frequency bars, expandable verbatim quotes, feature ideas and copyable ad headlines.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "mentionmcp://presets",
+   "name": "MentionMCP presets",
+   "title": "MentionMCP radar presets",
+   "description": "Starter radar presets by niche (presets.json): keywords, sources and demo competitor queries.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "mentionmcp://sources",
+   "name": "MentionMCP sources",
+   "title": "MentionMCP sources",
+   "description": "All supported mention sources with their required inputs (app_store_id, google_play_id, rss_urls), plan limits and preset membership.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "skill://mentionmcp/morning-lead-radar/SKILL.md",
+   "name": "morning-lead-radar",
+   "title": "Morning lead radar",
+   "description": "Find fresh \"alternative to\" / switching-intent posts, score buying intent, and draft replies for the user to review.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://mentionmcp/competitor-pain-map/SKILL.md",
+   "name": "competitor-pain-map",
+   "title": "Competitor pain map",
+   "description": "Pull 1-2 star negative reviews of a competitor across app stores, B2B review sites and software marketplaces, then rank pains, feature ideas and ad headlines.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://mentionmcp/weekly-geo-audit/SKILL.md",
+   "name": "weekly-geo-audit",
+   "title": "Weekly GEO audit",
+   "description": "Check whether AI answers recommend a brand for buyer-intent prompts, compare with earlier checks, and report the trend and cited sources.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://mentionmcp/competitor-pricing-watch/SKILL.md",
+   "name": "competitor-pricing-watch",
+   "title": "Competitor pricing watch",
+   "description": "Check watched competitor /pricing and /changelog pages for changes and summarize the diffs.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://mentionmcp/daily-lead-radar/SKILL.md",
+   "name": "daily-lead-radar",
+   "title": "Daily lead radar",
+   "description": "Daily routine that finds fresh buyer and switching-intent posts with a compact, low-token search, keeps only likely relevant leads, and drafts replies for the top 3 for human review.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://mentionmcp/competitor-weakness-audit/SKILL.md",
+   "name": "competitor-weakness-audit",
+   "title": "Competitor weakness audit",
+   "description": "Audit one competitor and return its top 3 weaknesses, supporting quotes, recent pricing changes and 3 positioning ideas.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://mentionmcp/pre-launch-sentiment-check/SKILL.md",
+   "name": "pre-launch-sentiment-check",
+   "title": "Pre-launch sentiment check",
+   "description": "Before a launch, check what people say about the product name and category, which pains competitors' customers report, and whether AI answers mention the brand.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "skill://mentionmcp/efficient-brand-search/SKILL.md",
+   "name": "efficient-brand-search",
+   "title": "Efficient brand search",
+   "description": "Search brand mentions with compact output, a result cap and relevance hints, so agents spend fewer tokens and less quota.",
+   "mimeType": "text/markdown"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "brand-mention-check",
+   "title": "Brand mention check",
+   "description": "Check what people are saying about a brand right now. Works with zero setup: uses the free no-key trial of search_live_mentions."
+  },
+  {
+   "name": "morning-lead-radar",
+   "title": "Morning lead radar",
+   "description": "Find fresh \"alternative to\" / switching-intent posts, score buying intent, and draft replies for the user to review."
+  },
+  {
+   "name": "competitor-pain-map",
+   "title": "Competitor pain map",
+   "description": "Pull 1-2 star negative reviews of a competitor across app stores, B2B review sites and software marketplaces, then rank pains, feature ideas and ad headlines."
+  },
+  {
+   "name": "weekly-geo-audit",
+   "title": "Weekly GEO audit",
+   "description": "Check whether AI answers recommend a brand for buyer-intent prompts, compare with earlier checks, and report the trend and cited sources."
+  },
+  {
+   "name": "competitor-pricing-watch",
+   "title": "Competitor pricing watch",
+   "description": "Check watched competitor /pricing and /changelog pages for changes and summarize the diffs."
+  },
+  {
+   "name": "daily-lead-radar",
+   "title": "Daily lead radar",
+   "description": "Daily routine that finds fresh buyer and switching-intent posts with a compact, low-token search, keeps only likely relevant leads, and drafts replies for the top 3 for human review."
+  },
+  {
+   "name": "competitor-weakness-audit",
+   "title": "Competitor weakness audit",
+   "description": "Audit one competitor and return its top 3 weaknesses, supporting quotes, recent pricing changes and 3 positioning ideas."
+  },
+  {
+   "name": "pre-launch-sentiment-check",
+   "title": "Pre-launch sentiment check",
+   "description": "Before a launch, check what people say about the product name and category, which pains competitors' customers report, and whether AI answers mention the brand."
+  },
+  {
+   "name": "efficient-brand-search",
+   "title": "Efficient brand search",
+   "description": "Search brand mentions with compact output, a result cap and relevance hints, so agents spend fewer tokens and less quota."
+  },
+  {
+   "name": "positioning_gap_audit",
+   "title": "Positioning gap audit: buyer pains vs competitor ads",
+   "description": "Compare real buyer complaints and switching triggers with competitors' ads, landing pages, and offers. Returns a workflow for building a Persona x Pain matrix, finding white-space positioning gaps, and writing ad and landing-page concepts in buyers' own words."
+  }
+ ]
+}

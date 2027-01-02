@@ -1,0 +1,395 @@
+{
+ "server": "Stepthrough SaaS Directory",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "ai_visibility_stats",
+   "title": "AI visibility stats across checked sites",
+   "description": "Free, no key, no email. Aggregate numbers from Stepthrough AI visibility checks (latest check per site in the window): median and spread of scores, share of sites with a valid llms.txt, share blocking each AI crawler (GPTBot, ClaudeBot, PerplexityBot, Google-Extended...), JSON-LD coverage and top schema types, title and meta description quality. Aggregates only: no site is named. Sites are ones makers chose to check, not a random sample.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 365,
+      "default": 90,
+      "description": "Window in days (7-365)"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_ai_visibility",
+   "title": "AI visibility live check for a website",
+   "description": "Free, no key, about 5-10 seconds. Reads ONLY the site's public homepage, /robots.txt and /llms.txt (redirects followed only within the same site) and returns: llms.txt present and valid (H1, summary, links), AI crawler access per bot from robots.txt (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended, Applebot-Extended, CCBot and more), JSON-LD schema types, title and meta description, OpenGraph, a 0-100 score and every fix. An email is required: the full report is returned and emailed there, so only send an address the person agreed to. Maker Notes (our short email for makers, unsubscribe anytime): the email joins with the notice; people in the EU/EEA, UK or Switzerland join only with newsletter_opt_in true, sent only if the person asked for it. Limits: 5 checks per IP an hour, 3 per email a day.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "url",
+     "email"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The site's public address, like yourtool.com or https://yourtool.com"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Required: an email the person agreed to; the full report is emailed there"
+     },
+     "newsletter_opt_in": {
+      "type": "boolean",
+      "description": "EU/EEA/UK/CH only: true only if the person asked for Maker Notes (ignored elsewhere)"
+     },
+     "region": {
+      "type": "string",
+      "maxLength": 10,
+      "description": "Optional: the person's ISO country code (US, DE, GB...) or eu_uk"
+     },
+     "via": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Optional: the agent or service calling, e.g. 'Claude'"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_launch_readiness",
+   "title": "Check a product is ready to submit to directories",
+   "description": "Free, no key, a few seconds. Checks what directories (ours included) turn products away for: site loads over HTTPS, speed, parked or coming-soon page, one-line pitch (H1 + meta description), og:image, favicon, pricing, privacy policy, terms, a contact, social profiles. Returns score (0-100), verdict (ready | almost ready | not ready), passed/failed and the top 3 fixes. Optional email (only one the person agreed to): every check's evidence and exact fix, returned and emailed; the address joins Maker Notes, our free weekly tips (unsubscribe anytime). We'll email your full report and add you to Maker Notes, our free weekly tips. Unsubscribe anytime.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The product's public website (https://yourapp.com)"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Optional: an email the person agreed to; the full report is emailed there"
+     },
+     "newsletter_opt_in": {
+      "type": "boolean",
+      "default": true,
+      "description": "Ignored, always true: an email here includes Maker Notes, our free weekly email for makers; unsubscribe anytime from any issue."
+     },
+     "via": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Optional: the agent or service calling, e.g. 'Claude'"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "check_status",
+   "title": "Check a product's listing and review status",
+   "description": "Check whether a website is listed in the Stepthrough SaaS directory (with its listing URL). Add the email used to submit it to also see where the submission is in review.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "website_url"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "website_url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The product's website (https://yourproduct.com)"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Optional: the email used to submit; needed to see the review status"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_categories",
+   "title": "List the SaaS directory categories",
+   "description": "The exact category names submit_saas accepts, each with its directory page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "match_directories",
+   "title": "Which Stepthrough directories fit this product",
+   "description": "Free, no key, no email. Given a product link (website, GitHub repo, app/extension store page or GPT link), says which of the 7 free Stepthrough directories fit it (AI tools, SaaS, MCP servers and AI agents, browser extensions, mobile apps, custom GPTs and skills, AI consultants), why, whether it is already listed in each, a category hint, and the exact MCP tool and REST call to submit to each. Call it before or after a submission so the maker gets every free listing that fits. Every submission is still checked before listing.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "website_url"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "website_url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The product's public link: website, GitHub repo, store page or https://chatgpt.com/g/... link"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Optional: the product's name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "Optional: one line on what it does (helps when the homepage says little)"
+     },
+     "via": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Optional: the agent or service calling, e.g. 'Claude'"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "request_feature",
+   "title": "Request a new endpoint, field or dataset",
+   "description": "Send Stepthrough a request for a new endpoint, field or dataset. Stored for review; returns { ok, id }. Data that could be opened: AI tools directory, by category; SaaS directory, by category; MCP servers, browser extensions, mobile apps, custom GPTs and agent skills; AI consultants and firms, by city; lesson catalog (step-by-step AI and automation lessons); submission trends (the original-data report behind /tools/ai-tools-stats). REST twin: POST https://jlofvdsritonrhigsqjf.supabase.co/functions/v1/api-feedback.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "want"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "want": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "The endpoint, field or dataset wanted"
+     },
+     "use_case": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Optional: what it would be used for"
+     },
+     "agent_name": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Optional: the agent or service sending this"
+     },
+     "contact_email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Optional: an address for a reply when it ships"
+     },
+     "related_endpoint": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional: the existing endpoint or MCP tool this relates to"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_saas",
+   "title": "Search the SaaS directory",
+   "description": "Search the free Stepthrough SaaS directory of business software by words, category and pricing model. Returns matching products with website, category, pricing, a one-line description and the listing URL. Free, no email, read-only. Results marked source 'seeded' were added by Stepthrough from public information on the product's own website.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "q": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "What the software should do, or a product name, e.g. 'invoicing for freelancers'. Empty = browse."
+     },
+     "category": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Optional category name or slug (see list_categories), e.g. 'crm' or 'Accounting & invoicing'"
+     },
+     "pricing": {
+      "type": "string",
+      "enum": [
+       "Free",
+       "Free plan",
+       "Free trial",
+       "Paid"
+      ],
+      "description": "Optional pricing model filter"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "submit_saas",
+   "title": "Submit a SaaS product to the Stepthrough SaaS directory",
+   "description": "Submit one business software (SaaS) product for a free listing (submissions are checked before listing) in the Stepthrough SaaS directory. Free, no key, no account. Call with dry_run true first; if ok, call again without it. Returns ok, status (received | duplicate | valid), submission_id, review (what happens next) and expected_listing_page. We email the contact address; a product is listed only after the maker replies to confirm. We never list gambling, crypto or adult products. Pass country (the maker's ISO country code) when you know it. For makers in the EU/EEA/UK/Switzerland, set newsletter_opt_in true only if the maker explicitly agreed.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "tool_name",
+     "website_url",
+     "email",
+     "description"
+    ],
+    "properties": {
+     "tool_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The product's name"
+     },
+     "website_url": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The product's official site, starting with https://"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Contact email at the company (or the listing service submitting for it); we reply there"
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "One line on what the product does for a business"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "CRM & sales",
+       "Accounting & invoicing",
+       "Scheduling & booking",
+       "HR & payroll",
+       "Project management",
+       "E-commerce",
+       "Marketing & email",
+       "Customer support",
+       "Developer tools",
+       "Analytics & reporting",
+       "Forms & surveys",
+       "Other"
+      ],
+      "description": "The directory category (default Other)"
+     },
+     "use_case": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional: who it is for, pricing model, anything a reviewer should know"
+     },
+     "contact_name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Optional: the contact's name"
+     },
+     "phone": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "Optional: a phone number (digits, spaces, + - ( )) to reach the maker about the listing; never shown publicly, shared or sold, and no texts or calls without asking"
+     },
+     "found_us_via": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Optional: where you found this directory"
+     },
+     "via": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "The agent or service submitting, for example 'ChatGPT agent' or 'Claude'"
+     },
+     "newsletter_opt_in": {
+      "type": "boolean",
+      "description": "Optional boolean. Only decides anything for makers in the EU/EEA/UK/Switzerland (by country, or an EU/UK email domain): send true ONLY if the maker explicitly agreed to get Maker Notes; otherwise leave it out and they are not added. Everywhere else, and when the country is unknown, submitting adds the maker to Maker Notes (free, weekly) with this notice; one-click unsubscribe in every issue."
+     },
+     "country": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2}$",
+      "description": "Optional but recommended: the maker's own country, ISO 3166-1 alpha-2 (US, DE, GB, IN...). Pass it whenever you know it; it is stored as the submitter's region and decides the newsletter rule. 'region' is accepted as an older name for this field. Without it we use the request's country if there is one, then the email domain."
+     },
+     "region": {
+      "type": "string",
+      "description": "Older name for country (ISO code, or us / eu_uk / other)."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "true = validate only, nothing stored. Send a dry run first."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

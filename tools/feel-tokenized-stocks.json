@@ -1,0 +1,235 @@
+{
+ "server": "Feel tokenized stocks",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "compare_tokenized_stock_quotes",
+   "title": "Compare buy or sell quotes across issuers",
+   "description": "For a $5,000 Nvidia buy on Solana use stock=NVDA, amount_usd=5000, side=buy, chain=solana. Find the lowest buy or highest sell quote in USD per share before network and Feel fees. Compare only venues with status ok. If none qualify, no quote is available. Report the rounded amount (sizeUsd), quote time (top-level asOf) and source. A live result may be briefly cached. A board result uses a saved reading. Cite pricesUrl for the company's comparison page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "description": "Network, e.g. solana for both xStocks and Backpack",
+      "type": "string",
+      "enum": [
+       "base",
+       "robinhood",
+       "solana",
+       "ethereum",
+       "bnb"
+      ]
+     },
+     "issuer": {
+      "description": "Issuer ID. Both filters must match the same token",
+      "type": "string",
+      "enum": [
+       "coinbase",
+       "robinhood",
+       "xstocks",
+       "backpack",
+       "ondo",
+       "bstocks"
+      ]
+     },
+     "stock": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Ticker (TSLA), company name (Tesla), token symbol (TSLAx, TSLAc) or contract address"
+     },
+     "side": {
+      "description": "Default buy",
+      "type": "string",
+      "enum": [
+       "buy",
+       "sell"
+      ]
+     },
+     "amount_usd": {
+      "description": "Requested amount in USD. Defaults to $10,000. Feel rounds to two significant figures, so a $10,400 request uses $10,000.",
+      "type": "number",
+      "minimum": 100,
+      "maximum": 250000
+     }
+    },
+    "required": [
+     "stock"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_stock_research",
+   "title": "Company data for a stock",
+   "description": "Company data applies across issuers. Check asOf, delayed and attribution. The company behind a tokenized stock: profile, latest share quote, fundamentals (revenue, EPS, P/E, margins), earnings (next date and EPS estimates against actuals), analyst consensus and price targets, and recent news with links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "stock": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Ticker (TSLA), company name (Tesla), token symbol (TSLAx, TSLAc) or contract address"
+     }
+    },
+    "required": [
+     "stock"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_tokenized_stock",
+   "title": "Tokenized stock across issuers and chains",
+   "description": "One company's share price, session and tokens by issuer and chain, with contract address, shares per token, mid price, premium, liquidity, 24h volume, holders and value outstanding. Compare saved quotes at $1,000, $10,000 and $100,000 before fees. For each size, roundTrip compares separate buy and sell quotes as a percentage of the $1,000 mid price. Quotes can cross. Check quotedAt on each listing. The top-level asOf is the snapshot time. Cite company.pricesUrl.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "description": "Network, e.g. solana for both xStocks and Backpack",
+      "type": "string",
+      "enum": [
+       "base",
+       "robinhood",
+       "solana",
+       "ethereum",
+       "bnb"
+      ]
+     },
+     "issuer": {
+      "description": "Issuer ID. Both filters must match the same token",
+      "type": "string",
+      "enum": [
+       "coinbase",
+       "robinhood",
+       "xstocks",
+       "backpack",
+       "ondo",
+       "bstocks"
+      ]
+     },
+     "stock": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Ticker (TSLA), company name (Tesla), token symbol (TSLAx, TSLAc) or contract address"
+     }
+    },
+    "required": [
+     "stock"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_tokenized_stock_issuers",
+   "title": "Tokenized stock issuers compared",
+   "description": "Filter by tracked chain or issuer ID. Profiles list all issuer markets. Cite sources and readOn. The issuers of tokenized stocks (Coinbase, Robinhood, xStocks, Backpack, Ondo, bStocks) from their own documents: the legal entity, what a holder owns, what backs the tokens and who proves it, redemption, dividends, fees, excluded countries, and the value, volume and holders on-chain, with sources.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "description": "Network, e.g. solana for both xStocks and Backpack",
+      "type": "string",
+      "enum": [
+       "base",
+       "robinhood",
+       "solana",
+       "ethereum",
+       "bnb"
+      ]
+     },
+     "issuer": {
+      "description": "Issuer ID. Both filters must match the same token",
+      "type": "string",
+      "enum": [
+       "coinbase",
+       "robinhood",
+       "xstocks",
+       "backpack",
+       "ondo",
+       "bstocks"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_tokenized_stocks",
+   "title": "Search tokenized stocks",
+   "description": "Find tokenized US stocks and funds by ticker, company name, token symbol or address. Each result includes issuers, chains, liquidity, 24h volume and the best available buy and sell quotes at each board size. Use each company's quotedAt and pricesUrl for those prices. The top-level asOf is the snapshot time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "chain": {
+      "description": "Network, e.g. solana for both xStocks and Backpack",
+      "type": "string",
+      "enum": [
+       "base",
+       "robinhood",
+       "solana",
+       "ethereum",
+       "bnb"
+      ]
+     },
+     "issuer": {
+      "description": "Issuer ID. Both filters must match the same token",
+      "type": "string",
+      "enum": [
+       "coinbase",
+       "robinhood",
+       "xstocks",
+       "backpack",
+       "ondo",
+       "bstocks"
+      ]
+     },
+     "query": {
+      "description": "Search a company or token. For stocks on Solana use chain=solana. For Ondo use issuer=ondo. Omit query to browse by market cap.",
+      "type": "string",
+      "maxLength": 64
+     },
+     "limit": {
+      "description": "Default 8",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

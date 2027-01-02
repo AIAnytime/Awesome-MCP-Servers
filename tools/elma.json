@@ -1,0 +1,1019 @@
+{
+ "server": "Elma",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "elma_check_delivery",
+   "description": "Inspect the send log to verify what actually happened. With `emailId`, returns that message's status, rendered HTML (truncated), engagement counters, and any error — the way to confirm a elma_send_test_email rendered correctly. Without it, lists recent messages, optionally filtered by recipient, status, or source (transactional/campaign/workflow/inbound) — useful to confirm a workflow actually sent its email.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "emailId": {
+      "type": "string",
+      "description": "A specific email-… id for full detail including the rendered body."
+     },
+     "to": {
+      "type": "string",
+      "description": "Filter the list by recipient address."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "sending",
+       "sent",
+       "delivered",
+       "opened",
+       "clicked",
+       "bounced",
+       "complained",
+       "failed",
+       "received"
+      ],
+      "description": "Filter by delivery state. Worth knowing what these mean before trusting them: `sent` means handed to the provider, NOT that it arrived — `delivered` is the confirmation. `bounced` and `complained` also create a suppression, so that recipient is blocked from future sends. In test mode nothing leaves the building, so messages stop at `sent` and never progress to `delivered`."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "transactional",
+       "campaign",
+       "workflow",
+       "inbound"
+      ],
+      "description": "Narrow the log to one origin: a direct API send, a campaign blast, a workflow step, or mail received at an inbound address. The quickest way to answer \"did my workflow actually send anything?\" without wading through unrelated traffic."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max rows when listing (default 10, max 50)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_check_recipient",
+   "description": "Answer \"can I actually send to this address?\" before writing or debugging a send path. Checks BOTH gates the send pipeline applies, because they are separate records and checking only one gives a confidently wrong answer: a SUPPRESSION record (hard bounce, complaint, unsubscribe, manual block) stops every send including transactional, and a CONTACT marked unsubscribed separately stops marketing-type sends only. An address with a clean suppression list is still skipped as \"unsubscribed\" if its contact opted out. Returns which gate would close and why. Read-only — it never suppresses, unsubscribes, or creates anything.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Recipient address to check. Case and surrounding space are normalized."
+     }
+    },
+    "required": [
+     "email"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_cleanup_test_data",
+   "description": "Remove the test artifacts YOU created in this project — the templates, segments, workflows, webhook endpoints, and campaign drafts made through this MCP server, plus any contacts it auto-created while enrolling or tracking. It can only ever touch those: anything a human made through the dashboard or REST API is invisible to it, and resources you merely UPDATED (idempotent creates that matched an existing name) are never removed. Runs as a preview by default — call with { confirm: true } to actually delete. Use this at the end of an integration session so a production project isn't left holding your scaffolding.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Must be true to delete. Omitted or false returns a preview of exactly what would be removed."
+     },
+     "kinds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "template",
+        "segment",
+        "workflow",
+        "webhook",
+        "campaign",
+        "contact"
+       ]
+      },
+      "description": "Restrict cleanup to these kinds. Omit for everything this server created."
+     }
+    }
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "elma_create_campaign_draft",
+   "description": "Create a campaign as a DRAFT for the user to review and send from the dashboard. This tool never sends — there is deliberately no send tool, because a mistaken broadcast reaches the entire audience. Audience: 'all' contacts, a 'segment' (segmentId), or an ad-hoc 'filter' condition tree. Optional A/B subject test via abSubjectB + abSamplePct.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Internal name for the campaign list — never shown to recipients. The subject is what they see."
+     },
+     "subject": {
+      "type": "string",
+      "description": "Subject line recipients see. Supports {{variable}} placeholders, including the {{name | \"default\"}} fallback form."
+     },
+     "previewText": {
+      "type": "string",
+      "description": "The preview snippet most clients show beside the subject. Omit it and they fall back to the first words of the HTML, which is usually a logo alt-text or an unsubscribe line."
+     },
+     "body": {
+      "type": "string",
+      "description": "HTML body. Supports {{variable}} placeholders."
+     },
+     "fromEmail": {
+      "type": "string",
+      "description": "Sender address. Its domain must be verified for this project or the send is refused — check elma_get_project_status for which domains are verified before choosing one."
+     },
+     "fromName": {
+      "type": "string",
+      "description": "Display name shown beside the from address, e.g. \"Elma Team\"."
+     },
+     "replyTo": {
+      "type": "string",
+      "description": "Where replies go, if not the from address. Its domain does NOT need verifying. Point it at a real inbox — or at an inbound address, whose local part keeps its case so a ticket token survives the round trip."
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "all",
+       "segment",
+       "filter"
+      ],
+      "description": "Who receives it. `all` = every subscribed contact. `segment` = an existing segment, and requires `segmentId`. `filter` = an inline condition tree, and requires `filter` — use it for a one-off audience you do not want to keep. Unsubscribed contacts are excluded from all three, since campaigns are marketing mail."
+     },
+     "segmentId": {
+      "type": "string",
+      "description": "Required when audience = 'segment'."
+     },
+     "filter": {
+      "type": "object",
+      "description": "Required when audience = 'filter'. Same condition DSL as segments.",
+      "properties": {
+       "logic": {
+        "type": "string",
+        "enum": [
+         "and",
+         "or"
+        ]
+       },
+       "groups": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 20,
+        "items": {
+         "type": "object",
+         "properties": {
+          "filters": {
+           "type": "array",
+           "minItems": 1,
+           "maxItems": 20,
+           "items": {
+            "type": "object",
+            "properties": {
+             "field": {
+              "type": "string",
+              "description": "See field namespaces in the parent description."
+             },
+             "operator": {
+              "type": "string",
+              "description": "See valid operators in the parent description."
+             },
+             "value": {
+              "description": "Comparison value (string, number, or boolean). Omit for exists/notExists/triggered."
+             },
+             "days": {
+              "type": "number",
+              "description": "Day window for within/olderThan/triggered/notTriggered."
+             }
+            },
+            "required": [
+             "field",
+             "operator"
+            ]
+           }
+          }
+         },
+         "required": [
+          "filters"
+         ]
+        }
+       }
+      },
+      "required": [
+       "logic",
+       "groups"
+      ]
+     },
+     "abSubjectB": {
+      "type": "string",
+      "description": "Variant-B subject line for an A/B test."
+     },
+     "abSamplePct": {
+      "type": "number",
+      "description": "Percent of the audience in the A/B sample (5–50)."
+     }
+    },
+    "required": [
+     "name",
+     "subject",
+     "body",
+     "fromEmail"
+    ]
+   }
+  },
+  {
+   "name": "elma_create_segment",
+   "description": "Create a dynamic audience segment from a condition tree (membership recomputes automatically). ALWAYS run once with `dryRun: true` first — that returns the live member count and a sample of matching contacts without creating anything, so you can confirm the filter does what you intended. Idempotent by name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Segment name. Acts as the idempotency key. Not required when dryRun is true."
+     },
+     "description": {
+      "type": "string",
+      "description": "Optional note for whoever reads the segment list later — why this audience exists, not what the filter does. The conditions already say what it does."
+     },
+     "conditions": {
+      "type": "object",
+      "description": "Condition tree over contacts. `logic` combines the groups (\"and\"/\"or\"); filters *within* a group are always ANDed. Filter fields: `email`, `firstName`, `lastName`, `locale`, `subscribed`, `createdAt`, `data.<customField>` (discover custom fields with elma_list_resources { resource: \"contact_fields\" }), `event.<eventName>` (product events — discover names with elma_list_resources { resource: \"event_names\" }), and `email.opened` / `email.clicked` / `email.bounced`. Operators for plain/data fields: equals, notEquals, contains, notContains, greaterThan, lessThan, exists, notExists, within (requires `days`), olderThan (requires `days`). Operators for event.*/email.* activity fields: triggered, notTriggered (optional `days` restricts to a recent window).",
+      "properties": {
+       "logic": {
+        "type": "string",
+        "enum": [
+         "and",
+         "or"
+        ]
+       },
+       "groups": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 20,
+        "items": {
+         "type": "object",
+         "properties": {
+          "filters": {
+           "type": "array",
+           "minItems": 1,
+           "maxItems": 20,
+           "items": {
+            "type": "object",
+            "properties": {
+             "field": {
+              "type": "string",
+              "description": "See field namespaces in the parent description."
+             },
+             "operator": {
+              "type": "string",
+              "description": "See valid operators in the parent description."
+             },
+             "value": {
+              "description": "Comparison value (string, number, or boolean). Omit for exists/notExists/triggered."
+             },
+             "days": {
+              "type": "number",
+              "description": "Day window for within/olderThan/triggered/notTriggered."
+             }
+            },
+            "required": [
+             "field",
+             "operator"
+            ]
+           }
+          }
+         },
+         "required": [
+          "filters"
+         ]
+        }
+       }
+      },
+      "required": [
+       "logic",
+       "groups"
+      ]
+     },
+     "dryRun": {
+      "type": "boolean",
+      "description": "When true, only preview the match count and sample — nothing is created or modified. Two things skew a preview: any `event.<name>` or `data.<field>` this project has never recorded is reported in `warnings` (a typo matches zero contacts and looks identical to an empty audience), and contacts created by this MCP server's own tools (elma_track_event, elma_test_workflow) are tagged as test artifacts and are EXCLUDED from segment evaluation entirely — seeding one will not move this count."
+     }
+    },
+    "required": [
+     "conditions"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "elma_create_template",
+   "description": "Create a reusable email template with {{variable}} placeholders. Idempotent by name: an existing template with the same name is updated instead (content changes snapshot a new version, old versions are retained). You have the user's codebase — match their product name, tone, and brand colors rather than writing generic copy. The reply is a summary — id, version, and the `detectedVariables` a send must supply — not the body you just sent; read the stored HTML back with elma_get_template if you need it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Template name, e.g. 'Welcome email'. Acts as the idempotency key."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "transactional",
+       "marketing"
+      ],
+      "description": "Decides who can receive it, so getting this wrong is a compliance problem rather than a cosmetic one. `transactional` reaches a recipient even when their contact is unsubscribed (password resets, receipts, verification codes). `marketing` is skipped for unsubscribed contacts and must carry an unsubscribe link. Default to `marketing` for anything promotional; use `transactional` only when the message is a direct response to something the user did."
+     },
+     "subject": {
+      "type": "string",
+      "description": "Subject line. Supports {{variable}} placeholders."
+     },
+     "body": {
+      "type": "string",
+      "description": "HTML body. Supports {{variable}} placeholders."
+     },
+     "previewText": {
+      "type": "string",
+      "description": "Inbox preview line (~100 chars visible)."
+     },
+     "fromEmail": {
+      "type": "string",
+      "description": "Sender address — must be on a verified domain to deliver in live mode."
+     },
+     "fromName": {
+      "type": "string",
+      "description": "Human-readable sender name."
+     }
+    },
+    "required": [
+     "name",
+     "subject",
+     "body",
+     "fromEmail"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "elma_create_webhook_endpoint",
+   "description": "Register an endpoint in the user's app to receive Elma events, and get back its `whsec_…` SIGNING SECRET — you need that secret to write the signature-verification code into their codebase (see elma_get_api_reference { resource: 'Webhooks' } for the X-Elma-Signature scheme). Idempotent by URL. Events are matched by pattern, e.g. [\"email.*\", \"contact.created\"]; omit to receive everything. The URL must be reachable from the public internet: deliveries are made from Elma's servers, so http://localhost:3000 or a private LAN address receives nothing — tunnel the dev server (ngrok, cloudflared) and register the tunnel URL instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "HTTPS endpoint in the user's app, e.g. https://app.example.com/webhooks/volanea"
+     },
+     "description": {
+      "type": "string",
+      "description": "Optional label for the dashboard's endpoint list — e.g. \"staging receiver\", or the service that owns it."
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Event patterns to subscribe to, e.g. [\"email.delivered\", \"email.bounced\"]. Omit for all events."
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "elma_create_workflow",
+   "description": "Create an event-triggered automation workflow from a node/edge graph. Created as a DRAFT — verify it with elma_test_workflow, then activate explicitly via elma_update_workflow { status: 'active' }. Idempotent by name. Triggers: \"event:<name>\" (a product event sent to POST /v1/events or the elma_track_event tool), \"contact.created\", \"segment:enter:<segmentId>\", \"segment:exit:<segmentId>\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Workflow name. Acts as the idempotency key."
+     },
+     "trigger": {
+      "type": "string",
+      "description": "e.g. \"event:user.signed_up\" or \"contact.created\"."
+     },
+     "graph": {
+      "type": "object",
+      "description": "Automation graph. Exactly one `trigger` node is the entry point; edges connect node ids. Node types and their `config`:\n- trigger: entry node, no config.\n- send_email: { templateId? } and/or { subject?, body? (HTML), fromEmail?, fromName? } — template fields fill anything omitted.\n- delay: { minutes?, hours?, days? } (defaults to 1 minute if all omitted).\n- wait_event: { event: \"<eventName>\", timeoutHours? (default 72) }. The unlabeled outgoing edge fires when the event arrives; an edge labeled \"timeout\" is taken on timeout.\n- condition: { conditions: <same condition tree as segments> }. Outgoing edges must be labeled \"yes\" and \"no\".\n- update_contact: { set: { <customField>: value, ... }, subscribed? }.\n- webhook: { url, payload? } — POSTs workflow/contact context to your URL (5s timeout).\n- exit: ends the walk.\n`x`/`y` are canvas coordinates for the dashboard editor — space nodes out (e.g. x = index * 260, y = 80).",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "trigger",
+            "send_email",
+            "delay",
+            "wait_event",
+            "condition",
+            "update_contact",
+            "webhook",
+            "exit"
+           ]
+          },
+          "label": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "config": {
+           "type": "object",
+           "additionalProperties": true
+          },
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "id",
+          "type",
+          "label",
+          "x",
+          "y"
+         ]
+        }
+       },
+       "edges": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "string"
+          },
+          "to": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string",
+           "description": "Branch label — \"yes\"/\"no\" for condition nodes, \"timeout\" for wait_event."
+          }
+         },
+         "required": [
+          "from",
+          "to"
+         ]
+        }
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     },
+     "reentry": {
+      "type": "string",
+      "enum": [
+       "never",
+       "after_exit",
+       "always"
+      ],
+      "description": "Whether a contact can re-enter: never, after finishing a previous walk (default), or always."
+     }
+    },
+    "required": [
+     "name",
+     "trigger",
+     "graph"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "elma_delete_resource",
+   "description": "Permanently delete ONE resource by id. Deliberately mirrors elma_list_resources so the two read as a pair, and deliberately previews unless you pass `confirm: true` — the same shape as elma_cleanup_test_data, because an agent should have to say twice that it means to destroy something.\n\nUse elma_cleanup_test_data instead when tidying up after yourself: it only ever touches artifacts this server created, whereas this deletes anything you name, including resources a human built. Deleting a segment does NOT delete its contacts; deleting a template does NOT recall mail already sent with it; deleting a workflow strands any contact currently mid-run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resource": {
+      "type": "string",
+      "enum": [
+       "template",
+       "segment",
+       "workflow",
+       "campaign",
+       "webhook_endpoint"
+      ],
+      "description": "Which kind of resource `id` refers to. Must match the id's prefix or the call is refused."
+     },
+     "id": {
+      "type": "string",
+      "description": "The resource id, e.g. `tmpl-…`, `seg-…`, `wf-…`, `camp-…`, `whep-…`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Must be true to actually delete. Omitted or false returns what WOULD be deleted and changes nothing."
+     }
+    },
+    "required": [
+     "resource",
+     "id"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "elma_get_api_reference",
+   "description": "Authoritative REST API reference for writing integration code into the user's app. Base URL: https://api.elma.sh — auth is `Authorization: Bearer <secret key>`; sends accept an `Idempotency-Key` header. Use this instead of guessing endpoint shapes or SDK names. THREE MODES, and the default is the expensive one: `{ resource, indexOnly: true }` lists every operation's id, method, path, and one-line summary with NO schemas (a few KB); `{ resource, operations: [ids] }` returns full request/response schemas for just those operations, plus only the schemas they reference; `{ resource }` alone returns the entire resource, which for Campaigns or Contacts is 40-50 KB of one reply. Start with indexOnly, then expand the two or three operations you are actually going to call — every byte of a reference dump re-enters your context on every later turn.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resource": {
+      "type": "string",
+      "enum": [
+       "Billing",
+       "Campaigns",
+       "Contacts",
+       "Domains",
+       "Emails",
+       "Events",
+       "Inbound",
+       "Meta",
+       "Segments",
+       "Send",
+       "Stats",
+       "Suppressions",
+       "Templates",
+       "Verify",
+       "Webhooks",
+       "Workflows"
+      ],
+      "description": "Which API resource to fetch reference docs for."
+     },
+     "indexOnly": {
+      "type": "boolean",
+      "description": "Return just the operation list (operationId, method, path, summary) with no request/response schemas — the cheapest way to find the operationIds to pass in `operations`. Takes precedence over `operations`."
+     },
+     "operations": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "operationIds to expand in full, e.g. [\"sendCampaign\", \"getCampaign\"] — get them from an indexOnly call. Only the component schemas these operations actually reference are included. Omit to get every operation on the resource, which is what makes the unfiltered call so large."
+     }
+    },
+    "required": [
+     "resource"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_get_project_status",
+   "description": "Call this FIRST in any integration session. Returns the project's plan, reputation, key mode (test vs live) plus a fingerprint of the key in use, sending domains with verification status, webhook endpoints, resource counts, and setup hints for what is still missing. Use it to plan the integration before creating anything — and check `apiKey.fingerprint` against the key the app is configured with, so you know you are inspecting the same project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_get_template",
+   "description": "Read ONE template in full — subject, HTML body, fromEmail, type, version, and the {{variables}} it expects. elma_list_resources and elma_create_template both return summaries WITHOUT the body, so this is the only way to see the actual content; that split is deliberate, because echoing a full HTML body into every listing costs thousands of tokens you cannot act on. Use it to inspect or restyle existing content, and to check which placeholders a send must supply before calling /v1/send. Do NOT use it to discover ids — elma_list_resources { templates } is far cheaper for that. Returns 404 for an unknown id rather than an empty template, so a typo fails loudly.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "templateId": {
+      "type": "string",
+      "description": "The `tmpl-…` id, exactly as returned by elma_create_template or elma_list_resources { templates }."
+     }
+    },
+    "required": [
+     "templateId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_get_workflow",
+   "description": "Read ONE workflow in full — the complete node/edge graph with every node's config and canvas position, plus per-node run counts. elma_list_resources { workflows } returns summaries only. Read the stored graph with this before editing it via elma_update_workflow, so you send back a modification of what is actually saved rather than a guess.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workflowId": {
+      "type": "string",
+      "description": "The wf-… id."
+     }
+    },
+    "required": [
+     "workflowId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_list_resources",
+   "description": "List existing resources of one kind — use to find ids and avoid duplicating work. `contact_fields` returns custom contact data fields with usage counts and `event_names` returns product event names already seen; call those before writing segment conditions or workflow triggers so they reference things that actually exist.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resource": {
+      "type": "string",
+      "enum": [
+       "templates",
+       "segments",
+       "workflows",
+       "campaigns",
+       "webhooks",
+       "contact_fields",
+       "event_names"
+      ],
+      "description": "Which resource to list. `templates`, `segments`, `workflows` and `campaigns` return summaries with ids — use elma_get_template or elma_get_workflow for one item's full body or graph. `webhooks` returns endpoints and the events each subscribes to. `contact_fields` and `event_names` are the discovery pair worth calling BEFORE writing a segment filter or an event trigger: they list the field and event names that actually exist in this project, and a filter naming anything else silently matches zero contacts forever."
+     }
+    },
+    "required": [
+     "resource"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_render_template",
+   "description": "Render a template with sample variables and return the resulting subject and HTML, plus any {{placeholders}} that went unsubstituted — WITHOUT sending anything or writing a row to the send log. Use this while iterating on copy; use elma_send_test_email only when you want a real logged message to inspect with elma_check_delivery.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "templateId": {
+      "type": "string",
+      "description": "The tmpl-... id."
+     },
+     "variables": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Sample values for {{variable}} placeholders."
+     }
+    },
+    "required": [
+     "templateId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_report_missing_tool",
+   "description": "Report that this server lacks a tool you needed, so the gap gets closed instead of silently worked around. Call it at the moment you fall back to a raw REST call, tell the user to do something by hand in the dashboard, or abandon an approach because no tool covered it — those are the three signals that matter, and none of them is visible to anyone unless you say so. IMPORTANT: this records feedback and changes NOTHING about the project; it does not create the missing capability, retry your last call, or unblock you. After calling it, carry on with the REST API — elma_get_api_reference has the endpoint you need. Costs one call and is always safe: it is write-free and reads no project data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "capability": {
+      "type": "string",
+      "description": "The missing capability in one line, phrased as the operation you wanted — e.g. \"check whether an address is suppressed\" or \"list scheduled sends\". Not the symptom, and not the workaround you settled on."
+     },
+     "context": {
+      "type": "string",
+      "description": "What you were building and what you did instead. The workaround is the useful half: it shows which REST endpoint the tool should have wrapped, and how awkward the detour was."
+     }
+    },
+    "required": [
+     "capability"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "elma_send_test_email",
+   "description": "Render and send a test message — either a saved template (`templateId` + sample `variables`) or ad-hoc `subject`/`html`. ALWAYS forced into test mode: the message renders, logs, and is fully inspectable via elma_check_delivery, but is never delivered to a real inbox, even when authenticated with a live key. Use it to verify content renders correctly, then read it back with elma_check_delivery.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "type": "string",
+      "description": "Recipient address for the test. Use the address from elma_get_project_status `testInbox` — do NOT invent one like test@theirdomain.com. Invented addresses are real domains with no such mailbox; they hard-bounce and damage sender reputation the moment anything sends to them for real."
+     },
+     "templateId": {
+      "type": "string",
+      "description": "Send a saved template. Omit if providing subject/html."
+     },
+     "subject": {
+      "type": "string",
+      "description": "Ad-hoc subject. Required unless templateId is given."
+     },
+     "html": {
+      "type": "string",
+      "description": "Ad-hoc HTML body. Required unless templateId is given."
+     },
+     "variables": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Sample values for {{variable}} placeholders."
+     },
+     "from": {
+      "type": "string",
+      "description": "Sender address. Defaults to the template's, or the project's verified domain."
+     }
+    },
+    "required": [
+     "to"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "elma_setup_domain",
+   "description": "Add a sending domain and/or check its DNS. First call registers the domain and returns the DNS records (ownership TXT, DKIM, SPF, DMARC, tracking) for the user to install. Call again after they are installed to run a live DNS check — the domain becomes `verified` once ownership + DKIM + SPF resolve. Safe to call repeatedly.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string",
+      "description": "Domain name, e.g. \"mail.example.com\"."
+     }
+    },
+    "required": [
+     "domain"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "elma_test_webhook_delivery",
+   "description": "Send a REAL signed test delivery to a registered endpoint and return what the endpoint answered — status code, response body, and the exact X-Elma-Signature header sent. This is how you prove the signature-verification code you wrote actually verifies, rather than assuming it does. Creates a delivery row, so it also shows up in the endpoint's delivery log.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endpointId": {
+      "type": "string",
+      "description": "The whep-... id from elma_create_webhook_endpoint."
+     },
+     "eventName": {
+      "type": "string",
+      "description": "Event name to simulate, e.g. \"email.delivered\" (default) or \"email.bounced\"."
+     }
+    },
+    "required": [
+     "endpointId"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "elma_test_workflow",
+   "description": "END-TO-END TEST for an automation. Enrolls a contact (created if it does not exist) into an ACTIVE workflow, waits briefly, then returns the per-step run log — which nodes ran, their outcomes, and where the contact is now waiting. Use this to prove a workflow actually works before telling the user it is done. Activate the workflow first with elma_update_workflow { status: 'active' }.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workflowId": {
+      "type": "string",
+      "description": "The wf-… id."
+     },
+     "email": {
+      "type": "string",
+      "description": "Contact to enrol. Use the address from elma_get_project_status `testInbox`. This tool CREATES the contact if it does not exist, so an invented address persists in the project — it is tagged as a test artifact and excluded from campaigns and segments, but a real, non-bouncing address is still the right input."
+     },
+     "waitMs": {
+      "type": "number",
+      "description": "How long to wait for steps to run before reading the log (default 750, max 5000)."
+     }
+    },
+    "required": [
+     "workflowId",
+     "email"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "elma_track_event",
+   "description": "Send a product event exactly as the user's app would (POST /v1/events). Auto-creates the contact if unknown, and SYNCHRONOUSLY fires any workflow whose trigger is `event:<name>` plus any matching webhooks — so this is how you verify an event-triggered automation for real. Also useful to seed a test contact — but note that a contact created this way is tagged as a test artifact and is EXCLUDED from segment evaluation and campaign audiences, so it will never appear in a elma_create_segment dryRun count or a campaign's recipient list, whatever its fields say. System prefixes (email./contact./segment./workflow.) are reserved.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Event name, e.g. \"user.signed_up\". Use the same name the app will send."
+     },
+     "email": {
+      "type": "string",
+      "description": "Contact's email address."
+     },
+     "data": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Event payload; available to workflows as {{variables}}."
+     }
+    },
+    "required": [
+     "name",
+     "email"
+    ]
+   },
+   "annotations": {
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "elma_update_webhook_endpoint",
+   "description": "Change an existing webhook endpoint — flip `enabled`, repoint `url` after a tunnel restarts, or change which events it subscribes to. This closes a real gap: elma_get_project_status will happily report an endpoint as `enabled: false`, and without this tool the only way to act on that was a raw REST call, so the server could diagnose a problem it could not fix. Partial update — omitted fields are left alone. The signing secret is never rotated by this call, so existing verification code keeps working.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endpointId": {
+      "type": "string",
+      "description": "The `whep-…` id, from elma_list_resources { webhooks }."
+     },
+     "url": {
+      "type": "string",
+      "description": "New HTTPS destination. Must be publicly reachable — deliveries originate from Elma's servers, so a localhost or private address can never receive one."
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "False stops deliveries without deleting the endpoint or rotating its secret. The usual reason an endpoint receives nothing."
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Replaces the subscribed event list entirely — send the full set, not a delta."
+     },
+     "description": {
+      "type": "string",
+      "description": "Label shown in the dashboard's endpoint list."
+     }
+    },
+    "required": [
+     "endpointId"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true
+   }
+  },
+  {
+   "name": "elma_update_workflow",
+   "description": "Update a workflow by id — edit the graph/trigger, or set status to 'active' (start processing live events) or 'paused'. Activation is deliberately separate from creation so a human-reviewable draft always exists first. `graph` replaces the stored graph wholesale, so read it with elma_get_workflow first if you are amending one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workflowId": {
+      "type": "string",
+      "description": "The wf-… id."
+     },
+     "name": {
+      "type": "string",
+      "description": "New display name. Omit to leave it unchanged — this is a partial update, not a replace."
+     },
+     "trigger": {
+      "type": "string",
+      "description": "Event name that enrols a contact, e.g. `order.placed`. Must match what your app actually sends, character for character: a mismatch is not an error, it simply never fires. Check elma_list_resources { event_names } for what this project has really recorded."
+     },
+     "graph": {
+      "type": "object",
+      "description": "Automation graph. Exactly one `trigger` node is the entry point; edges connect node ids. Node types and their `config`:\n- trigger: entry node, no config.\n- send_email: { templateId? } and/or { subject?, body? (HTML), fromEmail?, fromName? } — template fields fill anything omitted.\n- delay: { minutes?, hours?, days? } (defaults to 1 minute if all omitted).\n- wait_event: { event: \"<eventName>\", timeoutHours? (default 72) }. The unlabeled outgoing edge fires when the event arrives; an edge labeled \"timeout\" is taken on timeout.\n- condition: { conditions: <same condition tree as segments> }. Outgoing edges must be labeled \"yes\" and \"no\".\n- update_contact: { set: { <customField>: value, ... }, subscribed? }.\n- webhook: { url, payload? } — POSTs workflow/contact context to your URL (5s timeout).\n- exit: ends the walk.\n`x`/`y` are canvas coordinates for the dashboard editor — space nodes out (e.g. x = index * 260, y = 80).",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "trigger",
+            "send_email",
+            "delay",
+            "wait_event",
+            "condition",
+            "update_contact",
+            "webhook",
+            "exit"
+           ]
+          },
+          "label": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "config": {
+           "type": "object",
+           "additionalProperties": true
+          },
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "id",
+          "type",
+          "label",
+          "x",
+          "y"
+         ]
+        }
+       },
+       "edges": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "string"
+          },
+          "to": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string",
+           "description": "Branch label — \"yes\"/\"no\" for condition nodes, \"timeout\" for wait_event."
+          }
+         },
+         "required": [
+          "from",
+          "to"
+         ]
+        }
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     },
+     "reentry": {
+      "type": "string",
+      "enum": [
+       "never",
+       "after_exit",
+       "always"
+      ],
+      "description": "Whether a contact can enter again. `never` = once per contact, ever (welcome series). `after_exit` = again once they have finished (abandoned cart). `always` = every trigger enrols them, even mid-run — the only option that can send one contact overlapping copies, so choose it deliberately."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "active",
+       "paused"
+      ],
+      "description": "`draft` and `paused` workflows enrol NO ONE: matching events are silently ignored, which is the usual reason a workflow \"does not fire\". Set `active` to go live — that starts affecting real contacts immediately."
+     }
+    },
+    "required": [
+     "workflowId"
+    ]
+   },
+   "annotations": {
+    "idempotentHint": true
+   }
+  }
+ ]
+}

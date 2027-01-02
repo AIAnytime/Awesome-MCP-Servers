@@ -1,0 +1,589 @@
+{
+ "server": "Gameprijs.nl",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "bereken_kassakosten_winkel",
+   "title": "Kassakosten & btw berekenen",
+   "description": "Calculate the real checkout total for a specific keyshop or store in the Netherlands or Belgium, including measured service/payment fees, 21% VAT on top where applicable, and pre-ticked dark-pattern warnings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "description": "Store name, e.g. \"Kinguin\", \"Eneba\", \"GAMIVO\", \"Driffle\", \"Loaded\", \"G2A\", \"K4G\", \"Difmark\""
+     },
+     "price_eur": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 500,
+      "description": "Displayed basket/product price in EUR before checkout fees"
+     }
+    },
+    "required": [
+     "store",
+     "price_eur"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "beste_deals_onder_budget",
+   "title": "Beste deals onder budget",
+   "description": "Find the best genuine discounted games under a maximum euro budget for PC, PlayStation, Xbox, Nintendo Switch or Switch 2 in the Netherlands or Belgium, verified within the past 24 hours.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "max_price_eur": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 120,
+      "description": "Maximum budget in EUR, e.g. 10, 20 or 30"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pc",
+       "ps5",
+       "ps4",
+       "xbox",
+       "switch",
+       "switch-2"
+      ],
+      "description": "Optional platform filter"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Number of deals to return (default 10)"
+     }
+    },
+    "required": [
+     "max_price_eur"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_abonnement_beschikbaarheid",
+   "title": "Abonnement-check (Game Pass / PS Plus)",
+   "description": "Check whether a game is currently included in Xbox Game Pass, PlayStation Plus, EA Play or Ubisoft+ (including known leaving date) alongside its lowest official and keyshop purchase prices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "Game name or slug"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pc",
+       "ps5",
+       "ps4",
+       "xbox",
+       "switch",
+       "switch-2"
+      ],
+      "description": "Optional platform filter"
+     }
+    },
+    "required": [
+     "game"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_nepkorting_dertig_dagen",
+   "title": "30-dagen nepkorting checker (ACM / FOD)",
+   "description": "Check whether a current game discount is genuine under the EU Omnibus 30-day lowest prior price rule (ACM in Netherlands, FOD Economie WER art. VI.18 in Belgium) using recorded price history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "Game name or slug"
+     },
+     "country": {
+      "type": "string",
+      "enum": [
+       "NL",
+       "BE"
+      ],
+      "description": "Jurisdiction: NL (ACM) or BE (FOD Economie). Defaults to NL."
+     }
+    },
+    "required": [
+     "game"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_store_trust",
+   "title": "Bedrijfsgegevens",
+   "description": "Read the verified legal company name, registration country and retailer versus marketplace status from the Gameprijs.nl store register for any game shop or keyshop.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "store"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_checkout_total",
+   "title": "Kassaprijzen vergelijken",
+   "description": "Compare current checkout totals for one game in the Netherlands or Belgium, including store fees, 21% VAT, stock confirmation, activation platform and discount codes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "game"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "fetch",
+   "title": "Read one search result",
+   "description": "Read everything Gameprijs.nl knows about one search result as Dutch text: every shop with its price, the total at the till, region and time of the last check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "An id that search returned, such as \"game/elden-ring\" or \"tegoed/playstation-kaart/50-euro\""
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_console_prices",
+   "title": "Prices of consoles and accessories",
+   "description": "The cheapest PS5, Xbox Series, Nintendo Switch 2 or Switch at Dutch shops right now, loose or in a bundle, with the difference from the recommended price. Also controllers, headsets and chargers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "console": {
+      "type": "string",
+      "enum": [
+       "ps5",
+       "xbox",
+       "switch-2",
+       "switch"
+      ],
+      "description": "Which console"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "console",
+       "accessory"
+      ],
+      "description": "The console itself (standard) or accessories for it"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "description": "Number of products, cheapest first. Standard 10."
+     }
+    },
+    "required": [
+     "console"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_free_games",
+   "title": "Free games of today",
+   "description": "Paid games that a shop such as Epic gives away right now, with the moment each offer ends and what comes next, plus games that are always free to play on PC, PlayStation, Xbox or Switch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pc",
+       "ps5",
+       "ps4",
+       "xbox",
+       "switch",
+       "switch-2"
+      ],
+      "description": "Only this platform. Leave out for the giveaways and the free PC games."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_game_prices",
+   "title": "Prices of one game",
+   "description": "Where one game is cheapest in the Netherlands right now. Compares official stores, Dutch web shops and key resellers for PC, PS5, PS4, Xbox, Switch and Switch 2. Gives the listed price, the total with checkout fees or delivery, a tested discount code, activation region, the lowest official price ever and the subscriptions that contain the game. Takes a name, a Steam app id or a slug.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "Name (\"baldur's gate 3\"), Steam app id (\"1086940\") or slug (\"baldur-s-gate-3\")"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pc",
+       "ps5",
+       "ps4",
+       "xbox",
+       "switch",
+       "switch-2"
+      ],
+      "description": "Only this platform. Leave out to use the platform in the name, or PC first."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "description": "Number of shops, cheapest first. Standard 8."
+     }
+    },
+    "required": [
+     "game"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_gift_card_prices",
+   "title": "Prices of gift cards and subscriptions",
+   "description": "Where a prepaid card or game subscription is cheapest in the Netherlands: PlayStation, Xbox, Steam and Nintendo credit, Robux, V-Bucks, Game Pass, PlayStation Plus, Nintendo Switch Online, Google Play, Apple and more. Totals include the fee at the till. Also says when several smaller cards are cheaper than one large card.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "card": {
+      "type": "string",
+      "enum": [
+       "steam-gift-card",
+       "xbox-gift-card",
+       "playstation-kaart",
+       "playstation-plus",
+       "nintendo-eshop-kaart",
+       "xbox-game-pass",
+       "wow-game-time",
+       "nintendo-switch-online",
+       "robux",
+       "v-bucks",
+       "minecoins",
+       "runescape-membership",
+       "razer-gold",
+       "cod-points",
+       "apex-coins",
+       "league-of-legends-rp",
+       "valorant-points",
+       "battle-net-tegoed",
+       "battlefield-6-coins",
+       "delta-force-coins",
+       "ea-tegoed",
+       "ea-play",
+       "candy-crush-tegoed",
+       "ufc-6-points",
+       "free-fire-diamonds",
+       "genshin-impact-genesis-crystals",
+       "pubg-mobile-uc",
+       "google-play-kaart",
+       "apple-gift-card",
+       "netflix-cadeaukaart",
+       "twitch-gift-card",
+       "paysafecard",
+       "bol-cadeaukaart",
+       "amazon-cadeaukaart",
+       "coolblue-cadeaukaart",
+       "discord-nitro"
+      ],
+      "description": "Which card"
+     },
+     "value": {
+      "type": "number",
+      "description": "Value of the card in euro, or the number of months for a subscription. Leave out for all values."
+     }
+    },
+    "required": [
+     "card"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_parent_card",
+   "title": "Ouderkaart",
+   "description": "Find a sourced Dutch parent card (Ouderkaart) for a game with PEGI rating, in-app purchases, lootbox/paid random item warnings and spending guidance for parents.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "game"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_top_deals",
+   "title": "Largest discounts of today",
+   "description": "The games with the largest discount at official stores, with prices checked in the past 24 hours.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pc",
+       "ps5",
+       "ps4",
+       "xbox",
+       "switch",
+       "switch-2"
+      ],
+      "description": "Only this platform. Leave out to use the platform in the name, or PC first."
+     },
+     "max_price_eur": {
+      "type": "number",
+      "description": "Highest price in euro"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Number of games. Standard 10."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "is_real_discount",
+   "title": "Historische prijs & 30-dagencheck",
+   "description": "Compare the cheapest confirmed official offer against both the 30-day measured reference price (ACM / EU Omnibus rule) and the official all-time historical low price.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "game"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "optimize_cart",
+   "title": "Winkelwagen optimaliseren",
+   "description": "Calculate the lowest combined checkout total across shops (including per-order fees and shipping) for a basket of two to eight distinct game slugs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "games": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 8
+     }
+    },
+    "required": [
+     "games"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search",
+   "title": "Search games, consoles and gift cards",
+   "description": "Search Gameprijs.nl for a game, console, gift card, free games or the discount code of a key shop. Understands short names and Dutch, such as \"gta 6\", \"bo7 ps5\", \"psn 50 euro\" or \"kinguin code\". Returns up to 11 results with the lowest total price of this moment in the Netherlands. Pass an id to fetch to read all prices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, such as \"elden ring ps5\""
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "vergelijk_cadeaukaart_arbitrage",
+   "title": "Cadeaukaart-arbitrage berekenen",
+   "description": "Calculate whether buying a PlayStation, Nintendo Switch/Switch 2, Xbox or Steam game via discounted NL gift cards (single card or multi-card combo) is cheaper than paying directly in the official digital store.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "game": {
+      "type": "string",
+      "description": "Game name or slug, e.g. \"mario kart world\" or \"gta-6\""
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pc",
+       "ps5",
+       "ps4",
+       "xbox",
+       "switch",
+       "switch-2"
+      ],
+      "description": "Optional platform filter (ps5, switch-2, switch, xbox, pc)"
+     }
+    },
+    "required": [
+     "game"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://widget/price-card.html",
+   "name": "Gameprijs",
+   "mimeType": "text/html+skybridge",
+   "description": "Kassaprijzen in euro per winkel"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "koopadvies",
+   "description": "Vergelijk de totale kosten en de activatieregio."
+  }
+ ]
+}

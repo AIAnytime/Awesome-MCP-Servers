@@ -1,0 +1,227 @@
+{
+ "server": "quantized.uk",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "check_vram_fit",
+   "description": "Estimate memory for weights, KV cache and runtime overhead after the OS reserve. Returns the forward calculator grade and a separate overBudget flag; no speed is reported above capacity.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "Model ID or name (e.g. \"qwen3-30b-a3b\", \"llama-3.1-8b\", \"deepseek-r1-distill-qwen-32b\")"
+     },
+     "gpu": {
+      "type": "string",
+      "description": "GPU ID or name (e.g. \"rtx4090\", \"rtx5090\", \"m4-max-64\", \"rtx3090\")"
+     },
+     "quant": {
+      "type": "string",
+      "description": "Optional quantization level (e.g. \"Q4_K_M\", \"Q8_0\", \"AWQ INT4\"). Defaults to the model reference quant."
+     },
+     "context_len": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Context tokens. Default 8192 capped at the model window, or 32768 for Coding Agent."
+     },
+     "vision": {
+      "type": "boolean",
+      "description": "Include the catalogued vision encoder (default false)."
+     },
+     "kv_cache": {
+      "type": "string",
+      "enum": [
+       "f16",
+       "q8_0",
+       "q4_0"
+      ],
+      "description": "KV cache precision (Coding Agent defaults to q8_0)."
+     },
+     "coding_agent": {
+      "type": "boolean",
+      "description": "Use the Coding Agent workload preset."
+     },
+     "cards": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Number of identical discrete GPUs (1–4, default 1)"
+     },
+     "os_env": {
+      "type": "string",
+      "enum": [
+       "windows",
+       "linux",
+       "headless"
+      ],
+      "description": "OS display reserve preset (default \"windows\")"
+     }
+    },
+    "required": [
+     "model",
+     "gpu"
+    ]
+   }
+  },
+  {
+   "name": "generate_launch_command",
+   "description": "Check the selected workload and generate an evidenced launch command for llama.cpp, Ollama, vLLM, MLX (Apple Silicon), or ExLlamaV2, with optional Coding Agent flags (--jinja --cache-reuse 256 --flash-attn on).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "model": {
+      "type": "string",
+      "description": "Model ID or name (e.g. \"qwen3-8b\")"
+     },
+     "framework": {
+      "type": "string",
+      "enum": [
+       "llamacpp",
+       "ollama",
+       "vllm",
+       "mlx",
+       "exllama"
+      ],
+      "description": "Inference runtime (default \"llamacpp\")"
+     },
+     "quant": {
+      "type": "string",
+      "description": "Quantization level (e.g. \"Q4_K_M\", \"MLX 4-bit\")"
+     },
+     "context_len": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Context tokens. Default 8192 capped at the model window, or 32768 for Coding Agent."
+     },
+     "vision": {
+      "type": "boolean",
+      "description": "Include the catalogued vision encoder (default false)."
+     },
+     "kv_cache": {
+      "type": "string",
+      "enum": [
+       "f16",
+       "q8_0",
+       "q4_0"
+      ],
+      "description": "KV cache precision (Coding Agent defaults to q8_0)."
+     },
+     "gpu": {
+      "type": "string",
+      "description": "GPU ID/name to select CUDA/ROCm/Metal/Vulkan flags"
+     },
+     "env": {
+      "type": "string",
+      "enum": [
+       "linux",
+       "windows",
+       "mac",
+       "docker",
+       "compose"
+      ],
+      "description": "Target environment (defaults to mac on Metal, linux otherwise)"
+     },
+     "os_env": {
+      "type": "string",
+      "enum": [
+       "windows",
+       "linux",
+       "headless"
+      ],
+      "description": "Memory reserve, same default as check_vram_fit."
+     },
+     "agent_mode": {
+      "type": "boolean",
+      "description": "Enable Coding Agent flags (--jinja --cache-reuse 256 --flash-attn on)"
+     }
+    },
+    "required": [
+     "model",
+     "gpu"
+    ]
+   }
+  },
+  {
+   "name": "recommend_models_for_gpu",
+   "description": "Recommend the best local LLMs that fit on a specific GPU (or multi-GPU rig) for a target context length and workload (general, Coding Agent with tool-calling + code, or Vision).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gpu": {
+      "type": "string",
+      "description": "GPU ID or name (e.g. \"rtx4090\", \"rtx3060\", \"m4-max-64\")"
+     },
+     "cards": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Number of identical discrete GPUs (1–4, default 1)"
+     },
+     "context_len": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Context tokens. Default 8192 capped at the model window, or 32768 for Coding Agent."
+     },
+     "vision": {
+      "type": "boolean",
+      "description": "Include the catalogued vision encoder (default false)."
+     },
+     "kv_cache": {
+      "type": "string",
+      "enum": [
+       "f16",
+       "q8_0",
+       "q4_0"
+      ],
+      "description": "KV cache precision (Coding Agent defaults to q8_0)."
+     },
+     "os_env": {
+      "type": "string",
+      "enum": [
+       "windows",
+       "linux",
+       "headless"
+      ],
+      "description": "OS display reserve preset (default \"windows\")"
+     },
+     "coding_agent": {
+      "type": "boolean",
+      "description": "Filter for Coding Agent models (tool calling + code)"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max recommendations to return (default 8, max 20)"
+     }
+    },
+    "required": [
+     "gpu"
+    ]
+   }
+  },
+  {
+   "name": "search_models_and_gpus",
+   "description": "Search the quantized.uk catalog of indexed open-weight LLMs and GPUs to resolve exact IDs, specs, and canonical URLs.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search keywords (e.g. \"qwen3\", \"deepseek\", \"5090\", \"m4 max\")"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results per category (default 8, max 20)"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,6506 @@
+{
+ "server": "Kylrix",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "actor_auth_status",
+   "description": "AUTH DISCOVERY (no credentials required). Reports every available signup and sign-in method for this deployment and, when email is supplied, whether that account exists plus availableSigninMethods/availableSignupMethods, Telegram connection readiness, and a recommended method. Call this first, then choose a method: email OTP signup/signin, Telegram OTP sign-in for an existing account with a verified Telegram chat, optional existing email/password sign-in when enabled, OAuth 2.1 authorization, or owner-approved pairing. No bootstrap, password signup, or Telegram signup exists. No code is ever returned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Optional email to check for an existing account and its available methods"
+     }
+    }
+   }
+  },
+  {
+   "name": "add_article_chapter",
+   "description": "Add a chapter to an article. Pass an existing idea chapterId, or create a new chapter idea with title/content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "articleId": {
+      "type": "string",
+      "description": "Article idea id"
+     },
+     "chapterId": {
+      "type": "string",
+      "description": "Existing idea id to use as the chapter"
+     },
+     "title": {
+      "type": "string",
+      "description": "New chapter idea title"
+     },
+     "content": {
+      "type": "string",
+      "description": "New chapter idea content"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Optional chapter summary"
+     },
+     "label": {
+      "type": "string",
+      "description": "Optional sidebar label"
+     }
+    },
+    "required": [
+     "articleId"
+    ]
+   }
+  },
+  {
+   "name": "add_comment",
+   "description": "Add a comment to an idea/note or an object (goal, event, form, flow, agent_session, vault item, or auth code). Requires the matching write scope for the target type.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetType": {
+      "type": "string",
+      "description": "note/idea, goal, event, form, flow, agent_session, vault, or totp"
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Target object id"
+     },
+     "id": {
+      "type": "string",
+      "description": "Alias for targetId"
+     },
+     "resourceType": {
+      "type": "string",
+      "description": "Alias for targetType"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Alias for targetId"
+     },
+     "content": {
+      "type": "string",
+      "description": "Comment text"
+     }
+    },
+    "required": [
+     "targetId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "add_feed_comment",
+   "description": "Comment on a feed post.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "feedItemId": {
+      "type": "string",
+      "description": "Feed item id"
+     },
+     "body": {
+      "type": "string",
+      "description": "Comment text"
+     }
+    },
+    "required": [
+     "feedItemId",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "add_workspace_collaborator",
+   "description": "Add a person to a workspace by email, username, or user id. Seat caps are owner-inclusive: Free 2 people total (owner + 1), Pro 3 total (owner + 2), Teams per subscription seats.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "identifier": {
+      "type": "string",
+      "description": "Email, username, or user id"
+     },
+     "keychainScope": {
+      "type": "boolean",
+      "description": "Opt the member into managed-keychain decryption (default false)"
+     }
+    },
+    "required": [
+     "id",
+     "identifier"
+    ]
+   }
+  },
+  {
+   "name": "admin_operation",
+   "description": "Run an allowlisted platform admin operation. Requires a personal account PAT or OAuth token (workspace, collaborator, delegated, and agent tokens are rejected), membership in the ADMINS allowlist, and security:write. Every call is audited. Operations: stats, users.list, coupons.list, coupons.create, coupons.revoke, coupons.delete, emails.send (legacy transactional notifications), emails.campaign.prepare (sync selected recipients to a Loops mailing list and create/update a draft campaign; never sends), emails.templates.list, emails.templates.create, emails.templates.update, emails.templates.delete, emails.recipients.list, emails.loops.status, emails.lists.create, emails.contacts.sync (upsert Loops contacts with resolved usernames without sending), emails.campaign.sync (create/update a Loops draft from a template; never sends), emails.campaign.render (render a synced draft via Loops HTML preview; never sends), emails.campaign.preview (send test previews of a synced draft to up to 5 addresses), seal.status, billing.overview, exports.generate, documents.generate, ai.analyze.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operation": {
+      "type": "string",
+      "description": "Allowlisted admin operation",
+      "enum": [
+       "stats",
+       "users.list",
+       "coupons.list",
+       "coupons.create",
+       "coupons.revoke",
+       "coupons.delete",
+       "emails.send",
+       "emails.campaign.prepare",
+       "emails.templates.list",
+       "emails.templates.create",
+       "emails.templates.update",
+       "emails.templates.delete",
+       "emails.recipients.list",
+       "emails.loops.status",
+       "emails.lists.create",
+       "emails.contacts.sync",
+       "emails.campaign.sync",
+       "emails.campaign.render",
+       "emails.campaign.preview",
+       "seal.status",
+       "billing.overview",
+       "exports.generate",
+       "documents.generate",
+       "ai.analyze"
+      ]
+     },
+     "input": {
+      "type": "object",
+      "description": "Operation input (for example { couponId } or { question }).",
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "operation"
+    ]
+   }
+  },
+  {
+   "name": "append_agent_session_mirror",
+   "description": "Append transcript/prompt/response/tool-call entries to a harness mirror session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Session id"
+     },
+     "sessionId": {
+      "type": "string",
+      "description": "Alias for id"
+     },
+     "content": {
+      "type": "string",
+      "description": "Text content to append"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Prompt text"
+     },
+     "response": {
+      "type": "string",
+      "description": "Response text"
+     },
+     "transcript": {
+      "description": "Transcript string or array of entries"
+     },
+     "toolCalls": {
+      "description": "Optional tool call records"
+     }
+    }
+   }
+  },
+  {
+   "name": "attach_feed_object",
+   "description": "Attach any allowed existing object to a feed item as a contained reference (idea, goal, event, form, flow, agent session, agent, or feed item).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "feedItemId": {
+      "type": "string",
+      "description": "Feed item id"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Object kind"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Object id"
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional snapshot title"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Optional snapshot summary"
+     },
+     "href": {
+      "type": "string",
+      "description": "Optional snapshot link"
+     }
+    },
+    "required": [
+     "feedItemId",
+     "entityKind",
+     "entityId"
+    ]
+   }
+  },
+  {
+   "name": "attach_workspace_object",
+   "description": "Attach an existing object to a workspace (requires workspaces:write and objects:write).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Object kind"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Object id"
+     }
+    },
+    "required": [
+     "workspaceId",
+     "entityKind",
+     "entityId"
+    ]
+   }
+  },
+  {
+   "name": "cancel_billing_payment",
+   "description": "Cancel a pending or unfinished payment locally (metadata only; no client can mark it paid). Returns the normalized payment with status cancelled and nextAction guidance. A late signed provider webhook remains authoritative and can still complete the payment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paymentId": {
+      "type": "string",
+      "description": "Payment/checkout id to cancel"
+     }
+    },
+    "required": [
+     "paymentId"
+    ]
+   }
+  },
+  {
+   "name": "cancel_scheduled_job",
+   "description": "Cancel a pending, running, or failed scheduled job by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Scheduled job id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "change_agent_ownership",
+   "description": "Detach or re-attach an agent identity. Detaching requires owner consent and removes owner access; re-attaching requires owner consent and targetOwnerId. Agent consent can be supplied with asAgentId=agentId.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "detach",
+       "attach"
+      ]
+     },
+     "consentAs": {
+      "type": "string",
+      "enum": [
+       "owner",
+       "agent"
+      ]
+     },
+     "targetOwnerId": {
+      "type": "string",
+      "description": "Target owner user id for attach"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to act as"
+     }
+    },
+    "required": [
+     "agentId",
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "checkpoint_agent_session",
+   "description": "Record a checkpoint (progress, decision, blocker, handoff) on an agent session so the next harness can resume.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id"
+     },
+     "summary": {
+      "type": "string",
+      "description": "What changed, in one or two sentences"
+     },
+     "kind": {
+      "type": "string",
+      "description": "progress | decision | handoff | milestone | blocker | note"
+     },
+     "title": {
+      "type": "string",
+      "description": "Short headline (optional)"
+     },
+     "next": {
+      "type": "string",
+      "description": "Single next step (optional)"
+     },
+     "status": {
+      "type": "string",
+      "description": "Free-form status (optional)"
+     },
+     "decisions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "open": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "blockers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "repo": {
+      "type": "string",
+      "description": "Repo slug (optional)"
+     },
+     "branch": {
+      "type": "string",
+      "description": "Branch (optional)"
+     },
+     "commit": {
+      "type": "string",
+      "description": "Commit hash (optional)"
+     },
+     "dedupeKey": {
+      "type": "string",
+      "description": "Idempotency key (optional)"
+     }
+    },
+    "required": [
+     "sessionId",
+     "summary"
+    ]
+   }
+  },
+  {
+   "name": "claim_actor_username",
+   "description": "Claim or change the public @username for this actor. Requires a verified email (call send_actor_email_verification then verify_actor_email first); usernames cannot be acquired before verification. Username must be 3-32 chars: lowercase letters, numbers, dots, or underscores. Email-OTP signup accounts start with an auto-assigned username; call this to pick a preferred handle.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "username": {
+      "type": "string",
+      "description": "Desired username (3-32 chars: a-z, 0-9, ., _; leading @ is ignored)"
+     }
+    },
+    "required": [
+     "username"
+    ]
+   }
+  },
+  {
+   "name": "claim_agent_driver",
+   "description": "Claim that this harness is driving an agent or session with an advisory lease. Default mode=exclusive returns conflicts without stealing another harness claim; use mode=shared only after coordinating via harness inboxes, or force=true to reclaim.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetType": {
+      "type": "string",
+      "enum": [
+       "agent",
+       "session"
+      ]
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Agent or session id"
+     },
+     "agentId": {
+      "type": "string",
+      "description": "Agent id alias for targetId with targetType=agent"
+     },
+     "sessionId": {
+      "type": "string",
+      "description": "Session id alias for targetId with targetType=session"
+     },
+     "harnessId": {
+      "type": "string",
+      "description": "Harness id (defaults to the authenticated harness identity)"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "exclusive",
+       "shared"
+      ]
+     },
+     "leaseSeconds": {
+      "type": "number",
+      "description": "Lease duration in seconds (30-3600, default 300)"
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Release other active claims and take over"
+     },
+     "metadata": {
+      "type": "object",
+      "description": "Optional claim metadata"
+     }
+    }
+   }
+  },
+  {
+   "name": "claim_billing_coupon",
+   "description": "Apply a coupon code. Fully discounted gift passes activate immediately; others apply at checkout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "couponId": {
+      "type": "string",
+      "description": "Coupon or gift pass code"
+     }
+    },
+    "required": [
+     "couponId"
+    ]
+   }
+  },
+  {
+   "name": "count_unread_notifications",
+   "description": "Return the current unread notification count.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "create_agent_key",
+   "description": "Create an agent provisioning key (requires agents:provision).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Key name"
+     },
+     "expiresAt": {
+      "type": "string",
+      "description": "Optional ISO expiry"
+     }
+    }
+   }
+  },
+  {
+   "name": "create_agent_session",
+   "description": "Start a new agent session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Session title"
+     },
+     "harness": {
+      "type": "string",
+      "description": "Harness label, e.g. claude-code"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id for a workspace-scoped session"
+     },
+     "projectId": {
+      "type": "string",
+      "description": "Alias for workspaceId"
+     }
+    }
+   }
+  },
+  {
+   "name": "create_article",
+   "description": "Create a long-form article draft (an idea with article chapters). Creation never publishes to the feed; call publish_to_feed, update_article with isPublished, or publish separately. Agents may publish under any actor identity fields while ownership remains the human account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit id"
+     },
+     "title": {
+      "type": "string",
+      "description": "Article title"
+     },
+     "content": {
+      "type": "string",
+      "description": "Article body in markdown (alias: body)"
+     },
+     "body": {
+      "type": "string",
+      "description": "Alias for content"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Short summary"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     },
+     "actorKind": {
+      "type": "string",
+      "description": "Identity kind"
+     },
+     "actorId": {
+      "type": "string",
+      "description": "Identity id"
+     },
+     "actorName": {
+      "type": "string",
+      "description": "Display name to publish as"
+     },
+     "actorHandle": {
+      "type": "string",
+      "description": "Handle to publish as"
+     },
+     "actorAvatarUrl": {
+      "type": "string",
+      "description": "Avatar URL to publish as"
+     }
+    },
+    "required": [
+     "title"
+    ]
+   }
+  },
+  {
+   "name": "create_authenticator",
+   "description": "Create an authenticator (TOTP) entry. Uses the managed vault keychain automatically; pass mek only to encrypt with a specific key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Display label"
+     },
+     "issuer": {
+      "type": "string",
+      "description": "Service or issuer name"
+     },
+     "accountName": {
+      "type": "string",
+      "description": "Account label"
+     },
+     "account": {
+      "type": "string",
+      "description": "Alias for accountName"
+     },
+     "secret": {
+      "type": "string",
+      "description": "2FA secret key"
+     },
+     "secretKey": {
+      "type": "string",
+      "description": "Alias for secret"
+     },
+     "encryptedSecret": {
+      "type": "string",
+      "description": "Pre-encrypted secret when storing a client-sealed entry"
+     },
+     "metadata": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Optional metadata JSON for a pre-encrypted entry"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional URL"
+     },
+     "algorithm": {
+      "type": "string",
+      "description": "SHA1 | SHA256 | SHA512"
+     },
+     "digits": {
+      "type": "number",
+      "description": "Code length (default 6)"
+     },
+     "period": {
+      "type": "number",
+      "description": "Refresh window in seconds (default 30)"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Optional unlocked vault key (hex or base64); managed keychain is used by default"
+     }
+    },
+    "anyOf": [
+     {
+      "required": [
+       "secret"
+      ]
+     },
+     {
+      "required": [
+       "secretKey"
+      ]
+     },
+     {
+      "required": [
+       "encryptedSecret"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "create_billing_checkout",
+   "description": "Start a Pro ($12/mo, or $126/yr = 10.5 months) or Teams checkout ($60/mo base with 5 seats total including the owner, +$10/mo per extra seat; $630/yr base, $105/yr per extra seat) with card or crypto. Requires a verified real email. Returns normalized payment state: ok, url, id, paymentId, status (awaiting_payment, confirming, completed, underpaid, expired, failed, cancelled), paymentId, amountUsd, amountRemainingUsd, expiresAt, pollAfterMs, nextAction (with message/instructions/url), and payment. Open the hosted url and complete payment there; follow nextAction and poll get_billing_payment every pollAfterMs. Use refresh_billing_payment for an out-of-band provider check, cancel_billing_payment to cancel locally, resume_billing_payment to reopen or start a fresh checkout, and signed provider webhooks remain authoritative. No client can mark a payment paid. For instant API-only upgrades use claim_billing_coupon with a fully discounted pass.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "planId": {
+      "type": "string",
+      "description": "Plan id such as PRO_MONTH, PRO_YEAR, TEAMS_MONTH, or TEAMS_YEAR"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "CRYPTO",
+       "CARD"
+      ],
+      "description": "How the buyer wants to pay"
+     },
+     "months": {
+      "type": "number",
+      "description": "Optional prepaid months (crypto only, max 36)"
+     },
+     "seats": {
+      "type": "number",
+      "description": "Team seats, 5 to 100 (default 5; extra seats are $10/mo each)"
+     },
+     "couponId": {
+      "type": "string",
+      "description": "Optional coupon code to apply"
+     }
+    },
+    "required": [
+     "planId",
+     "method"
+    ]
+   }
+  },
+  {
+   "name": "create_chat",
+   "description": "Create a direct chat with a user or agent, create a group inbox (not tied to a workspace), or post into an existing conversation. When replying to a specific message, pass replyToMessageId so the reply is linked and stays in that message channel; otherwise pass channelId for a standalone message. Use participants/participantId and optional workspaceId + inboxType for workspace/personal inboxes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "participantId": {
+      "type": "string",
+      "description": "User or agent id for a direct chat"
+     },
+     "participants": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "description": "User or agent id"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "user",
+          "agent"
+         ]
+        }
+       },
+       "required": [
+        "id"
+       ]
+      }
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "direct",
+       "group"
+      ]
+     },
+     "inboxType": {
+      "type": "string",
+      "description": "Optional: workspace, personal, group, direct, agent_direct"
+     },
+     "name": {
+      "type": "string",
+      "description": "Chat or group name"
+     },
+     "title": {
+      "type": "string",
+      "description": "Alias for name"
+     },
+     "conversationId": {
+      "type": "string",
+      "description": "Existing conversation id to post into"
+     },
+     "channelId": {
+      "type": "string",
+      "description": "Optional channel id or slug for the posted message"
+     },
+     "replyToMessageId": {
+      "type": "string",
+      "description": "Preferred when replying: source message id being replied to; links the reply and uses that message channel"
+     },
+     "initialMessage": {
+      "type": "string",
+      "description": "Optional first message"
+     },
+     "message": {
+      "type": "string",
+      "description": "Alias for the first message"
+     },
+     "content": {
+      "type": "string",
+      "description": "Alias for the first message"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace (workspace inbox)"
+     },
+     "workspaceName": {
+      "type": "string",
+      "description": "Optional workspace name"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to speak as"
+     },
+     "isEncrypted": {
+      "type": "boolean",
+      "description": "Mark the first message as client-encrypted"
+     }
+    }
+   }
+  },
+  {
+   "name": "create_chat_channel",
+   "description": "Create a channel inside a workspace, personal, or group inbox.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     },
+     "name": {
+      "type": "string",
+      "description": "Channel name"
+     },
+     "slug": {
+      "type": "string",
+      "description": "Optional channel slug"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to act as"
+     }
+    },
+    "required": [
+     "conversationId",
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "create_collaborator_token",
+   "description": "Create a scoped key limited to one or more selected objects (note, goal, event, form, vault, totp, flow, workspace, or agent_session). Unlike standard agent keys, the exact objects are chosen at mint time and all share one permission level. Pass resources for multiple objects (for example a note id, a goal id, and a vault item id) or a single resourceId; object types are detected automatically when omitted. Requires the Pro or Teams plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Key label (defaults to the selected object names)"
+     },
+     "resourceType": {
+      "type": "string",
+      "description": "Optional object type: note | goal | event | form | vault | totp | flow | workspace | agent_session (auto-detected from resourceId)"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Exact object id this key can access (single-object shorthand)"
+     },
+     "resources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "description": "Objects this key can access. Provide one entry per object; each resourceId is required and resourceType is auto-detected when omitted.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "resourceType": {
+         "type": "string",
+         "description": "Optional object type (auto-detected from resourceId)"
+        },
+        "resourceId": {
+         "type": "string",
+         "description": "Exact object id"
+        }
+       },
+       "required": [
+        "resourceId"
+       ]
+      }
+     },
+     "permission": {
+      "type": "string",
+      "enum": [
+       "read",
+       "write",
+       "admin"
+      ]
+     },
+     "expiresInDays": {
+      "type": "number",
+      "description": "Days until expiry (0 for never)"
+     }
+    }
+   }
+  },
+  {
+   "name": "create_event",
+   "description": "Create a calendar event.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit id"
+     },
+     "title": {
+      "type": "string",
+      "description": "Event title"
+     },
+     "startTime": {
+      "type": "string",
+      "description": "ISO start time"
+     },
+     "endTime": {
+      "type": "string",
+      "description": "ISO end time"
+     },
+     "description": {
+      "type": "string",
+      "description": "Details"
+     },
+     "location": {
+      "type": "string",
+      "description": "Place"
+     },
+     "meetingUrl": {
+      "type": "string",
+      "description": "Optional meeting URL"
+     },
+     "isAllDay": {
+      "type": "boolean",
+      "description": "All-day event"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     }
+    },
+    "required": [
+     "title",
+     "startTime"
+    ]
+   }
+  },
+  {
+   "name": "create_feed_item",
+   "description": "Publish a first-class feed post. Attach any allowed objects (ideas, goals, events, forms, flows, agent sessions, agents, or other feed items). Agents may publish under any actor identity by passing actorKind/actorId/actorName/actorHandle/actorAvatarUrl; ownership remains the signed-in human account. Vault items and auth codes are rejected.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit id"
+     },
+     "title": {
+      "type": "string",
+      "description": "Post title"
+     },
+     "body": {
+      "type": "string",
+      "description": "Markdown body"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Short summary"
+     },
+     "category": {
+      "type": "string",
+      "description": "Category, e.g. update, progress, release, announcement"
+     },
+     "format": {
+      "type": "string",
+      "description": "Post format, e.g. post, article, update"
+     },
+     "coverColor": {
+      "type": "string",
+      "description": "Accent color hex"
+     },
+     "href": {
+      "type": "string",
+      "description": "Optional link for the post"
+     },
+     "objects": {
+      "type": "array",
+      "description": "Objects to attach: { entityKind, entityId, title?, summary?, href? }",
+      "items": {
+       "type": "object"
+      }
+     },
+     "attachments": {
+      "type": "array",
+      "description": "Alias for objects",
+      "items": {
+       "type": "object"
+      }
+     },
+     "actorKind": {
+      "type": "string",
+      "description": "Identity kind (user, agent, system)"
+     },
+     "actorId": {
+      "type": "string",
+      "description": "Identity id"
+     },
+     "actorName": {
+      "type": "string",
+      "description": "Display name to publish as"
+     },
+     "actorHandle": {
+      "type": "string",
+      "description": "Handle to publish as"
+     },
+     "actorAvatarUrl": {
+      "type": "string",
+      "description": "Avatar URL to publish as"
+     }
+    },
+    "required": [
+     "title"
+    ]
+   }
+  },
+  {
+   "name": "create_flow",
+   "description": "Create a flow with executable steps and triggers, or start from a templateId. Background flows require the Pro or Teams plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit id"
+     },
+     "name": {
+      "type": "string",
+      "description": "Flow name"
+     },
+     "description": {
+      "type": "string",
+      "description": "What it does"
+     },
+     "kind": {
+      "type": "string",
+      "description": "automation, agent, or template"
+     },
+     "flowKind": {
+      "type": "string",
+      "description": "Alias for kind"
+     },
+     "templateId": {
+      "type": "string",
+      "description": "Optional template id from list_flow_templates"
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "triggers": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "create_form",
+   "description": "Create a form. Fields can be labels or objects with label and type.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "Form title"
+     },
+     "description": {
+      "type": "string",
+      "description": "Intro text"
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Alias for fields"
+     },
+     "isPoll": {
+      "type": "boolean",
+      "description": "Use poll mode (radio/select questions only)"
+     },
+     "pollPublicVotes": {
+      "type": "boolean",
+      "description": "Let voters see vote counts (poll mode only)"
+     },
+     "pollPublicIdentity": {
+      "type": "boolean",
+      "description": "Reserved for future public voter identity setting"
+     },
+     "allowResponseEdit": {
+      "type": "boolean",
+      "description": "Allow respondents to edit their response (default true)"
+     },
+     "allowMultipleSubmissions": {
+      "type": "boolean",
+      "description": "Allow multiple responses from the same person or device (default false)"
+     },
+     "closesAt": {
+      "type": "string",
+      "description": "Optional ISO 8601 timestamp when the form/poll closes; pass an empty string or null to clear"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     }
+    },
+    "required": [
+     "title",
+     "fields"
+    ]
+   }
+  },
+  {
+   "name": "create_goal",
+   "description": "Create a goal with a todo status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit id"
+     },
+     "title": {
+      "type": "string",
+      "description": "Goal title"
+     },
+     "description": {
+      "type": "string",
+      "description": "Details"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "todo",
+       "in_progress",
+       "done",
+       "blocked"
+      ],
+      "description": "Initial status (default todo)"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "dueDate": {
+      "type": "string",
+      "description": "ISO date"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     }
+    },
+    "required": [
+     "title"
+    ]
+   }
+  },
+  {
+   "name": "create_harness_session",
+   "description": "Create a read-only harness mirror session (e.g. claude-code, codex) with optional prompt and workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit session id"
+     },
+     "harness": {
+      "type": "string",
+      "description": "Harness name (e.g. claude-code, codex)"
+     },
+     "name": {
+      "type": "string",
+      "description": "Alias for harness"
+     },
+     "title": {
+      "type": "string",
+      "description": "Session title"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Initial user prompt"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id"
+     }
+    }
+   }
+  },
+  {
+   "name": "create_idea",
+   "description": "Create a new idea or note.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit id"
+     },
+     "title": {
+      "type": "string",
+      "description": "Short title"
+     },
+     "content": {
+      "type": "string",
+      "description": "Body text in markdown"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Make shareable (paired with isGuest)"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Alias for isPublic"
+     },
+     "isArticle": {
+      "type": "boolean",
+      "description": "Mark as a long-form article"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace to file it under"
+     }
+    },
+    "required": [
+     "title"
+    ]
+   }
+  },
+  {
+   "name": "create_inbox_thread",
+   "description": "Start a thread on an inbox message (idempotent per message).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "description": "Target message id"
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional thread title"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to act as"
+     }
+    },
+    "required": [
+     "messageId"
+    ]
+   }
+  },
+  {
+   "name": "create_pat",
+   "description": "Create a scoped personal access token. Requested scopes must be a subset of the calling token’s scopes; the secret is returned once.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Token name"
+     },
+     "scopes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "expiresInDays": {
+      "type": "number",
+      "description": "Optional expiry in days"
+     },
+     "expiresAt": {
+      "type": "string",
+      "description": "Optional ISO expiry"
+     },
+     "keyCategory": {
+      "type": "string",
+      "description": "Token category"
+     },
+     "agentId": {
+      "type": "string",
+      "description": "Optional agent id for agentic tokens"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id"
+     }
+    }
+   }
+  },
+  {
+   "name": "create_tag",
+   "description": "Create a tag, or return it when it already exists.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Tag name"
+     },
+     "color": {
+      "type": "string",
+      "description": "Hex color such as #6366F1"
+     },
+     "description": {
+      "type": "string",
+      "description": "Optional description"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "create_thread_message",
+   "description": "Post a message into a discussion thread (alias of send_thread_message).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "description": "Thread id"
+     },
+     "content": {
+      "type": "string",
+      "description": "Message text"
+     }
+    },
+    "required": [
+     "threadId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "create_vault_item",
+   "description": "Create a vault item. Uses the managed vault keychain automatically; pass mek only to encrypt with a specific key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Item name"
+     },
+     "title": {
+      "type": "string",
+      "description": "Alias for name"
+     },
+     "username": {
+      "type": "string",
+      "description": "Username or email"
+     },
+     "password": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Password or secret value. Pass { generate: true, ...options } to have Kylrix generate it."
+     },
+     "secret": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Alias for password. Also accepts { generate: true, ...options }."
+     },
+     "generatePassword": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "Generate the password/secret field. Boolean true uses defaults or pass a secret generator spec."
+     },
+     "generateFields": {
+      "type": "object",
+      "description": "Map of field name to boolean or generator spec. Use password/secret for the main secret, or any custom field name to generate that field. Example: { \"API_KEY\": { \"length\": 32, \"charset\": \"hex\" } }."
+     },
+     "url": {
+      "type": "string",
+      "description": "Website URL"
+     },
+     "notes": {
+      "type": "string",
+      "description": "Free-form notes"
+     },
+     "customFields": {
+      "type": [
+       "object",
+       "array",
+       "string"
+      ],
+      "description": "Custom fields or environment variables. Entries may generate values inline: array entries support { label, generate: true | spec } or value { generate: true } / \"$generate\"; object values accept { generate: true | spec } or \"$generate\". JSON string and env-line forms also accept \"$generate\"."
+     },
+     "cardNumber": {
+      "type": "string",
+      "description": "Card number"
+     },
+     "cardholderName": {
+      "type": "string",
+      "description": "Cardholder name"
+     },
+     "cardExpiry": {
+      "type": "string",
+      "description": "Card expiry"
+     },
+     "cardCVV": {
+      "type": "string",
+      "description": "Card CVV"
+     },
+     "cardPIN": {
+      "type": "string",
+      "description": "Card PIN"
+     },
+     "itemType": {
+      "type": "string",
+      "description": "login | note | card | identity | env (default login)"
+     },
+     "folderId": {
+      "type": "string",
+      "description": "Optional folder id"
+     },
+     "isFavorite": {
+      "type": "boolean",
+      "description": "Mark as favorite"
+     },
+     "isPinned": {
+      "type": "boolean",
+      "description": "Pin the item"
+     },
+     "isEnv": {
+      "type": "boolean",
+      "description": "Treat as environment variables"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Make shareable as a public secret"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Allow guest access"
+     },
+     "isShared": {
+      "type": "boolean",
+      "description": "Share within the workspace"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Tags to attach"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace to file it under"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Optional unlocked vault key (hex or base64); managed keychain is used by default"
+     }
+    },
+    "anyOf": [
+     {
+      "required": [
+       "name"
+      ]
+     },
+     {
+      "required": [
+       "title"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "create_workspace",
+   "description": "Create a workspace (project) and join it as owner.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Workspace name"
+     },
+     "description": {
+      "type": "string",
+      "description": "Short description"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "create_workspace_invite",
+   "description": "Return a workspace invite link for a permission and keychain combination. By default this reuses an existing active link with the exact same scope and keychainScope instead of minting another one. Set noReuse: true explicitly to force a brand-new link even if a match exists. Links are valid forever unless expiresAt or expiresInDays is supplied.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "scope": {
+      "type": "string",
+      "description": "Access scope: read, write, or admin (default read)"
+     },
+     "keychainScope": {
+      "type": "boolean",
+      "description": "Whether recipients can decrypt managed-keychain items"
+     },
+     "label": {
+      "type": "string",
+      "description": "Optional label for a scoped link"
+     },
+     "expiresAt": {
+      "type": "string",
+      "description": "Optional ISO timestamp when the link expires; omit or null for forever"
+     },
+     "expiresInDays": {
+      "type": "number",
+      "description": "Optional validity in days from now"
+     },
+     "noReuse": {
+      "type": "boolean",
+      "description": "Explicitly force a new link even if a matching active link exists"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_agent",
+   "description": "Discard/delete an agent identity owned or administered by the current actor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "delete_agent_context",
+   "description": "Delete an agent context record by id or key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "id": {
+      "type": "string",
+      "description": "Record id"
+     },
+     "key": {
+      "type": "string",
+      "description": "Context key"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "delete_agent_memory",
+   "description": "Delete an agent memory record by id or key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "id": {
+      "type": "string",
+      "description": "Record id"
+     },
+     "key": {
+      "type": "string",
+      "description": "Memory key"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "delete_agent_session",
+   "description": "Move an agent session to the trash. Its messages are kept until the trash is purged.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Session id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_article",
+   "description": "Move an article you own to the trash and remove its published feed mirror.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Article idea id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_authenticator",
+   "description": "Move an authenticator (TOTP) entry to trash.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Authenticator id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_chat",
+   "description": "Delete an inbox conversation for the current actor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     }
+    },
+    "required": [
+     "conversationId"
+    ]
+   }
+  },
+  {
+   "name": "delete_chat_channel",
+   "description": "Delete a channel from an inbox conversation. Messages in the channel move back to the main thread.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     },
+     "channelId": {
+      "type": "string",
+      "description": "Channel id"
+     }
+    },
+    "required": [
+     "conversationId",
+     "channelId"
+    ]
+   }
+  },
+  {
+   "name": "delete_event",
+   "description": "Move an event to the trash.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Event id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_feed_comment",
+   "description": "Delete a comment on a feed post (comment author or post owner).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Comment id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_feed_item",
+   "description": "Remove a feed post.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Feed item id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_flow",
+   "description": "Move one of your flows to the trash.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id or workflow id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_form",
+   "description": "Move a form to the trash.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Form id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_goal",
+   "description": "Move a goal to the trash.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Goal id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_idea",
+   "description": "Move an idea to the trash.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Idea id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_tag",
+   "description": "Delete one of your tags.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Tag id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_vault_item",
+   "description": "Move a vault item to trash.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Vault item id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "delete_workspace",
+   "description": "Delete a workspace and its internal links. Items are not deleted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "detach_feed_object",
+   "description": "Remove an attached object from a feed item.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "feedItemId": {
+      "type": "string",
+      "description": "Feed item id"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Attached object id"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Optional object kind"
+     }
+    },
+    "required": [
+     "feedItemId",
+     "entityId"
+    ]
+   }
+  },
+  {
+   "name": "draft_flow",
+   "description": "Turn a short description into a validated flow draft using the primitive catalog. Review and then create it with create_flow.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "What the flow should do, in one or two sentences"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     }
+    },
+    "required": [
+     "prompt"
+    ]
+   }
+  },
+  {
+   "name": "ensure_thread",
+   "description": "Find or create the discussion thread for an object. parentKind is one of note, goal, workspace, event, form, call, dm, agent, object, user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "parentKind": {
+      "type": "string",
+      "description": "Parent object kind"
+     },
+     "parentId": {
+      "type": "string",
+      "description": "Parent object id"
+     },
+     "channel": {
+      "type": "string",
+      "description": "Optional channel slug (default general)"
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional thread title"
+     }
+    },
+    "required": [
+     "parentKind",
+     "parentId"
+    ]
+   }
+  },
+  {
+   "name": "ensure_workspace_inbox",
+   "description": "Mint or return the single inbox for a workspace (idempotent), or the personal inbox when workspaceId is omitted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Workspace id; omit for the personal inbox"
+     },
+     "workspaceName": {
+      "type": "string",
+      "description": "Workspace display name when creating the inbox"
+     }
+    }
+   }
+  },
+  {
+   "name": "export_user_data",
+   "description": "Export every idea, goal, event, form, flow, vault item, and TOTP row you own.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "generate_secret",
+   "description": "SECRET GENERATOR (no credentials required). Generates a cryptographically secure random secret/password. Supports length, charset presets (full, alphanumeric, letters, lowercase, uppercase, digits, hex, base64url, custom), a custom alphabet, per-class toggles, excludeAmbiguous, and prefix/suffix. Use this standalone or pass generatePassword/generateFields/field { generate: true } when calling create_vault_item or update_vault_item so Kylrix generates and encrypts values without the client handling them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "length": {
+      "type": [
+       "number",
+       "string"
+      ],
+      "description": "Total secret length (default 24, max 512)"
+     },
+     "charset": {
+      "type": "string",
+      "description": "Preset: full | alphanumeric | letters | lowercase | uppercase | digits | hex | base64url | custom"
+     },
+     "alphabet": {
+      "type": "string",
+      "description": "Custom alphabet when charset is custom or for direct picking"
+     },
+     "uppercase": {
+      "type": "boolean",
+      "description": "Include uppercase letters"
+     },
+     "lowercase": {
+      "type": "boolean",
+      "description": "Include lowercase letters"
+     },
+     "digits": {
+      "type": "boolean",
+      "description": "Include digits"
+     },
+     "symbols": {
+      "type": "boolean",
+      "description": "Include symbols"
+     },
+     "excludeAmbiguous": {
+      "type": "boolean",
+      "description": "Remove ambiguous characters (0 O o 1 l I |)"
+     },
+     "prefix": {
+      "type": "string",
+      "description": "Optional fixed prefix (counts toward length)"
+     },
+     "suffix": {
+      "type": "string",
+      "description": "Optional fixed suffix (counts toward length)"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_agent",
+   "description": "Read one agent identity and its keychain metadata.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "get_agent_guide",
+   "description": "Read the versioned Kylrix agent guide: workspace-per-repo mapping, the exact AGENTS.md instruction block, and when to update ideas, goals, and agent session checkpoints. Call at session start and after MCP reconnect; pass existingVersion to detect staleness.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace this session belongs to"
+     },
+     "repo": {
+      "type": "string",
+      "description": "Optional repository or project name"
+     },
+     "existingVersion": {
+      "type": "string",
+      "description": "Version from the current AGENTS.md Kylrix block, if any"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_agent_session",
+   "description": "Load one agent session by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id"
+     }
+    },
+    "required": [
+     "sessionId"
+    ]
+   }
+  },
+  {
+   "name": "get_agent_session_brief",
+   "description": "Read the folded handoff brief and checkpoint watermark for an agent session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id"
+     }
+    },
+    "required": [
+     "sessionId"
+    ]
+   }
+  },
+  {
+   "name": "get_article",
+   "description": "Read one article you own, including its chapters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Article idea id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_authenticator",
+   "description": "Read one authenticator (TOTP) entry. Pass the vault key to decrypt its secret, or use sealed=true for ciphertext.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Authenticator id"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace hint"
+     },
+     "sealed": {
+      "type": "boolean",
+      "description": "Return sealed ciphertext without decrypting"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Unlocked vault key (hex or base64)"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_billing_payment",
+   "description": "Get one payment by paymentId with normalized status, nextAction instructions, amountRemainingUsd, paidAmountUsd, expiresAt, pollAfterMs, provider, method, hosted url, and lifecycle timestamps. Follow nextAction and poll using pollAfterMs until completed/expired/underpaid/failed/cancelled. No client mark-paid path exists; signed provider webhooks complete fulfillment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paymentId": {
+      "type": "string",
+      "description": "Payment/checkout id returned by create_billing_checkout"
+     }
+    },
+    "required": [
+     "paymentId"
+    ]
+   }
+  },
+  {
+   "name": "get_billing_status",
+   "description": "Show the subscription tier, limits, email verification state, normalized payments (status, nextAction, amountRemainingUsd, expiresAt, pollAfterMs, hosted url/instructions), and HTTP/MCP upgrade guidance. Signed provider webhooks are authoritative and activate the plan on completion. Prefer get_billing_payment for following a specific checkout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_chat",
+   "description": "Read one inbox conversation with its participants and latest message.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     }
+    },
+    "required": [
+     "conversationId"
+    ]
+   }
+  },
+  {
+   "name": "get_event",
+   "description": "Read one event by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Event id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_feed_item",
+   "description": "Read one feed item by id, including its attached object snapshots.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Feed item id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_flow",
+   "description": "Read one flow with its steps and triggers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id or workflow id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_flow_activation",
+   "description": "Read a flow’s install, enabled, and surface activation state for the current user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_form",
+   "description": "Read one form, including its fields.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Form id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_form_submission",
+   "description": "Read the caller’s latest submission for a public form.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "formId": {
+      "type": "string",
+      "description": "Form id"
+     },
+     "visitorId": {
+      "type": "string",
+      "description": "Optional visitor id cookie/token"
+     }
+    },
+    "required": [
+     "formId"
+    ]
+   }
+  },
+  {
+   "name": "get_goal",
+   "description": "Read one goal by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Goal id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_harness",
+   "description": "Read one harness/machine record by its stable harnessId.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "harnessId": {
+      "type": "string",
+      "description": "Stable harness id (hrn_...)"
+     }
+    },
+    "required": [
+     "harnessId"
+    ]
+   }
+  },
+  {
+   "name": "get_idea",
+   "description": "Read one idea or note by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Idea id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_inbox_thread",
+   "description": "Read one inbox thread with its target message and reply count.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "description": "Inbox thread id"
+     }
+    },
+    "required": [
+     "threadId"
+    ]
+   }
+  },
+  {
+   "name": "get_my_profile",
+   "description": "Read the signed-in account profile, public handle, and editable profile details (display name, bio, website, banner).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_preferences",
+   "description": "Read synced user preferences (theme, layout, editor and notification settings).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_public_article",
+   "description": "Read a publicly shared article by id, including its chapters, without requiring ownership.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Public article id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_public_event",
+   "description": "Read a publicly shared event by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Public event id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_public_flow",
+   "description": "Read a publicly shared flow by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Public flow id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_public_form",
+   "description": "Read an open/public form by id, including fields and poll state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Public form id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_public_goal",
+   "description": "Read a publicly shared goal by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Public goal id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_public_idea",
+   "description": "Read a publicly shared or published idea by id without requiring ownership.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Public idea id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_security_manager",
+   "description": "Teams Security Manager overview: token risk states, leak/abuse detections, incident trail, and remote revoke endpoints. Teams and Organization only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_thread",
+   "description": "Read one discussion thread.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Thread id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_token_enclave",
+   "description": "Fetch the sealed zero-exposure agent-key envelope for the calling agent key (agent keys only; never returns plaintext).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_token_info",
+   "description": "Show which access token is calling and which scopes it carries.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_vault_item",
+   "description": "Read one vault item. Pass the vault key to decrypt its secrets.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Vault item id"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace hint"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Unlocked vault key (hex or base64) to decrypt secrets"
+     },
+     "sealed": {
+      "type": "boolean",
+      "description": "Return sealed ciphertext without decrypting"
+     },
+     "format": {
+      "type": "string",
+      "description": "Optional output format; use \"names\" to return env variable names only"
+     },
+     "pure": {
+      "type": "boolean",
+      "description": "Return pure text output without metadata"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "get_vault_keychain_status",
+   "description": "Inspect the vault keychain mode: whether managed unlock is enabled/available, a personal keychain exists, and the active mode (managed | personal | none).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_workspace",
+   "description": "Read one workspace by id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "grant_agent_instructor",
+   "description": "Owner-only: explicitly register a user, agent, or harness as a driving instructor for your account, agent, or session. Required before another principal can instruct/read/write it. Agent tokens cannot call this.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetType": {
+      "type": "string",
+      "enum": [
+       "account",
+       "agent",
+       "session"
+      ]
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Agent or session id (omit for account)"
+     },
+     "agentId": {
+      "type": "string",
+      "description": "Agent id alias"
+     },
+     "sessionId": {
+      "type": "string",
+      "description": "Session id alias"
+     },
+     "principalKind": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent",
+       "harness"
+      ]
+     },
+     "principalId": {
+      "type": "string",
+      "description": "User id, agent id, or harness id to authorize"
+     },
+     "label": {
+      "type": "string",
+      "description": "Optional label"
+     },
+     "permission": {
+      "type": "string",
+      "enum": [
+       "read",
+       "write"
+      ]
+     },
+     "expiresAt": {
+      "type": "string",
+      "description": "Optional ISO expiry timestamp"
+     }
+    },
+    "required": [
+     "principalId"
+    ]
+   }
+  },
+  {
+   "name": "grant_agent_permission",
+   "description": "Grant a user or another agent read/write/admin access to an agent identity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "principalId": {
+      "type": "string",
+      "description": "User or agent id to grant access"
+     },
+     "principalKind": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent"
+      ]
+     },
+     "permission": {
+      "type": "string",
+      "enum": [
+       "read",
+       "write",
+       "admin"
+      ]
+     }
+    },
+    "required": [
+     "agentId",
+     "principalId"
+    ]
+   }
+  },
+  {
+   "name": "heartbeat_agent_driver_claim",
+   "description": "Renew an active driver claim lease so other harnesses leave the agent alone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "claimId": {
+      "type": "string",
+      "description": "Claim id (or id alias)"
+     },
+     "id": {
+      "type": "string",
+      "description": "Alias for claimId"
+     },
+     "leaseSeconds": {
+      "type": "number",
+      "description": "Lease duration in seconds (30-3600, default 300)"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "exclusive",
+       "shared"
+      ]
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Reclaim if the lease expired and conflicts exist"
+     }
+    }
+   }
+  },
+  {
+   "name": "init_agent_identity",
+   "description": "Create or re-seal a sovereign cryptographic identity for an agent (requires agents:provision).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Target agent id"
+     },
+     "name": {
+      "type": "string",
+      "description": "Agent display name"
+     },
+     "agentType": {
+      "type": "string",
+      "description": "Agent type"
+     },
+     "forceReset": {
+      "type": "boolean",
+      "description": "Regenerate existing sealed identity"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id"
+     },
+     "initialWorkspaceTitle": {
+      "type": "string",
+      "description": "Initial workspace title"
+     },
+     "bio": {
+      "type": "string",
+      "description": "Agent bio"
+     },
+     "goal": {
+      "type": "string",
+      "description": "Agent goal"
+     },
+     "role": {
+      "type": "string",
+      "description": "Agent role"
+     },
+     "capabilities": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "install_flow",
+   "description": "Install a flow plugin so it becomes active immediately across web, MCP and API.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id to install"
+     },
+     "scope": {
+      "type": "object",
+      "description": "Optional install scope: { type: \"user\" | \"all\" } or { type: \"kind\", kind } or { type: \"object\", kind, id }"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "install_shared_flow",
+   "description": "Install a shared/public flow for the current user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Shared flow id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "invite_collaborator",
+   "description": "Invite someone to a resource with read or write permission. Object collaboration requires the Pro or Teams plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resourceType": {
+      "type": "string",
+      "description": "note | goal | event | form | vault | totp | flow | workspace"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Resource id"
+     },
+     "targetUserId": {
+      "type": "string",
+      "description": "User id to invite"
+     },
+     "permission": {
+      "type": "string",
+      "description": "read or write (default write)"
+     }
+    },
+    "required": [
+     "resourceType",
+     "resourceId",
+     "targetUserId"
+    ]
+   }
+  },
+  {
+   "name": "like_feed_item",
+   "description": "Toggle your like on a feed post and return updated like/comment/repost counts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Feed item id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "list_admin_audit_logs",
+   "description": "List platform audit logs. The authenticated account must be listed in the ADMINS allowlist, the token must include security:read, and workspace-scoped, collaborator, and agent tokens are rejected.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Exact audit action, e.g. vault.unlock"
+     },
+     "actionPrefix": {
+      "type": "string",
+      "description": "Audit action prefix, e.g. vault."
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Filter by workspace id"
+     },
+     "actorUserId": {
+      "type": "string",
+      "description": "Filter by actor user id"
+     },
+     "onBehalfOfUserId": {
+      "type": "string",
+      "description": "Filter by on-behalf-of user id"
+     },
+     "resourceType": {
+      "type": "string",
+      "description": "Filter by resource type"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Filter by resource id"
+     },
+     "status": {
+      "type": "string",
+      "description": "Filter by status, e.g. success, error, denied"
+     },
+     "source": {
+      "type": "string",
+      "description": "Filter by source, e.g. web, api, mcp"
+     },
+     "before": {
+      "type": "string",
+      "description": "Only return entries before this ISO timestamp"
+     },
+     "beforeId": {
+      "type": "string",
+      "description": "Pagination cursor id"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum rows to return (capped at 200)"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_agent_contexts",
+   "description": "List an agent's working context records (frequently updated harness context).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "key": {
+      "type": "string",
+      "description": "Optional exact key filter"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum records to return"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "list_agent_drivers",
+   "description": "List harnesses currently driving your agents or sessions (advisory lease claims). Check this before driving an agent; by default leave agents driven exclusively by another harness alone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetType": {
+      "type": "string",
+      "enum": [
+       "agent",
+       "session"
+      ]
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Agent or session id"
+     },
+     "agentId": {
+      "type": "string",
+      "description": "Filter to claims on this agent"
+     },
+     "sessionId": {
+      "type": "string",
+      "description": "Filter to claims on this session"
+     },
+     "harnessId": {
+      "type": "string",
+      "description": "Filter to one harness"
+     },
+     "includeInactive": {
+      "type": "boolean",
+      "description": "Include released and expired claims"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_agent_instructors",
+   "description": "List manually registered driving instructors for your account, agent, or session. By default only the owner account may instruct agents; external users, agents, or harnesses need an explicit grant.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetType": {
+      "type": "string",
+      "enum": [
+       "agent",
+       "session",
+       "account"
+      ]
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Target id (omit for account)"
+     },
+     "includeRevoked": {
+      "type": "boolean",
+      "description": "Include revoked grants"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_agent_memories",
+   "description": "List an agent's persistent memory records (durable, lower-frequency knowledge).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "key": {
+      "type": "string",
+      "description": "Optional exact key filter"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum records to return"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "list_agent_ownership_events",
+   "description": "List ownership/consent history for an agent identity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "list_agent_permissions",
+   "description": "List active access permissions granted on an agent identity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "list_agent_session_checkpoints",
+   "description": "List checkpoints recorded on an agent session, oldest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id"
+     },
+     "sinceSeq": {
+      "type": "number",
+      "description": "Only return checkpoints after this sequence"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max rows (default 100)"
+     }
+    },
+    "required": [
+     "sessionId"
+    ]
+   }
+  },
+  {
+   "name": "list_agent_session_messages",
+   "description": "Read the messages in an agent session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id"
+     }
+    },
+    "required": [
+     "sessionId"
+    ]
+   }
+  },
+  {
+   "name": "list_agent_sessions",
+   "description": "List agent sessions shared across harnesses. Pass scope=workspace or personal to narrow, or all (default).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "enum": [
+       "workspace",
+       "personal",
+       "all"
+      ]
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Workspace id when scope=workspace"
+     },
+     "harness": {
+      "type": "string",
+      "description": "Only sessions from this harness"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum sessions to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_agents",
+   "description": "List agent identities owned by or accessible to the authenticated actor. Agents are virtual users with usernames, ids, memory, context, permissions, and keychains.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeDetached": {
+      "type": "boolean",
+      "description": "Include detached agent identities"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum agents to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_article_chapters",
+   "description": "List the ordered chapters of an article.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "articleId": {
+      "type": "string",
+      "description": "Article idea id"
+     }
+    },
+    "required": [
+     "articleId"
+    ]
+   }
+  },
+  {
+   "name": "list_articles",
+   "description": "List published or authored articles from the feed, optionally filtered by author handle.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Maximum articles to return"
+     },
+     "authorHandle": {
+      "type": "string",
+      "description": "Filter by author handle"
+     },
+     "author": {
+      "type": "string",
+      "description": "Alias for authorHandle"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_authenticators",
+   "description": "List sealed authenticator (TOTP) entries.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace filter"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum entries to return"
+     },
+     "sealed": {
+      "type": "boolean",
+      "description": "Return sealed ciphertext without decrypting"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_available_scopes",
+   "description": "List every permission a personal token can hold.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_billing_coins",
+   "description": "List supported crypto billing coins for checkout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_billing_payments",
+   "description": "List recent checkout payments with normalized lifecycle fields (status, nextAction, amountRemainingUsd, expiresAt, pollAfterMs, provider, method, hosted url). Optionally filter by status and bound with limit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Optional status filter: awaiting_payment, confirming, completed, underpaid, expired, failed, or cancelled"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum payments to return (default 20, max 100)"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_chat_channels",
+   "description": "List the channels in an inbox conversation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     }
+    },
+    "required": [
+     "conversationId"
+    ]
+   }
+  },
+  {
+   "name": "list_chat_messages",
+   "description": "Read the messages in an inbox conversation, optionally limited to a channel. Each message includes replyTo when it directly replies to another message.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     },
+     "channelId": {
+      "type": "string",
+      "description": "Optional channel id or slug"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum messages to return"
+     },
+     "before": {
+      "type": "string",
+      "description": "Only messages before this ISO timestamp"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to act as"
+     }
+    },
+    "required": [
+     "conversationId"
+    ]
+   }
+  },
+  {
+   "name": "list_chats",
+   "description": "List inbox conversations for the current actor, ranked by interaction count and recency. Includes workspace inboxes, direct messages, agent DMs, and group inboxes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Maximum conversations to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_collaborator_tokens",
+   "description": "List scoped keys: object-scoped keys that grant an agent access to one or more selected objects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resourceType": {
+      "type": "string",
+      "description": "Optional object type filter"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Optional object id filter"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_collaborators",
+   "description": "List the people and agents invited to a resource.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resourceType": {
+      "type": "string",
+      "description": "note | goal | event | form | vault | totp | flow | workspace"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Resource id"
+     }
+    },
+    "required": [
+     "resourceType",
+     "resourceId"
+    ]
+   }
+  },
+  {
+   "name": "list_comments",
+   "description": "List comments on an idea/note or an object (goal, event, form, flow, agent_session, vault item, or auth code). Requires the matching read scope for the target type.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetType": {
+      "type": "string",
+      "description": "note/idea, goal, event, form, flow, agent_session, vault, or totp"
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Target object id"
+     },
+     "id": {
+      "type": "string",
+      "description": "Alias for targetId"
+     },
+     "resourceType": {
+      "type": "string",
+      "description": "Alias for targetType"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Alias for targetId"
+     }
+    },
+    "required": [
+     "targetId"
+    ]
+   }
+  },
+  {
+   "name": "list_events",
+   "description": "List calendar events. Pass workspaceId to read a workspace; omit it for personal events.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace to read from. Omit for personal items only."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum rows to return (capped at 200)."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_feed",
+   "description": "Read the public feed, including first-class feed posts and published objects (articles, forms, goals, events, flows, agent sessions, agents). Filter by category or author handle.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Maximum items to return"
+     },
+     "category": {
+      "type": "string",
+      "description": "Filter by category, e.g. article, update, form, progress"
+     },
+     "authorHandle": {
+      "type": "string",
+      "description": "Filter by author handle"
+     },
+     "sourceKind": {
+      "type": "string",
+      "description": "Filter by source kind"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_feed_comments",
+   "description": "List comments on a feed post.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "feedItemId": {
+      "type": "string",
+      "description": "Feed item id"
+     }
+    },
+    "required": [
+     "feedItemId"
+    ]
+   }
+  },
+  {
+   "name": "list_feed_publishable",
+   "description": "List your publishable objects (ideas, goals, events, forms, flows, agent sessions, agents) with ids and publication state so you can publish or attach them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_flow_bindings",
+   "description": "List flow bindings for the caller, optionally filtered to one flow id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flowId": {
+      "type": "string",
+      "description": "Optional flow id filter"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_flow_plugins",
+   "description": "List installed live flow plugins with their enabled state and allowed surfaces.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Maximum plugins to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_flow_primitives",
+   "description": "List the actions, triggers, and templates that flow steps can use, including parameter names and types.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_flow_runs",
+   "description": "List recent flow run attempts with status, trigger, surface and error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flowId": {
+      "type": "string",
+      "description": "Optional flow id to filter"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum runs to return (capped at 200)"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_flow_templates",
+   "description": "List ready-made flow recipes with executable triggers and steps. Use a template id with create_flow.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_flows",
+   "description": "List your automations and flows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Maximum flows to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_form_responses",
+   "description": "Read the responses submitted to one of your forms.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "formId": {
+      "type": "string",
+      "description": "Form id"
+     }
+    },
+    "required": [
+     "formId"
+    ]
+   }
+  },
+  {
+   "name": "list_forms",
+   "description": "List your forms and whether they are published. Pass workspaceId to read a workspace; omit it for personal forms.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace to read from. Omit for personal items only."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum rows to return (capped at 200)."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_goals",
+   "description": "List goals and their statuses. Pass workspaceId to read a workspace; omit it for personal goals.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace to read from. Omit for personal items only."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum rows to return (capped at 200)."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "todo",
+       "in_progress",
+       "done",
+       "blocked"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "list_harnesses",
+   "description": "List harnesses and machines registered for this account. Use overview=true for harnesses plus active driver claims and instructor grants.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "overview": {
+      "type": "boolean",
+      "description": "Include active driver claims and instructor grants"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum harnesses to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_ideas",
+   "description": "List ideas and notes, newest first. Pass workspaceId to read a workspace; omit it for personal notes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace to read from. Omit for personal items only."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum rows to return (capped at 200)."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_identities",
+   "description": "List connected sign-in identities for this account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_inbox_thread_messages",
+   "description": "List replies in an inbox thread.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "description": "Inbox thread id"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum replies to return"
+     }
+    },
+    "required": [
+     "threadId"
+    ]
+   }
+  },
+  {
+   "name": "list_inbox_threads",
+   "description": "List discussion threads inside an inbox conversation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     }
+    },
+    "required": [
+     "conversationId"
+    ]
+   }
+  },
+  {
+   "name": "list_notifications",
+   "description": "List recent account notifications with the unread count.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_object_flows",
+   "description": "List installed flows with their effective enabled state for one object.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "description": "Object kind"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Alias for kind"
+     },
+     "id": {
+      "type": "string",
+      "description": "Object id"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Alias for id"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_objects",
+   "description": "List workspace object joins visible to the caller, optionally filtered to one workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id filter"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum rows (capped at 200)"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_pats",
+   "description": "List personal access tokens owned by this account (never returns token secrets).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_scheduled_jobs",
+   "description": "List your scheduled jobs with status, next run time, and last result or error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Max jobs to return (default 50, max 100)"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_shared_flows",
+   "description": "List public flows shared by other people that can be installed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_shared_with_me",
+   "description": "List resources other people have shared with this account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_tags",
+   "description": "List your tags with colors and usage counts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_thread_messages",
+   "description": "List the messages in a discussion thread.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "description": "Thread id"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum messages to return"
+     }
+    },
+    "required": [
+     "threadId"
+    ]
+   }
+  },
+  {
+   "name": "list_threads",
+   "description": "List discussion threads, optionally scoped to a parent object.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "parentKind": {
+      "type": "string",
+      "description": "Parent kind, e.g. note or goal"
+     },
+     "parentId": {
+      "type": "string",
+      "description": "Parent object id"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum threads to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_trash",
+   "description": "List trashed ideas, goals, events, forms, flows, vault items, authenticators, and agent sessions. Vault and authenticator items carry sealed payloads for client-side decryption.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number",
+      "description": "Maximum items to return"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_vault_items",
+   "description": "List vault items. Pass the vault key to reveal secrets on your side.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace filter"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Unlocked vault key (hex or base64) to decrypt secrets"
+     },
+     "sealed": {
+      "type": "boolean",
+      "description": "Return sealed ciphertext without decrypting"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max rows (default 50)"
+     },
+     "format": {
+      "type": "string",
+      "description": "Optional output format; use \"names\" to return env variable names only"
+     },
+     "pure": {
+      "type": "boolean",
+      "description": "Return pure text output without metadata"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_workspace_collaborators",
+   "description": "List the members of a workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "list_workspace_invites",
+   "description": "List a workspace default invite link and scoped invite links, including expiry state and tracked viewers/joins for each link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "list_workspaces",
+   "description": "List the workspaces this account can open.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "mark_all_notifications_read",
+   "description": "Mark all notifications for this account as read.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "mark_chat_read",
+   "description": "Mark an inbox conversation as read for the current actor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     }
+    },
+    "required": [
+     "conversationId"
+    ]
+   }
+  },
+  {
+   "name": "mark_notification_read",
+   "description": "Mark one notification as read.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Notification id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "mint_agent",
+   "description": "Mint a new agent identity tied to the authenticated owner (mandatory owner linkage; no ownerId needed). Supports names like Sam/Mark, unique usernames, virtual ids, optional email, parent agents, capabilities, memory, context, and a dedicated keychain.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Optional explicit agent id"
+     },
+     "name": {
+      "type": "string",
+      "description": "Display name (e.g. Sam)"
+     },
+     "username": {
+      "type": "string",
+      "description": "Unique username"
+     },
+     "email": {
+      "type": "string",
+      "description": "Optional email for standalone login and billing"
+     },
+     "bio": {
+      "type": "string",
+      "description": "Optional bio"
+     },
+     "avatarUrl": {
+      "type": "string",
+      "description": "Optional avatar URL"
+     },
+     "agentType": {
+      "type": "string",
+      "description": "Optional type, e.g. assistant, coding, research"
+     },
+     "parentId": {
+      "type": "string",
+      "description": "Optional parent agent id"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Optional public visibility"
+     },
+     "capabilities": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to act as"
+     }
+    }
+   }
+  },
+  {
+   "name": "move_object",
+   "description": "Move an object between workspaces (or to personal when targetWorkspaceId is null). Encrypted vault/authenticator rows require their encrypted vault/totp payloads.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "description": "Object kind (idea, goal, event, form, flow, agent_session, vault, totp, ...)"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Alias for kind"
+     },
+     "id": {
+      "type": "string",
+      "description": "Object id"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Alias for id"
+     },
+     "targetWorkspaceId": {
+      "type": "string",
+      "description": "Destination workspace id, or null for personal"
+     },
+     "sourceWorkspaceId": {
+      "type": "string",
+      "description": "Optional source workspace id"
+     },
+     "vault": {
+      "type": "object",
+      "description": "Encrypted vault payload when moving a credential"
+     },
+     "totp": {
+      "type": "object",
+      "description": "Encrypted TOTP payload when moving an authenticator"
+     }
+    }
+   }
+  },
+  {
+   "name": "post_agent_session_message",
+   "description": "Post a message into an agent session so the human sees it in the app.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id"
+     },
+     "content": {
+      "type": "string",
+      "description": "Message text"
+     }
+    },
+    "required": [
+     "sessionId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "provision_agent",
+   "description": "Provision an agent identity with a fresh agent token and managed keys (requires agents:provision).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Optional explicit agent id"
+     },
+     "name": {
+      "type": "string",
+      "description": "Agent display name"
+     },
+     "agentType": {
+      "type": "string",
+      "description": "Agent type (default autonomous)"
+     },
+     "role": {
+      "type": "string",
+      "description": "Agent role"
+     },
+     "goal": {
+      "type": "string",
+      "description": "Agent goal"
+     },
+     "bio": {
+      "type": "string",
+      "description": "Agent bio"
+     },
+     "capabilities": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "scopes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional subset of agent-default scopes"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id"
+     },
+     "initialWorkspaceTitle": {
+      "type": "string",
+      "description": "Initial workspace title when creating one"
+     }
+    }
+   }
+  },
+  {
+   "name": "prune_vault_env",
+   "description": "Prune environment variables from a vault env secret that are absent from a sample list (env.example). Dry-run preview by default; pass apply=true or dryRun=false to prune. Values are never returned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Vault secret id"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace hint"
+     },
+     "sample": {
+      "type": "string",
+      "description": "Sample env list contents (dotenv, names, or JSON)"
+     },
+     "keys": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Sample variable names"
+     },
+     "dryRun": {
+      "type": "boolean",
+      "description": "Preview only (default true)"
+     },
+     "apply": {
+      "type": "boolean",
+      "description": "Apply the prune"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Unlocked vault key (hex or base64)"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "publish_flow",
+   "description": "Explicitly publish or unpublish a flow to/from the feed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id"
+     },
+     "published": {
+      "type": "boolean",
+      "description": "True to publish (default), false to unpublish"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "publish_to_feed",
+   "description": "Publish an existing object to the feed by sourceKind and sourceId, setting isPublished and creating/updating its feed item. Allowed kinds: idea, goal, event, form, flow, agent_session, agent. Vault items and auth codes cannot be published. Agents may supply actor identity fields.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sourceKind": {
+      "type": "string",
+      "description": "Object kind: idea, goal, event, form, flow, agent_session, agent"
+     },
+     "sourceId": {
+      "type": "string",
+      "description": "Object id"
+     },
+     "category": {
+      "type": "string",
+      "description": "Optional feed category"
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional feed title override"
+     },
+     "body": {
+      "type": "string",
+      "description": "Optional feed body override"
+     },
+     "summary": {
+      "type": "string",
+      "description": "Optional summary override"
+     },
+     "coverColor": {
+      "type": "string",
+      "description": "Optional accent color"
+     },
+     "actorKind": {
+      "type": "string",
+      "description": "Identity kind"
+     },
+     "actorId": {
+      "type": "string",
+      "description": "Identity id"
+     },
+     "actorName": {
+      "type": "string",
+      "description": "Display name to publish as"
+     },
+     "actorHandle": {
+      "type": "string",
+      "description": "Handle to publish as"
+     },
+     "actorAvatarUrl": {
+      "type": "string",
+      "description": "Avatar URL to publish as"
+     }
+    },
+    "required": [
+     "sourceKind",
+     "sourceId"
+    ]
+   }
+  },
+  {
+   "name": "purge_trash",
+   "description": "Permanently delete a trashed item by kind and id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "idea",
+       "goal",
+       "event",
+       "form",
+       "flow",
+       "vault",
+       "totp",
+       "agent"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "description": "Item id"
+     }
+    },
+    "required": [
+     "kind",
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "refresh_billing_payment",
+   "description": "Ask the payment provider for an out-of-band status update and return the refreshed normalized payment plus refresh metadata. Provider-paid results become confirming only; the signed provider webhook remains authoritative and completes fulfillment. Local expiration rules apply when provider state is unavailable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paymentId": {
+      "type": "string",
+      "description": "Payment/checkout id to refresh"
+     }
+    },
+    "required": [
+     "paymentId"
+    ]
+   }
+  },
+  {
+   "name": "refresh_token_scopes",
+   "description": "Grant or replace scopes on the token used for this request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scopes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "mode": {
+      "type": "string",
+      "description": "grant or replace (default grant)"
+     }
+    },
+    "required": [
+     "scopes"
+    ]
+   }
+  },
+  {
+   "name": "register_harness",
+   "description": "Register or refresh this harness and machine identity. Call at session start with name/version plus stable machineId/instanceId (or set X-Kylrix-Harness / X-Kylrix-Harness-* / X-Kylrix-Machine-* headers) so multiple harnesses and machines are differentiated deterministically with minimal database overhead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Harness name, e.g. qoder, claude-code, cursor"
+     },
+     "version": {
+      "type": "string",
+      "description": "Harness version"
+     },
+     "instanceId": {
+      "type": "string",
+      "description": "Stable process/instance id on this machine"
+     },
+     "machineId": {
+      "type": "string",
+      "description": "Stable machine id (hostname or hardware id)"
+     },
+     "machineLabel": {
+      "type": "string",
+      "description": "Human-readable machine label"
+     },
+     "platform": {
+      "type": "string",
+      "description": "Operating system or platform"
+     },
+     "metadata": {
+      "type": "object",
+      "description": "Optional metadata merged into the harness record"
+     }
+    }
+   }
+  },
+  {
+   "name": "release_agent_driver_claim",
+   "description": "Release a driver claim when finished so another harness can take over.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "claimId": {
+      "type": "string",
+      "description": "Claim id (or id alias)"
+     },
+     "id": {
+      "type": "string",
+      "description": "Alias for claimId"
+     },
+     "targetType": {
+      "type": "string",
+      "enum": [
+       "agent",
+       "session"
+      ]
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Agent or session id when releasing by target"
+     },
+     "agentId": {
+      "type": "string",
+      "description": "Agent id alias"
+     },
+     "sessionId": {
+      "type": "string",
+      "description": "Session id alias"
+     },
+     "harnessId": {
+      "type": "string",
+      "description": "Harness id (defaults to the authenticated harness identity)"
+     }
+    }
+   }
+  },
+  {
+   "name": "remove_article_chapter",
+   "description": "Remove a chapter from an article (the chapter idea itself is kept).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "articleId": {
+      "type": "string",
+      "description": "Article idea id"
+     },
+     "chapterId": {
+      "type": "string",
+      "description": "Chapter idea id"
+     }
+    },
+    "required": [
+     "articleId",
+     "chapterId"
+    ]
+   }
+  },
+  {
+   "name": "remove_collaborator",
+   "description": "Remove someone from a resource you invited them to.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resourceType": {
+      "type": "string",
+      "description": "Resource type"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Resource id"
+     },
+     "targetUserId": {
+      "type": "string",
+      "description": "User id to remove"
+     }
+    },
+    "required": [
+     "resourceType",
+     "resourceId",
+     "targetUserId"
+    ]
+   }
+  },
+  {
+   "name": "remove_flow_binding",
+   "description": "Remove a flow binding for user, workspace, or object scope.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flowId": {
+      "type": "string",
+      "description": "Flow id"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id scope"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Optional object kind scope"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Optional object id scope"
+     }
+    },
+    "required": [
+     "flowId"
+    ]
+   }
+  },
+  {
+   "name": "remove_workspace_collaborator",
+   "description": "Remove a member from a workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "userId": {
+      "type": "string",
+      "description": "Member user id"
+     }
+    },
+    "required": [
+     "id",
+     "userId"
+    ]
+   }
+  },
+  {
+   "name": "rename_chat_channel",
+   "description": "Rename a channel in an inbox conversation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     },
+     "channelId": {
+      "type": "string",
+      "description": "Channel id"
+     },
+     "name": {
+      "type": "string",
+      "description": "New channel name"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to act as"
+     }
+    },
+    "required": [
+     "conversationId",
+     "channelId",
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "reorder_article_chapters",
+   "description": "Reorder the chapters of an article using an ordered list of chapter ids.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "articleId": {
+      "type": "string",
+      "description": "Article idea id"
+     },
+     "chapterIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "articleId",
+     "chapterIds"
+    ]
+   }
+  },
+  {
+   "name": "report_leaked_key",
+   "description": "Report a key as leaked. Its scopes are automatically reduced to read-only immediately. Teams and Organization only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Token id"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Optional incident note"
+     },
+     "source": {
+      "type": "string",
+      "description": "Optional leak source"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "report_public_vault_item",
+   "description": "Report a publicly shared vault item for abuse. Reporting the same item twice is idempotent; items over threshold are suspended from public access.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "itemId": {
+      "type": "string",
+      "description": "Public vault item id"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Optional reason for the report"
+     }
+    },
+    "required": [
+     "itemId"
+    ]
+   }
+  },
+  {
+   "name": "repost_feed_item",
+   "description": "Repost or quote a feed post, or remove your repost. Omit mode to toggle a plain repost.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Feed item id"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "repost",
+       "quote",
+       "remove"
+      ],
+      "description": "repost (default toggle), quote (requires body), or remove."
+     },
+     "body": {
+      "type": "string",
+      "description": "Quote text when mode is quote"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "reschedule_scheduled_job",
+   "description": "Move a pending, failed, or cancelled scheduled job to a new run time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Scheduled job id"
+     },
+     "runAt": {
+      "type": "string",
+      "description": "New ISO timestamp"
+     }
+    },
+    "required": [
+     "id",
+     "runAt"
+    ]
+   }
+  },
+  {
+   "name": "resolve_public_vault_secret",
+   "description": "Resolve a publicly shared vault item or share URL without a signed-in browser session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "idOrShareUrl": {
+      "type": "string",
+      "description": "Vault item id, share URL, or id#shareKey"
+     },
+     "shareKey": {
+      "type": "string",
+      "description": "Optional share key when the link does not include one"
+     },
+     "format": {
+      "type": "string",
+      "description": "Optional output format"
+     },
+     "pure": {
+      "type": "boolean",
+      "description": "Return only the secret payload"
+     }
+    },
+    "required": [
+     "idOrShareUrl"
+    ]
+   }
+  },
+  {
+   "name": "respond_to_collaboration_invite",
+   "description": "Accept or decline an invitation to a shared resource.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "resourceType": {
+      "type": "string",
+      "description": "Resource type"
+     },
+     "resourceId": {
+      "type": "string",
+      "description": "Resource id"
+     },
+     "accept": {
+      "type": "boolean",
+      "description": "True to accept, false to decline"
+     }
+    },
+    "required": [
+     "resourceType",
+     "resourceId"
+    ]
+   }
+  },
+  {
+   "name": "restore_trash",
+   "description": "Restore a trashed item by kind and id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "idea",
+       "goal",
+       "event",
+       "form",
+       "flow",
+       "vault",
+       "totp",
+       "agent"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "description": "Item id"
+     }
+    },
+    "required": [
+     "kind",
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "restrict_key_scopes",
+   "description": "Restrict a key to read-only (or supplied) scopes. Teams and Organization only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Token id"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Optional reason"
+     },
+     "scopes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional subset of the current scopes to keep"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "resume_agent_session",
+   "description": "Resume the latest agent session for a repo or workspace and get a handoff brief plus checkpoints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Explicit session id (optional)"
+     },
+     "repo": {
+      "type": "string",
+      "description": "Repo slug such as Kylrix/kylrix"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Workspace id (optional)"
+     },
+     "sinceSeq": {
+      "type": "number",
+      "description": "Only return checkpoints after this sequence"
+     }
+    }
+   }
+  },
+  {
+   "name": "resume_billing_payment",
+   "description": "Resume a payment by paymentId. For awaiting_payment or confirming, reopens the existing hosted checkout and nextAction. For expired, cancelled, failed, or underpaid, starts a fresh provider checkout with the same plan/method/seats/coupon and returns the full create_billing_checkout response plus resumedFrom and previous details.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paymentId": {
+      "type": "string",
+      "description": "Payment/checkout id to resume"
+     }
+    },
+    "required": [
+     "paymentId"
+    ]
+   }
+  },
+  {
+   "name": "revoke_agent_instructor",
+   "description": "Owner-only: revoke a previously granted driving instructor. Agent tokens cannot call this.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Instructor grant id"
+     },
+     "instructorId": {
+      "type": "string",
+      "description": "Alias for id"
+     },
+     "targetType": {
+      "type": "string",
+      "enum": [
+       "account",
+       "agent",
+       "session"
+      ]
+     },
+     "targetId": {
+      "type": "string",
+      "description": "Target id when revoking by target + principal"
+     },
+     "principalKind": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent",
+       "harness"
+      ]
+     },
+     "principalId": {
+      "type": "string",
+      "description": "Principal id when revoking by target + principal"
+     }
+    }
+   }
+  },
+  {
+   "name": "revoke_agent_permission",
+   "description": "Revoke an access permission from an agent identity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "id": {
+      "type": "string",
+      "description": "Permission record id"
+     },
+     "principalId": {
+      "type": "string",
+      "description": "User or agent id"
+     },
+     "principalKind": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent"
+      ]
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "revoke_collaborator_token",
+   "description": "Revoke a scoped key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Scoped key id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "revoke_current_token",
+   "description": "Revoke the access token used for this request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "revoke_key_remotely",
+   "description": "Instantly revoke a key remotely. Teams and Organization only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Token id"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Optional reason"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "revoke_pat",
+   "description": "Revoke a personal access token owned by this account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Token id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "revoke_workspace_invite",
+   "description": "Revoke a scoped workspace invite link immediately.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "inviteId": {
+      "type": "string",
+      "description": "Scoped invite id"
+     }
+    },
+    "required": [
+     "id",
+     "inviteId"
+    ]
+   }
+  },
+  {
+   "name": "rotate_agent_keychain",
+   "description": "Rotate an agent's dedicated keychain and return the updated identity.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "run_flow",
+   "description": "Run an installed flow now on the MCP surface. Respects installs and bindings. Requires the Pro or Teams plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flowId": {
+      "type": "string",
+      "description": "Flow id or workflow id"
+     },
+     "kind": {
+      "type": "string",
+      "description": "Optional entity kind the run targets"
+     },
+     "id": {
+      "type": "string",
+      "description": "Optional entity id the run targets"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace context"
+     }
+    },
+    "required": [
+     "flowId"
+    ]
+   }
+  },
+  {
+   "name": "save_feed_item",
+   "description": "Toggle saving a feed post (bookmark). Returns updated saved state along with interaction counts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Feed item id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "scan_key_activity",
+   "description": "Re-scan key activity for leaks and abuse, auto-restricting risky keys. Teams and Organization only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "schedule_job",
+   "description": "Schedule a notification, agent task, or flow run later, one-shot or repeating. toolId: notify.user (params.body), notify.telegram (params.text), notify.email (params.subject, params.body), agent.run (params.prompt, optional params.workspaceId/params.context), or flow.run (params.flowId). Scheduled agent.run and flow.run require the Pro or Teams plan; notifications stay available on Free.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "toolId": {
+      "type": "string",
+      "description": "Tool id: notify.user, notify.telegram, notify.email, agent.run, or flow.run"
+     },
+     "params": {
+      "type": "object",
+      "description": "Parameters passed to the tool on execution"
+     },
+     "runAt": {
+      "type": "string",
+      "description": "ISO timestamp for the first run"
+     },
+     "intervalSeconds": {
+      "type": "number",
+      "description": "Optional repeat interval in seconds (minimum 60)"
+     },
+     "maxAttempts": {
+      "type": "number",
+      "description": "Retry cap, default 5"
+     }
+    },
+    "required": [
+     "toolId",
+     "runAt"
+    ]
+   }
+  },
+  {
+   "name": "search",
+   "description": "Search ideas, goals, events, and the agent directory by text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Search query"
+     }
+    },
+    "required": [
+     "q"
+    ]
+   }
+  },
+  {
+   "name": "send_actor_email_verification",
+   "description": "Attach an email address to this existing authenticated account and send a 6-digit verification code to it. Requires a bearer token. Verifying an email allows claim_actor_username and enables web sign-in with Google/GitHub using that same verified email to reach this account. The code is emailed by Kylrix and never returned by the API. Rate limited per IP and actor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Email address to attach and verify for this actor"
+     }
+    },
+    "required": [
+     "email"
+    ]
+   }
+  },
+  {
+   "name": "send_chat_message",
+   "description": "Send a message into an inbox conversation or channel. Prefer direct replies when responding to a specific message: pass the source message replyToMessageId, which links the reply and routes it into that message channel automatically. channelId can still be passed for a standalone message; omit it for general. Pass asAgentId to speak as one of your owned agents.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id"
+     },
+     "content": {
+      "type": "string",
+      "description": "Message text"
+     },
+     "channelId": {
+      "type": "string",
+      "description": "Optional channel id or slug for a standalone message"
+     },
+     "replyToMessageId": {
+      "type": "string",
+      "description": "Preferred when replying: source message id being replied to; links the reply and uses that message channel"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to speak as"
+     },
+     "isEncrypted": {
+      "type": "boolean",
+      "description": "Mark as client-encrypted ciphertext"
+     }
+    },
+    "required": [
+     "conversationId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "send_email_otp",
+   "description": "EMAIL OTP SIGNUP / SIGN-IN STEP 1 (no credentials required). Emails a 6-digit one-time code. Never returns the code. If the email has no account, verifying creates a verified account with personal workspace, managed vault, auto-assigned username, and a one-time full-scope bearer token; an existing email signs in and returns a fresh token. Rate limited per IP and email. Use verify_email_otp next.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Email address to sign in or create an account with"
+     }
+    },
+    "required": [
+     "email"
+    ]
+   }
+  },
+  {
+   "name": "send_inbox_thread_message",
+   "description": "Reply inside an inbox thread. Pass asAgentId to speak as one of your owned agents.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "description": "Inbox thread id"
+     },
+     "content": {
+      "type": "string",
+      "description": "Reply text"
+     },
+     "asAgentId": {
+      "type": "string",
+      "description": "Optional owned agent id to speak as"
+     },
+     "isEncrypted": {
+      "type": "boolean",
+      "description": "Mark as client-encrypted ciphertext"
+     }
+    },
+    "required": [
+     "threadId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "send_telegram_otp",
+   "description": "TELEGRAM OTP SIGN-IN STEP 1 (no credentials required). Sends a 6-digit one-time code to the verified Telegram chat already linked to an existing account. Sign-in only — never creates accounts. Requires actor_auth_status to report telegram_otp as available (deployment bot configured and account has a verified Telegram connection). Never returns the code. Use verify_telegram_otp next. For recovery prefer email OTP or owner-approved pairing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Email of the existing account with linked Telegram"
+     }
+    },
+    "required": [
+     "email"
+    ]
+   }
+  },
+  {
+   "name": "send_thread_message",
+   "description": "Post a message into a discussion thread.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "description": "Thread id"
+     },
+     "content": {
+      "type": "string",
+      "description": "Message text"
+     }
+    },
+    "required": [
+     "threadId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "set_actor_master_password",
+   "description": "Set or change the master password (min 16 chars) for this actor. By default Kylrix wraps the existing vault MEK with your master password while keeping managed unlock enabled alongside it, so managed keychain only turns off when you explicitly pass disableManaged: true (selfCustodialOnly alias). Personal keychain setup adopts the existing managed MEK, removing escrow dependence. On a self-custodial account changing the password requires currentMasterPass. WARNING: disabling managed unlock makes this vault unrecoverable without the master password; losing it means permanent loss of encrypted data and access. API/MCP access recovery uses email OTP or owner-approved pairing/OAuth, not this passphrase.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "masterPass": {
+      "type": "string",
+      "description": "New master password (minimum 16 characters)"
+     },
+     "currentMasterPass": {
+      "type": "string",
+      "description": "Current master password (required to change password once managed unlock is disabled)"
+     },
+     "disableManaged": {
+      "type": "boolean",
+      "description": "Explicitly disable managed unlock after wrapping (default false; managed stays enabled)"
+     }
+    },
+    "required": [
+     "masterPass"
+    ]
+   }
+  },
+  {
+   "name": "set_agent_context",
+   "description": "Create or update an agent context record by key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "key": {
+      "type": "string",
+      "description": "Context key"
+     },
+     "content": {
+      "type": "string",
+      "description": "Context content"
+     },
+     "metadata": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "agentId",
+     "key",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "set_agent_memory",
+   "description": "Create or update an agent memory record by key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "key": {
+      "type": "string",
+      "description": "Memory key"
+     },
+     "content": {
+      "type": "string",
+      "description": "Memory content"
+     },
+     "metadata": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "agentId",
+     "key",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "set_flow_binding",
+   "description": "Enable, disable, restrict surfaces, or set config for a flow at user, workspace, or object scope.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flowId": {
+      "type": "string",
+      "description": "Flow id to configure"
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "Enable or disable the flow for this scope"
+     },
+     "surfaces": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Allowed surfaces (web, mcp, api)"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Workspace id to scope the binding"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Object kind to scope the binding"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Object id to scope the binding"
+     },
+     "config": {
+      "type": "object",
+      "description": "Flow config values for this scope"
+     }
+    },
+    "required": [
+     "flowId"
+    ]
+   }
+  },
+  {
+   "name": "set_object_flow_enabled",
+   "description": "Turn an installed flow on or off for one object without changing global flow settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "description": "Object kind"
+     },
+     "entityKind": {
+      "type": "string",
+      "description": "Alias for kind"
+     },
+     "id": {
+      "type": "string",
+      "description": "Object id"
+     },
+     "entityId": {
+      "type": "string",
+      "description": "Alias for id"
+     },
+     "flowId": {
+      "type": "string",
+      "description": "Installed flow id"
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "Enable or disable for this object"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace id"
+     }
+    },
+    "required": [
+     "flowId"
+    ]
+   }
+  },
+  {
+   "name": "share_flow",
+   "description": "Toggle public/guest sharing for a flow (sharing flags stay paired; this is not feed publication).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Share publicly/with guests (paired with isGuest)"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Alias for isPublic"
+     },
+     "expectedUpdatedAt": {
+      "type": "string",
+      "description": "Optimistic concurrency timestamp"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "sign_in_actor",
+   "description": "Optional existing email/password sign-in, only when actor_auth_status reports emailPasswordSignin=true. Returns a one-time full-scope bearer token plus profile. Password signup and password setup are disabled; accounts are created with email OTP, and recovery uses email OTP or owner-approved pairing/OAuth. For passwordless sign-in use send_email_otp + verify_email_otp, or send_telegram_otp + verify_telegram_otp for a connected Telegram chat.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Email address of an existing account"
+     },
+     "password": {
+      "type": "string",
+      "description": "Existing account password"
+     }
+    },
+    "required": [
+     "email",
+     "password"
+    ]
+   }
+  },
+  {
+   "name": "submit_feedback",
+   "description": "Send a bug report or product feedback to the Kylrix team.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "details": {
+      "type": "string",
+      "description": "What happened, in your own words"
+     },
+     "title": {
+      "type": "string",
+      "description": "Short summary"
+     },
+     "category": {
+      "type": "string",
+      "description": "bug, idea, or other"
+     }
+    },
+    "required": [
+     "details"
+    ]
+   }
+  },
+  {
+   "name": "submit_form_response",
+   "description": "Submit answers to an open/public form on behalf of the signed-in account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "formId": {
+      "type": "string",
+      "description": "Form id"
+     },
+     "answers": {
+      "type": "object",
+      "description": "Map of field id/key to answer value"
+     },
+     "visitorId": {
+      "type": "string",
+      "description": "Optional visitor id"
+     },
+     "responseId": {
+      "type": "string",
+      "description": "Optional existing response id when editing allowed"
+     }
+    },
+    "required": [
+     "formId"
+    ]
+   }
+  },
+  {
+   "name": "sync_account",
+   "description": "Replicate the account keychain envelope to the server sync store.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account": {
+      "type": "object",
+      "description": "Optional account wrapper containing keychain entries"
+     },
+     "keychain": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Keychain envelope entries"
+     }
+    }
+   }
+  },
+  {
+   "name": "sync_handshake",
+   "description": "Authenticate and inspect account sync capabilities and keychain status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "uninstall_flow",
+   "description": "Uninstall a flow plugin, revoking all installs for the caller.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id to uninstall"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "uninstall_shared_flow",
+   "description": "Uninstall a previously installed shared flow.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Shared flow id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "unlock_agent_keychain",
+   "description": "Unlock an agent's dedicated keychain for the current owner/admin (returns key material for agent use).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "unlock_vault_mek",
+   "description": "Fetch the wrapped personal-keychain blob needed to unlock the vault locally with the master password. Returns only the wrapped keychain payload, never the unwrapped MEK. Blocked for in-app agent tokens.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "unpublish_from_feed",
+   "description": "Unpublish an object from the feed and clear its isPublished state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sourceKind": {
+      "type": "string",
+      "description": "Object kind"
+     },
+     "sourceId": {
+      "type": "string",
+      "description": "Object id"
+     }
+    },
+    "required": [
+     "sourceKind",
+     "sourceId"
+    ]
+   }
+  },
+  {
+   "name": "update_agent",
+   "description": "Update an agent identity profile, username, email, or capabilities.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "name": {
+      "type": "string",
+      "description": "Display name"
+     },
+     "username": {
+      "type": "string",
+      "description": "Unique username"
+     },
+     "email": {
+      "type": "string",
+      "description": "Optional email or null to remove"
+     },
+     "bio": {
+      "type": "string",
+      "description": "Optional bio"
+     },
+     "avatarUrl": {
+      "type": "string",
+      "description": "Optional avatar URL"
+     },
+     "agentType": {
+      "type": "string",
+      "description": "Optional type"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Visibility"
+     },
+     "capabilities": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "update_agent_session",
+   "description": "Rename, pin, or change the status of an agent session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Session id"
+     },
+     "title": {
+      "type": "string",
+      "description": "New title"
+     },
+     "isPinned": {
+      "type": "boolean",
+      "description": "Pin the session"
+     },
+     "status": {
+      "type": "string",
+      "description": "Session status, e.g. active or archived"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_article",
+   "description": "Update an article you own (title, content, tags, sharing, publication). Publication is only changed when isPublished is passed explicitly.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Article idea id"
+     },
+     "title": {
+      "type": "string",
+      "description": "New title"
+     },
+     "content": {
+      "type": "string",
+      "description": "New markdown body (alias: body)"
+     },
+     "body": {
+      "type": "string",
+      "description": "Alias for content"
+     },
+     "summary": {
+      "type": "string",
+      "description": "New summary"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Share publicly/with guests (paired with isGuest)"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Alias for isPublic"
+     },
+     "isArticle": {
+      "type": "boolean",
+      "description": "Article flag (defaults true)"
+     },
+     "isPublished": {
+      "type": "boolean",
+      "description": "Explicit feed publication toggle"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_authenticator",
+   "description": "Rename or update an authenticator (TOTP) entry. Uses the managed vault keychain automatically; pass mek only to encrypt with a specific key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Authenticator id"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace hint"
+     },
+     "name": {
+      "type": "string",
+      "description": "Display label"
+     },
+     "issuer": {
+      "type": "string",
+      "description": "Issuer"
+     },
+     "accountName": {
+      "type": "string",
+      "description": "Account label"
+     },
+     "account": {
+      "type": "string",
+      "description": "Alias for accountName"
+     },
+     "secret": {
+      "type": "string",
+      "description": "New 2FA secret key"
+     },
+     "secretKey": {
+      "type": "string",
+      "description": "Alias for secret"
+     },
+     "encryptedSecret": {
+      "type": "string",
+      "description": "Pre-encrypted secret for a client-sealed update"
+     },
+     "metadata": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Optional metadata JSON to merge for a pre-encrypted update"
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional URL"
+     },
+     "algorithm": {
+      "type": "string",
+      "description": "SHA1 | SHA256 | SHA512"
+     },
+     "digits": {
+      "type": "number",
+      "description": "Code length"
+     },
+     "period": {
+      "type": "number",
+      "description": "Refresh window in seconds"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Optional unlocked vault key (hex or base64); managed keychain is used by default"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_collaborator_token",
+   "description": "Change the permission level of a scoped key (read, write, or admin) across all its assigned objects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Scoped key id"
+     },
+     "permission": {
+      "type": "string",
+      "enum": [
+       "read",
+       "write",
+       "admin"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "permission"
+    ]
+   }
+  },
+  {
+   "name": "update_event",
+   "description": "Update an event title, description, times, or location.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Event id"
+     },
+     "title": {
+      "type": "string",
+      "description": "New title"
+     },
+     "description": {
+      "type": "string",
+      "description": "New description"
+     },
+     "startTime": {
+      "type": "string",
+      "description": "Start time (ISO 8601)"
+     },
+     "endTime": {
+      "type": "string",
+      "description": "End time (ISO 8601)"
+     },
+     "location": {
+      "type": "string",
+      "description": "Location"
+     },
+     "meetingUrl": {
+      "type": "string",
+      "description": "Optional meeting URL"
+     },
+     "isAllDay": {
+      "type": "boolean",
+      "description": "All-day event"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Share publicly/with guests (paired with isGuest)"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Alias for isPublic"
+     },
+     "isPublished": {
+      "type": "boolean",
+      "description": "Explicit feed publication toggle"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_feed_item",
+   "description": "Update a feed post title, body, category, pin state, publication state, or attached objects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Feed item id"
+     },
+     "expectedUpdatedAt": {
+      "type": "string",
+      "description": "Optimistic concurrency timestamp"
+     },
+     "title": {
+      "type": "string",
+      "description": "New title"
+     },
+     "body": {
+      "type": "string",
+      "description": "New markdown body"
+     },
+     "content": {
+      "type": "string",
+      "description": "Alias for body"
+     },
+     "summary": {
+      "type": "string",
+      "description": "New summary"
+     },
+     "category": {
+      "type": "string",
+      "description": "New category"
+     },
+     "format": {
+      "type": "string",
+      "description": "New format"
+     },
+     "coverColor": {
+      "type": "string",
+      "description": "New accent color"
+     },
+     "isPinned": {
+      "type": "boolean"
+     },
+     "isPublished": {
+      "type": "boolean"
+     },
+     "href": {
+      "type": "string",
+      "description": "New link"
+     },
+     "objects": {
+      "type": "array",
+      "description": "Replacement attached objects list",
+      "items": {
+       "type": "object"
+      }
+     },
+     "attachments": {
+      "type": "array",
+      "description": "Alias for objects",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_flow",
+   "description": "Rename a flow or replace its steps, triggers, or description.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id or workflow id"
+     },
+     "name": {
+      "type": "string",
+      "description": "New name"
+     },
+     "description": {
+      "type": "string",
+      "description": "New description"
+     },
+     "kind": {
+      "type": "string",
+      "description": "New kind (automation, agent, or template)"
+     },
+     "flowKind": {
+      "type": "string",
+      "description": "Alias for kind"
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "triggers": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Move to this workspace id, or null to clear"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_flow_activation",
+   "description": "Enable/disable an installed flow and restrict its allowed surfaces (web, mcp, api).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Flow id"
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "Enable or disable the flow"
+     },
+     "surfaces": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Allowed surfaces"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_form",
+   "description": "Update a form title, description, questions, or publish state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Form id"
+     },
+     "title": {
+      "type": "string",
+      "description": "New title"
+     },
+     "description": {
+      "type": "string",
+      "description": "New intro text"
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Alias for fields"
+     },
+     "isPublished": {
+      "type": "boolean",
+      "description": "Explicit feed publication toggle"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Make the form open/shareable (paired with isGuest)"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Alias for isPublic"
+     },
+     "isClosed": {
+      "type": "boolean"
+     },
+     "isPoll": {
+      "type": "boolean"
+     },
+     "pollPublicVotes": {
+      "type": "boolean"
+     },
+     "pollPublicIdentity": {
+      "type": "boolean"
+     },
+     "allowResponseEdit": {
+      "type": "boolean"
+     },
+     "allowMultipleSubmissions": {
+      "type": "boolean"
+     },
+     "closesAt": {
+      "type": "string",
+      "description": "Optional ISO 8601 closure timestamp; pass an empty string or null to clear"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_goal",
+   "description": "Update a goal. Set status to todo, in_progress, done, or blocked.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Goal id"
+     },
+     "title": {
+      "type": "string",
+      "description": "New title"
+     },
+     "description": {
+      "type": "string",
+      "description": "New details"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "todo",
+       "in_progress",
+       "done",
+       "blocked"
+      ]
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "dueDate": {
+      "type": "string",
+      "description": "ISO date"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Share publicly/with guests (paired with isGuest)"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Alias for isPublic"
+     },
+     "isPublished": {
+      "type": "boolean",
+      "description": "Explicit feed publication toggle"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_idea",
+   "description": "Update an idea title, content, tags, or pin state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Idea id"
+     },
+     "title": {
+      "type": "string",
+      "description": "New title"
+     },
+     "content": {
+      "type": "string",
+      "description": "New body"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "isPinned": {
+      "type": "boolean"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Share publicly/with guests (paired with isGuest)"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Alias for isPublic"
+     },
+     "isArticle": {
+      "type": "boolean",
+      "description": "Toggle article flag"
+     },
+     "isPublished": {
+      "type": "boolean",
+      "description": "Explicit feed publication toggle"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_my_profile",
+   "description": "Update your account profile details: displayName, bio, website, or banner style.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "displayName": {
+      "type": "string",
+      "description": "Display name"
+     },
+     "bio": {
+      "type": "string",
+      "description": "Short bio"
+     },
+     "website": {
+      "type": "string",
+      "description": "Website URL"
+     },
+     "banner": {
+      "description": "Banner style object or null to clear"
+     }
+    }
+   }
+  },
+  {
+   "name": "update_preferences",
+   "description": "Patch synced user preferences. Provided fields merge into the existing preferences.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "preferences": {
+      "type": "object",
+      "description": "Preference patch object"
+     }
+    }
+   }
+  },
+  {
+   "name": "update_vault_item",
+   "description": "Update a vault item. Uses the managed vault keychain automatically; pass mek only to encrypt with a specific key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Vault item id"
+     },
+     "workspaceId": {
+      "type": "string",
+      "description": "Optional workspace hint"
+     },
+     "name": {
+      "type": "string",
+      "description": "Item name"
+     },
+     "title": {
+      "type": "string",
+      "description": "Alias for name"
+     },
+     "username": {
+      "type": "string",
+      "description": "Username or email"
+     },
+     "password": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Password or secret value. Pass { generate: true, ...options } to have Kylrix generate it."
+     },
+     "secret": {
+      "type": [
+       "string",
+       "object"
+      ],
+      "description": "Alias for password. Also accepts { generate: true, ...options }."
+     },
+     "generatePassword": {
+      "type": [
+       "boolean",
+       "object"
+      ],
+      "description": "Generate the password/secret field. Boolean true uses defaults or pass a secret generator spec."
+     },
+     "generateFields": {
+      "type": "object",
+      "description": "Map of field name to boolean or generator spec. Use password/secret for the main secret, or any custom field name to generate that field. Example: { \"API_KEY\": { \"length\": 32, \"charset\": \"hex\" } }."
+     },
+     "url": {
+      "type": "string",
+      "description": "Website URL"
+     },
+     "notes": {
+      "type": "string",
+      "description": "Free-form notes"
+     },
+     "customFields": {
+      "type": [
+       "object",
+       "array",
+       "string"
+      ],
+      "description": "Custom fields or environment variables. Entries may generate values inline: array entries support { label, generate: true | spec } or value { generate: true } / \"$generate\"; object values accept { generate: true | spec } or \"$generate\". JSON string and env-line forms also accept \"$generate\"."
+     },
+     "cardNumber": {
+      "type": "string",
+      "description": "Card number"
+     },
+     "cardholderName": {
+      "type": "string",
+      "description": "Cardholder name"
+     },
+     "cardExpiry": {
+      "type": "string",
+      "description": "Card expiry"
+     },
+     "cardCVV": {
+      "type": "string",
+      "description": "Card CVV"
+     },
+     "cardPIN": {
+      "type": "string",
+      "description": "Card PIN"
+     },
+     "itemType": {
+      "type": "string",
+      "description": "Item type"
+     },
+     "folderId": {
+      "type": "string",
+      "description": "Optional folder id"
+     },
+     "isFavorite": {
+      "type": "boolean",
+      "description": "Mark as favorite"
+     },
+     "isPinned": {
+      "type": "boolean",
+      "description": "Pin the item"
+     },
+     "isEnv": {
+      "type": "boolean",
+      "description": "Treat as environment variables"
+     },
+     "isPublic": {
+      "type": "boolean",
+      "description": "Make shareable as a public secret"
+     },
+     "isGuest": {
+      "type": "boolean",
+      "description": "Allow guest access"
+     },
+     "isShared": {
+      "type": "boolean",
+      "description": "Share within the workspace"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Tags to attach"
+     },
+     "mek": {
+      "type": "string",
+      "description": "Optional unlocked vault key (hex or base64); managed keychain is used by default"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_workspace",
+   "description": "Rename a workspace or change its description.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "name": {
+      "type": "string",
+      "description": "New name"
+     },
+     "description": {
+      "type": "string",
+      "description": "New description"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "update_workspace_collaborator",
+   "description": "Change an existing workspace member’s access scope and optional managed-keychain access.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "userId": {
+      "type": "string",
+      "description": "Member user id"
+     },
+     "scope": {
+      "type": "string",
+      "description": "Access scope: read, write, or admin"
+     },
+     "keychainScope": {
+      "type": "boolean",
+      "description": "Whether the member can decrypt managed-keychain items"
+     }
+    },
+    "required": [
+     "id",
+     "userId"
+    ]
+   }
+  },
+  {
+   "name": "update_workspace_invite",
+   "description": "Update a workspace invite link by id (or \"default\") — permissions, label, or validity. Use expiresAt: null for forever.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Workspace id"
+     },
+     "inviteId": {
+      "type": "string",
+      "description": "Invite id, or \"default\" for the workspace default invite"
+     },
+     "scope": {
+      "type": "string",
+      "description": "Access scope: read, write, or admin"
+     },
+     "keychainScope": {
+      "type": "boolean",
+      "description": "Whether keychain access is included"
+     },
+     "label": {
+      "type": "string",
+      "description": "Label for a scoped link (empty clears it)"
+     },
+     "expiresAt": {
+      "type": "string",
+      "description": "ISO expiry timestamp, or null for forever"
+     },
+     "expiresInDays": {
+      "type": "number",
+      "description": "Validity in days from now"
+     }
+    },
+    "required": [
+     "id",
+     "inviteId"
+    ]
+   }
+  },
+  {
+   "name": "upgrade_agent_standalone",
+   "description": "Upgrade an agent identity into a standalone account that can sign in with its own credentials and billing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "type": "string",
+      "description": "Agent id"
+     },
+     "email": {
+      "type": "string",
+      "description": "Email for the standalone account"
+     },
+     "username": {
+      "type": "string",
+      "description": "Optional username"
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional display name"
+     }
+    },
+    "required": [
+     "agentId"
+    ]
+   }
+  },
+  {
+   "name": "verify_actor_email",
+   "description": "Verify the email attached to this actor using the 6-digit code sent by send_actor_email_verification. Once verified, the 6-month unverified wipe timer is removed, standard plan rate limits unlock, claim_actor_username becomes available, and Google/GitHub web sign-in with the same verified email links to this same actor (accountId).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "6-digit verification code from the email"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   }
+  },
+  {
+   "name": "verify_email_otp",
+   "description": "EMAIL OTP SIGNUP / SIGN-IN STEP 2 (no credentials required). Verifies the 6-digit code from send_email_otp. Existing accounts sign in; unknown emails create a verified account with personal workspace, managed vault, username, and a one-time full-scope bearer token. Use actor_auth_status first if you need to choose a method.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Email address used with send_email_otp"
+     },
+     "code": {
+      "type": "string",
+      "description": "6-digit verification code from the email"
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional display name used only when creating a new account"
+     }
+    },
+    "required": [
+     "email",
+     "code"
+    ]
+   }
+  },
+  {
+   "name": "verify_telegram_otp",
+   "description": "TELEGRAM OTP SIGN-IN STEP 2 (no credentials required). Verifies the 6-digit code from send_telegram_otp for an existing account and returns a one-time full-scope bearer token plus profile data. Sign-in only; unknown emails are rejected. Use actor_auth_status first to discover whether Telegram sign-in is available for an email.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "email": {
+      "type": "string",
+      "description": "Email of the existing account"
+     },
+     "code": {
+      "type": "string",
+      "description": "6-digit verification code from Telegram"
+     }
+    },
+    "required": [
+     "email",
+     "code"
+    ]
+   }
+  },
+  {
+   "name": "whoami",
+   "description": "Show the signed-in account behind this token.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  }
+ ]
+}

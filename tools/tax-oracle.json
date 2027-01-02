@@ -1,0 +1,117 @@
+{
+ "server": "Sales Tax & VAT Landed-Cost Oracle",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "compare_jurisdiction_tax",
+   "description": "Use when a procurement or checkout agent is choosing between destinations, warehouses, or suppliers: compare 2 to 6 jurisdictions (US states, DC, countries, Canadian provinces) for one subtotal, item category, and buyer type, and rank them by estimated landed tax cost. Returns a ranked list with rates, estimated tax, landed cost, sources, and an Ed25519-signed receipt.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "jurisdictions"
+    ],
+    "properties": {
+     "jurisdictions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "description": "2 to 6 jurisdictions. Each is a string (US-TX, TX with country US implied only via US- prefix, DE, CA-ON) or an object {country, state_or_province}.",
+      "items": {}
+     },
+     "subtotal_usd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000,
+      "description": "Subtotal in USD."
+     },
+     "subtotal": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000,
+      "description": "Subtotal in the given currency (alternative to subtotal_usd). No currency conversion is performed; results are in the input currency."
+     },
+     "currency": {
+      "type": "string",
+      "description": "ISO 4217 currency of subtotal, e.g. USD, EUR. Default USD."
+     },
+     "item_category": {
+      "type": "string",
+      "enum": [
+       "physical_goods",
+       "digital_saas",
+       "digital_goods",
+       "groceries",
+       "clothing",
+       "services"
+      ],
+      "description": "Optional item category. Default physical_goods. US category treatment (exempt / reduced / taxable) is applied for groceries, clothing, digital_saas and digital_goods. services is not modeled per state and returns the general rate range labeled as such."
+     },
+     "buyer_type": {
+      "type": "string",
+      "enum": [
+       "consumer",
+       "b2b_vat_registered"
+      ],
+      "description": "Optional buyer type. Default consumer. b2b_vat_registered adds reverse-charge / resale-exemption notes; estimates still show the statutory consumer tax unless a documented B2B rule changes the rate."
+     }
+    }
+   }
+  },
+  {
+   "name": "estimate_landed_tax",
+   "description": "Use before a commerce or procurement agent commits to a purchase: estimate sales tax (US state + population-weighted average local rate) or VAT/GST (60 jurisdictions) on a subtotal for a destination. Returns the statutory base rate, the average combined rate for US states, an estimated tax range (base vs average combined), the estimated landed cost, category treatment (groceries, clothing, SaaS, digital goods), B2B reverse-charge / exemption notes, a clear disclaimer that US ZIP-level local rates vary, dated source citations, and an Ed25519-signed receipt.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "country"
+    ],
+    "properties": {
+     "country": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 country code or English country name. Example: US, DE, CA."
+     },
+     "state_or_province": {
+      "type": "string",
+      "description": "US state (2-letter code or name; required when country is US) or Canadian province/territory (code or name)."
+     },
+     "subtotal_usd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000,
+      "description": "Subtotal in USD."
+     },
+     "subtotal": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000,
+      "description": "Subtotal in the given currency (alternative to subtotal_usd). No currency conversion is performed; results are in the input currency."
+     },
+     "currency": {
+      "type": "string",
+      "description": "ISO 4217 currency of subtotal, e.g. USD, EUR. Default USD."
+     },
+     "item_category": {
+      "type": "string",
+      "enum": [
+       "physical_goods",
+       "digital_saas",
+       "digital_goods",
+       "groceries",
+       "clothing",
+       "services"
+      ],
+      "description": "Optional item category. Default physical_goods. US category treatment (exempt / reduced / taxable) is applied for groceries, clothing, digital_saas and digital_goods. services is not modeled per state and returns the general rate range labeled as such."
+     },
+     "buyer_type": {
+      "type": "string",
+      "enum": [
+       "consumer",
+       "b2b_vat_registered"
+      ],
+      "description": "Optional buyer type. Default consumer. b2b_vat_registered adds reverse-charge / resale-exemption notes; estimates still show the statutory consumer tax unless a documented B2B rule changes the rate."
+     }
+    }
+   }
+  }
+ ]
+}

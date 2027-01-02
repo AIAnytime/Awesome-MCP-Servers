@@ -1,0 +1,1685 @@
+{
+ "server": "SFXMint",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "batch_search_sounds",
+   "description": "Search 2–25 sound effect and background music events in a single batch call (2–8 events without an API key; up to 25 with a valid API key) over SFXMint's free CC0 libraries, returning per-event matches, closest candidates, missing_terms, a coverage summary, ready-to-use listen_events_draft for create_listen_page (SFX slugs and bgm:<track_id> refs), and gap_pack_draft (2–8 valid SFX gaps for generate_sound_pack, or gap_single_draft for 1 gap). Weighted against call limits by batch size. Free use is MP3: downloading a WAV takes a download credit, and wav_url without one answers 402 wav_needs_pack with the mp3_url to use.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "events": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 25,
+      "description": "2–25 sound or music events to search in a single batch (2–8 without an API key; up to 25 with a valid API key).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string",
+         "description": "Unique non-empty event identifier (1–60 chars, e.g. 'jump', 'coin_pickup', 'boss_bgm')."
+        },
+        "query": {
+         "type": "string",
+         "description": "Concise English search terms for this event, e.g. 'coin pickup', 'sword slash', 'boss battle'."
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "sfx",
+          "music"
+         ],
+         "description": "Asset kind to search: 'sfx' (default) for sound effects or 'music' for free CC0 background music."
+        },
+        "category": {
+         "type": "string",
+         "description": "Optional SFX category slug (when kind is 'sfx'): ui, retro-game, transition, impact, ambience, water, fire-electric, footsteps, door, mechanical, paper-fabric, glass, animal, crowd, cartoon, magic-scifi, horror, feedback, instrument, office, human, vehicle, household"
+        },
+        "collection": {
+         "type": "string",
+         "enum": [
+          "8-bit-chiptune",
+          "boss-battle",
+          "horror-dark",
+          "game-menu-lobby",
+          "fantasy-rpg",
+          "cozy-casual",
+          "scifi-cyberpunk",
+          "action-racing",
+          "victory-stingers",
+          "upbeat-corporate",
+          "calm-ambient",
+          "cinematic-tension",
+          "lofi-vlog",
+          "sad-emotional",
+          "funny-meme",
+          "phonk-trap-shorts",
+          "christmas-holiday"
+         ],
+         "description": "Optional curated music collection slug (when kind is 'music')."
+        },
+        "audience": {
+         "type": "string",
+         "enum": [
+          "game",
+          "video"
+         ],
+         "description": "Optional music audience filter (when kind is 'music'): 'game' or 'video'."
+        },
+        "mood": {
+         "type": "string",
+         "description": "Optional music mood filter (when kind is 'music'), e.g. 'upbeat', 'calm', 'dark', 'epic', 'chill'."
+        },
+        "max_duration_ms": {
+         "type": "number",
+         "description": "Optional hard maximum sound length in milliseconds (when kind is 'sfx')."
+        },
+        "loop": {
+         "type": "boolean",
+         "description": "Optional loop filter: for 'sfx' require (true) or exclude (false) prepared loop metadata; for 'music' require a verified seamless Loop WAV when true."
+        },
+        "format": {
+         "type": "string",
+         "enum": [
+          "wav",
+          "mp3",
+          "ogg"
+         ],
+         "description": "Optional SFX delivery format (when kind is 'sfx'). Downloading a WAV takes a download credit."
+        },
+        "limit": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 5,
+         "description": "Max candidates per event (1–5, default 3)."
+        }
+       },
+       "required": [
+        "key",
+        "query"
+       ]
+      }
+     }
+    },
+    "required": [
+     "events"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_connect",
+   "description": "After a download was refused with a connect link and code (download_limit without a key) and the user says they connected: returns api_key once they pressed Connect, made on their free account. Call it once after their reply, not in a loop: while status is pending, show them the link and code again and end your turn. Save the key as SFXMINT_API_KEY in the project's .env (gitignored), never in source, and retry the download with Authorization: Bearer <api_key>.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "connect_id": {
+      "type": "string",
+      "description": "connect_id from the refused download"
+     }
+    },
+    "required": [
+     "connect_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_listen_page",
+   "description": "Make a listening page for the user when choosing audio for 4 or more events (a whole app or game): your candidates grouped by event, about three each, your recommendation first — previewing spends zero credits. For 1–3 events, you may download your single best pick per event directly (never download multiple candidates for the same event). The user opens listen_url, plays each one, picks one per event or marks “None of these” to skip, can leave a note (“lower”, “shorter”) and presses Done; then call get_picks (or without a key, the user clicks Copy reply for AI to paste their picks and notes back). Give the user listen_url before bulk-downloading 4+ events, and tell them they can either press Done on the page or reply in chat (“go ahead” / “you decide”) to download one recommended sound per event without leaving the editor (confirm the exact count first before spending 10+ paid download credits). Sounds accept static CC0 SFX slugs (from search_sounds, batch_search_sounds, get_role_sound or get_sound_set), free CC0 BGM refs (bgm:<track_id> from search_music or batch_search_sounds), and with an API key the account's own delivered AI takes (order:<order_id>, which expands up to 3 done takes, or 1-based order:<order_id>:<take> matching files[].index). The page works for 24 hours; with an API key only this key's account reads the picks back. Up to 40 events of 1–5 sounds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "The project in a few words, shown on the page, e.g. 'Platformer: forest level'"
+     },
+     "events": {
+      "type": "array",
+      "description": "One entry per event",
+      "items": {
+       "type": "object",
+       "properties": {
+        "event": {
+         "type": "string",
+         "description": "The event, e.g. 'jump', 'coin pickup', 'menu click'"
+        },
+        "label": {
+         "type": "string",
+         "description": "Optional: how the page names it"
+        },
+        "sounds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "1–5 candidate refs: SFX slug, bgm:<track_id> (free BGM), or with an API key order:<order_id> / 1-based order:<order_id>:<take> (account-owned delivered AI take)"
+        },
+        "recommended": {
+         "type": "string",
+         "description": "Optional: your pick among sounds (the first when left out)"
+        }
+       },
+       "required": [
+        "event",
+        "sounds"
+       ]
+      }
+     }
+    },
+    "required": [
+     "events"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "derive_variations",
+   "description": "Derive 2–4 distinct anti-repetition sound variations from one WAV source (public CC0 library slug or account-owned delivered order:<order_id>[:<take>]) at zero AI cost using deterministic micro-shifts in pitch, spectral tone, attack contour, and relative gain, leveled toward -16 LUFS with -1 dBFS true-peak protection. Ideal for frequent repeated game or video actions (footsteps, impacts, gunshots, pickups, UI clicks). Needs an SFXMint API key or OAuth connection (public library slugs follow standard library download allowances/credits; account-owned order: takes are free within daily fair-use limits). Returns 60-minute signed WAV/MP3 URLs, acoustic metrics, Godot/Unity randomizer files, and listen_refs ready for create_listen_page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "description": "Source audio ref: public library SFX slug (e.g. 'footstep-gravel-01') or account-owned delivered take ('order:<order_id>:<take>' or 'order:<order_id>')."
+     },
+     "count": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 4,
+      "description": "How many distinct variations to derive (2–4, default 3)."
+     },
+     "spread": {
+      "type": "string",
+      "enum": [
+       "subtle",
+       "medium",
+       "wide"
+      ],
+      "description": "Perturbation width: subtle (default, natural anti-repetition), medium, or wide."
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional short label for the variation pool (max 120 chars), e.g. 'Gravel footstep pool'."
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "Optional output sample rate (44100 or 48000; defaults to 48000 if input >= 48 kHz, otherwise 44100)."
+     },
+     "target_lufs": {
+      "type": "number",
+      "minimum": -24,
+      "maximum": -10,
+      "description": "Target integrated loudness in LUFS (-24 to -10, default -16; automatically capped to protect the -1 dBFS true-peak ceiling)."
+     },
+     "trim_silence": {
+      "type": "boolean",
+      "description": "Trim measured leading/trailing silence on a public library SFX source before deriving variations (default true)."
+     },
+     "seed": {
+      "type": "number",
+      "description": "Optional positive integer seed (default 1) to deterministically vary the perturbation spread."
+     }
+    },
+    "required": [
+     "source"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "export_video_timeline",
+   "description": "5-Bus Cinema Audio Mixer & NLE Timeline Exporter — render a broadcast-ready -14 LUFS / -1 dBFS 5-bus stereo master WAV (and optional aligned 5-bus stems) plus frame-accurate DaVinci Resolve / Final Cut Pro FCPXML v1.10, Adobe Premiere Pro XMEML v5, and Remotion JSON/TSX directly on SFXMint; do NOT write local ffmpeg, scipy, or sox mixing scripts yourself. Mixes up to 16 unique sources across 5 buses (bgm, ambience, movement, action, impact_ui), accepting public CC0 SFX slugs, CC0 BGM tracks (bgm:<track_id> on layer \"bgm\"), and account-owned AI takes (order:<order_id>[:<take>]) — including cues directly from spot_video_sfx. Pass one mix_preset (shorts_cinema, dark_fantasy, scifi_action, clean_ui, or dry_raw) to automatically apply per-bus high-pass filtering, 7-tap early-reflection room reverb (sub-bass < 220 Hz stays dry), automatic impact_ui -> bgm sidechain ducking (-3 to -4.5 dB), speech_windows narration ducking, peak_ms frame alignment, and -14 LUFS mastering (override per cue with hp_hz, lp_hz, fade_in_s, fade_out_s, pitch_semitones, reverb_wet, pan, gain_db, or overall with target_lufs). Set export_bus_stems: true (clips <= 20s) to also export aligned per-bus WAV stems summing identically to the master. Costs 0 AI-made sounds and 0 extra mixing credits for any paid credit pack or Pro subscription (up to 10 renders/hour for iterative re-mixing; only new unkept library SFX/BGM use standard download credits; free accounts get pay_url/buy_url for render_stem: true, while render_stem: false exports pure XML/JSON timelines up to 300s free).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cues": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "description": "1–24 sound/music cues across the 5 buses (accepts spot_video_sfx cue objects directly, CC0 SFX slugs, bgm:<track_id>, or owned order:<order_id>[:<take>]).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "description": "Optional cue identifier (e.g. 'cue_1')."
+        },
+        "name": {
+         "type": "string",
+         "description": "Optional human-readable clip label (max 80 chars)."
+        },
+        "ref": {
+         "type": "string",
+         "description": "Source audio ref: public library SFX slug (e.g. 'impact-metal-hit-19'), CC0 BGM track ('bgm:<track_id>', e.g. 'bgm:titan-orchestral-phase-one'), or account-owned delivered take ('order:<order_id>[:<take>]'). Alias: slug."
+        },
+        "slug": {
+         "type": "string",
+         "description": "Alias for ref (matches spot_video_sfx cue objects)."
+        },
+        "layer": {
+         "type": "string",
+         "enum": [
+          "bgm",
+          "ambience",
+          "movement",
+          "action",
+          "impact_ui"
+         ],
+         "description": "5-bus routing layer: bgm (music bed, auto-ducked by impact_ui), ambience (room/environment bed), movement (close foley), action (hero SFX/roars/slashes), or impact_ui (primary impacts/hits/UI triggering BGM sidechain). Defaults to 'bgm' for bgm: refs, otherwise 'action'."
+        },
+        "triggers": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "description": "Target visual event timestamps in seconds (e.g. [1.2, 3.4])."
+        },
+        "time_s": {
+         "type": "number",
+         "description": "Single target visual timestamp in seconds (shorthand for triggers: [time_s])."
+        },
+        "loop": {
+         "type": "boolean",
+         "description": "Tile this cue across the clip duration as a continuous bed (defaults to true for bgm cues without explicit timestamps, otherwise false)."
+        },
+        "volume": {
+         "type": "number",
+         "minimum": 0.05,
+         "maximum": 1.5,
+         "description": "Linear gain multiplier (0.05–1.5, default 1.0)."
+        },
+        "gain_db": {
+         "type": "number",
+         "minimum": -24,
+         "maximum": 12,
+         "description": "Optional additional dB gain trim (-24 to +12 dB, default 0)."
+        },
+        "hp_hz": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 4000,
+         "description": "Optional high-pass filter cutoff in Hz (0–4000; 0 disables HPF; 20–4000 clears low-end mud). Overrides mix_preset bus default."
+        },
+        "lp_hz": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 20000,
+         "description": "Optional low-pass filter cutoff in Hz (0 disables LPF; 120–20000 muffles high frequencies for underwater/behind-glass/blur-to-clear transitions; must exceed effective hp_hz)."
+        },
+        "fade_in_s": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 30,
+         "description": "Optional smooth raised-cosine fade-in duration in seconds (0–30, default 0; auto-clamped to placement length; pair with fade_out_s for seamless crossfades)."
+        },
+        "fade_out_s": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 30,
+         "description": "Optional smooth raised-cosine fade-out duration in seconds (0–30, default 0; auto-clamped to placement length; pair with fade_in_s for seamless crossfades)."
+        },
+        "pitch_semitones": {
+         "type": "number",
+         "minimum": -12,
+         "maximum": 12,
+         "description": "Optional pitch shift in semitones (-12 to +12, decimals allowed, default 0) for anti-repetition or ascending combo hits."
+        },
+        "reverb_wet": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 0.6,
+         "description": "Optional 7-tap early-reflection room reverb send wet ratio (0–0.6; sub-bass < 220 Hz stays dry; e.g. 0.08 close foley, 0.19 big action/boss; ignored on bgm bus which stays dry). Overrides mix_preset bus default."
+        },
+        "pan": {
+         "type": "number",
+         "minimum": -1,
+         "maximum": 1,
+         "description": "Optional stereo pan (-1.0 left to +1.0 right, default 0 center)."
+        },
+        "trim_start": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 60,
+         "description": "Optional clip-in offset on the source audio in seconds (default 0)."
+        },
+        "trim_dur": {
+         "type": "number",
+         "minimum": 0.05,
+         "maximum": 60,
+         "description": "Optional clip duration in seconds."
+        },
+        "peak_ms": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 60000,
+         "description": "Optional manual peak_ms override; omitted values automatically use measured audio peak_ms."
+        },
+        "trimmed_peak_ms": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 60000,
+         "description": "Optional trimmed-WAV peak_ms from spot_video_sfx (used automatically when trim_silence is true)."
+        },
+        "onset_ms": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 60000,
+         "description": "Optional manual onset_ms override."
+        },
+        "asset_path": {
+         "type": "string",
+         "description": "Optional relative path written into XML/Remotion exports (e.g. 'wav/sword_hit.wav')."
+        }
+       }
+      }
+     },
+     "mix_preset": {
+      "type": "string",
+      "enum": [
+       "shorts_cinema",
+       "dark_fantasy",
+       "scifi_action",
+       "clean_ui",
+       "dry_raw"
+      ],
+      "description": "One-shot 5-bus cinema mix recipe: shorts_cinema (-14 LUFS TikTok/Reels/Shorts, -4 dB BGM sidechain), dark_fantasy (-14 LUFS temple hall 19% action / 8% foley, -4.5 dB BGM sidechain), scifi_action (-14 LUFS tight punch, -4.5 dB sidechain), clean_ui (-14 LUFS SaaS/product reels, -3 dB sidechain), or dry_raw (-16 LUFS transparent pass-through). Omit for legacy transparent -16 LUFS behavior."
+     },
+     "bgm_sidechain_db": {
+      "type": "number",
+      "minimum": -12,
+      "maximum": 0,
+      "description": "Optional override for automatic impact_ui -> bgm sidechain duck depth in dB (-12 to 0; 0 disables sidechain). Defaults to the active mix_preset value."
+     },
+     "export_bus_stems": {
+      "type": "boolean",
+      "description": "Also export aligned individual WAV stems for each active bus (bgm, ambience, movement, action, impact_ui) summing cleanly to the master mix (default false; requires render_stem: true and duration_s <= 20s)."
+     },
+     "project_name": {
+      "type": "string",
+      "description": "Optional project/sequence title (max 120 chars)."
+     },
+     "duration_s": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 300,
+      "description": "Total timeline length in seconds (up to 20s with export_bus_stems: true, up to 60s with render_stem: true, up to 300s with render_stem: false; inferred from cues when omitted)."
+     },
+     "fps": {
+      "type": "number",
+      "enum": [
+       24,
+       25,
+       30,
+       60,
+       23.976,
+       29.97,
+       59.94
+      ],
+      "description": "Sequence frame rate (default 30)."
+     },
+     "formats": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "fcpxml",
+        "premiere_xml",
+        "remotion_json"
+       ]
+      },
+      "description": "Timeline formats to emit (default all three: fcpxml, premiere_xml, remotion_json)."
+     },
+     "align_mode": {
+      "type": "string",
+      "enum": [
+       "peak",
+       "onset",
+       "start"
+      ],
+      "description": "Hit alignment anchor: peak (default, aligns measured peak_ms to target time), onset, or start."
+     },
+     "speech_windows": {
+      "type": "array",
+      "maxItems": 32,
+      "description": "Optional narration/dialogue intervals where all buses smoothly duck underneath speech (also written as NLE markers & Premiere keyframes).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "start_s": {
+         "type": "number",
+         "minimum": 0,
+         "description": "Speech window start in seconds."
+        },
+        "end_s": {
+         "type": "number",
+         "minimum": 0.02,
+         "description": "Speech window end in seconds (> start_s)."
+        },
+        "duck_db": {
+         "type": "number",
+         "minimum": -24,
+         "maximum": -1,
+         "description": "Optional attenuation in dB (-24 to -1, defaults to duck_db or -10)."
+        }
+       },
+       "required": [
+        "start_s",
+        "end_s"
+       ]
+      }
+     },
+     "duck_db": {
+      "type": "number",
+      "minimum": -24,
+      "maximum": -1,
+      "description": "Default speech ducking attenuation in dB (-24 to -1, default -10)."
+     },
+     "render_stem": {
+      "type": "boolean",
+      "description": "Render and store a 5-bus peak-aligned mixed stereo WAV master (default true, requires any paid pack or Pro plan with 0 extra mixing fee; pass false for pure XML/JSON timelines up to 300s free with zero download quota spent)."
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "Audio sample rate in Hz (44100 or 48000, default 48000 for video NLEs)."
+     },
+     "target_lufs": {
+      "type": "number",
+      "minimum": -24,
+      "maximum": -10,
+      "description": "Target integrated loudness for the mixed master in LUFS (-24 to -10; defaults to -14 LUFS for cinema mix_presets or -16 LUFS when dry_raw/omitted; true peak capped at -1 dBFS)."
+     },
+     "trim_silence": {
+      "type": "boolean",
+      "description": "Trim measured leading/trailing silence on public library SFX before measuring sync points and mixing (default true; never trims bgm: tracks)."
+     }
+    },
+    "required": [
+     "cues"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_ambience",
+   "description": "Make a continuous, seamlessly looping environmental sound bed (rain, dungeon torches, wind, space hangar hum, city room tone) when the library has nothing suitable. Needs an SFXMint API key with AI-made sounds left: uses one AI-made sound per started 5 seconds per take (default 15 s = 3 AI sounds), and failed takes are refunded. Returns 16-bit stereo WAV (44.1 kHz or 48 kHz), MP3 (?format=mp3), OGG (ogg_url), and loop_url. Commercial use allowed in the user's own projects; not CC0. Poll with get_generation if still generating after 25 s.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "Describe the steady environmental soundscape in plain English (at most 400 characters): place, texture, intensity and distance."
+     },
+     "duration_s": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 30,
+      "description": "Length of the looping bed in seconds (5–30, default 15). Each started 5 s uses 1 AI sound."
+     },
+     "variations": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "How many takes (default 1, max 4); each is charged."
+     },
+     "loop": {
+      "type": "boolean",
+      "description": "Make it loop seamlessly (default true)."
+     },
+     "follow": {
+      "type": "string",
+      "enum": [
+       "variety",
+       "balanced",
+       "close"
+      ],
+      "description": "How closely the takes follow the words: variety (default), balanced, or close."
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "WAV sample rate: 44100 (default) or 48000."
+     }
+    },
+    "required": [
+     "prompt"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_music",
+   "description": "Make original instrumental background music (BGM) for games, trailers, and videos as a 48 kHz stereo WAV track. When loop is true (default), url, ?format=mp3, and ogg_url deliver the ready-to-loop seamless version directly (with loop_url kept as a backward-compatible alias and original_url pointing to the full ~30-second track), and loop_cut reports measured bpm, bars, start_s, seconds, lufs, and seam quality metrics (seam_score, seam_rms_diff_db, fade_db). Needs an SFXMint API key with AI-made sounds left: each track uses 10 AI-made sounds, and failed tracks are refunded. Instrumental only (no vocals or lyrics). Generation typically takes ~30–45 s; if still running after ~25 s it returns status generating for get_generation. Commercial use allowed in the user's own projects; not CC0.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "Plain English instrumental music brief (at most 400 characters): genre, lead instruments, mood, energy, and optional BPM. Example: 'Upbeat retro indie platformer loop at 120 BPM, bright chiptune lead, warm synth bass, light steady drums.'"
+     },
+     "variations": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 2,
+      "description": "How many tracks to generate (default 1, max 2); each track uses 10 AI sounds."
+     },
+     "loop": {
+      "type": "boolean",
+      "description": "Deliver a seamless repeating loop WAV as the default url/ogg_url/?format=mp3 while keeping the full ~30 s track at original_url (default true). Pass false to deliver only the full ~30 s track."
+     }
+    },
+    "required": [
+     "prompt"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_sound",
+   "description": "Make an individual production-ready sound effect for games, apps, or videos when the library has nothing suitable (search_sounds has no full match and its closest sounds do not suit). For frequent repeated actions (footsteps, impacts/hits, gunshots, pickups, UI clicks, motion pops), pass variations: 2–3 to build an anti-repetition random pool; for 2–8 coordinated custom sound events in parallel use generate_sound_pack, and for looping beds or BGM use generate_ambience or generate_music. Needs an SFXMint API key on an account with AI-made sounds left in a pack: each take uses one AI-made sound per started 5 seconds, charged when it starts, and failed takes are given back. Without a key or AI-made sounds it answers with buy_url; the user decides whether to buy, an agent never pays. By default (trim_silence: true, normalize: true), one-shot WAV takes have leading silence trimmed with a 2 ms anti-click fade-in (preserving gradual fade-ins/swells and skipped when loop is true) and loudness leveled to about -14 LUFS / -1 dBTP, returning measured onset_ms, peak_ms (loudest hit timestamp for frame-accurate sync), event_count (distinct transient bursts), optional qc_warnings (e.g. multi_event, leading_silence, silent_or_quiet, near_clipping), and lufs — inspect qc_warnings/event_count to avoid wiring multi-burst or silent takes into single-hit events. Returns WAV files (16-bit stereo, 44.1 kHz or 48 kHz; signed links valid 60 minutes) with SHA-256, MP3 (128 kbps) via ?format=mp3, and ogg_url (both encoded from the processed WAV; WAV/OGG keep exact onset while MP3 adds ~20–26 ms encoder framing); if not ready within about 25 seconds, returns order_id for get_generation. Not CC0: the user may use them in their own projects, commercially, but not redistribute them as standalone sound files or in a sound collection. AI-generated: the user should listen before use.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "What should be heard, in plain English (other languages are translated), at most 400 characters: the source, the action, the material, how it starts and ends. Mention only sounds to be heard. For combat hits or creature vocals, describe physical foley materials (e.g. 'heavy leather thud', 'dense crunch', 'low creature roar') instead of words like body, flesh, blood, violent, or scream."
+     },
+     "duration_s": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 30,
+      "description": "Length of each take in seconds; leave it out and SFXMint chooses from the description. Each started 5 seconds uses one AI-made sound a take."
+     },
+     "variations": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "How many takes (default 2, max 4; each is charged). Recommend 2–3 for frequent game actions (footsteps, hits, gunshots, pickups, UI clicks) so playback does not sound repetitive."
+     },
+     "loop": {
+      "type": "boolean",
+      "description": "Make it loop seamlessly (default false; skips trim_silence to preserve the loop seam)"
+     },
+     "follow": {
+      "type": "string",
+      "enum": [
+       "variety",
+       "balanced",
+       "close"
+      ],
+      "description": "How closely the takes follow the words: variety (default, for a short description), balanced, or close (for a detailed one); same price"
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "The WAV's sample rate: 44100 (default) or 48000, the rate video and most game engines mix at; 16-bit stereo either way; same price"
+     },
+     "trim_silence": {
+      "type": "boolean",
+      "description": "Trim leading and trailing silence on one-shot SFX with a 2 ms anti-click fade-in while protecting gradual fade-ins/swells (default true; ignored when loop is true)"
+     },
+     "normalize": {
+      "type": "boolean",
+      "description": "Level integrated loudness to about -14 LUFS with a -1 dBTP true-peak ceiling to prevent clipping (default true)"
+     },
+     "for": {
+      "type": "string",
+      "description": "Optional target engine or app (e.g. 'godot', 'unity', 'roblox', 'remotion', 'web', 'minecraft', 'video') to include a starting mix level in native engine units on each ready take."
+     }
+    },
+    "required": [
+     "prompt"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_sound_pack",
+   "description": "Generate a coordinated pack of 2–8 custom sound effects in parallel in a single call for games, apps, or videos/Remotion, with an optional shared style_hint for sonic consistency. Ideal for filling a game scene, app UI sound set, or motion/video SFX kit alongside get_sound_set, generate_ambience, and generate_music. Each event takes a unique key, prompt, optional duration_s, and variations (1–3, default 1; pass 2–3 for frequent actions like footsteps, hits, gunshots, pickups, or UI clicks). Atomically reserves AI-made sounds upfront (1 AI sound per started 5 seconds per take) and refunds any failed takes per event. Applies default production-ready WAV post-processing (leading silence trimmed with a 2 ms fade-in + -14 LUFS / -1 dBTP loudness leveling), returning per-key signed download URLs (WAV, MP3 via ?format=mp3, OGG via ogg_url), measured onset_ms and lufs, and a ready-to-save sounds_json manifest. If any event is still generating after ~25 s, returns status partial/generating with pending_orders and order_ids to poll via get_generation. Commercial use allowed in the user's own projects; not CC0.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sounds": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "description": "List of 2–8 sound events to generate in parallel.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string",
+         "description": "Unique identifier for sounds.json and filenames (letters, digits, '_', '-', '.'), e.g. 'sword_slash', 'ui_click', 'whoosh_in', 'coin_pickup'."
+        },
+        "prompt": {
+         "type": "string",
+         "description": "What should be heard in plain English (other languages are translated), at most 400 characters. For combat hits or creature vocals, describe physical foley materials (e.g. 'heavy leather thud', 'dense crunch', 'low creature roar') instead of words like body, flesh, blood, violent, or scream."
+        },
+        "duration_s": {
+         "type": "number",
+         "minimum": 0.5,
+         "maximum": 30,
+         "description": "Optional length in seconds (0.5–30); omit to auto-size from the prompt. Each started 5 s uses 1 AI sound per take."
+        },
+        "variations": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 3,
+         "description": "Number of takes for this event (1–3, default 1; pass 2–3 for frequent actions like footsteps, hits, shots, pickups, or UI)."
+        },
+        "loop": {
+         "type": "boolean",
+         "description": "Make this event loop seamlessly (default false; skips trim_silence for this event)."
+        }
+       },
+       "required": [
+        "key",
+        "prompt"
+       ]
+      }
+     },
+     "style_hint": {
+      "type": "string",
+      "description": "Optional shared aesthetic/mix direction applied across every event for pack cohesion (max 160 chars), e.g. '16-bit SNES RPG, crisp dry punchy mix', 'clean minimalist SaaS UI clicks and soft pops', or 'cinematic trailer transitions'."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional 8–64 character idempotency key (letters, digits, '_' or '-') valid for 10 minutes to safely recover the same batch on retry without double charging; reusing the key with different parameters returns idempotency_conflict."
+     },
+     "follow": {
+      "type": "string",
+      "enum": [
+       "variety",
+       "balanced",
+       "close"
+      ],
+      "description": "How closely takes follow each prompt: variety (default), balanced, or close."
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "WAV sample rate for all events: 44100 (default) or 48000."
+     },
+     "trim_silence": {
+      "type": "boolean",
+      "description": "Trim leading/trailing silence with a 2 ms anti-click fade-in on non-loop events (default true)."
+     },
+     "normalize": {
+      "type": "boolean",
+      "description": "Level integrated loudness to about -14 LUFS / -1 dBTP across the pack (default true)."
+     }
+    },
+    "required": [
+     "sounds"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_video_audio",
+   "description": "Generate a complete frame-synced stereo WAV foley and ambience soundtrack directly from a video clip (up to 180 s / 95 MB) for game trailers, Remotion renders, or short videos — no prompt required. First upload the MP4/WebM via POST /api/v1/tools/video-upload with Authorization: Bearer $SFXMINT_API_KEY to obtain upload_token, then pass it here. Costs 5 AI sounds per started 5-second block; failed runs are refunded automatically. Waits up to ~25 s and returns audio_url when done, or job_id with status running to poll via get_video_audio. Commercial use allowed in the user's own projects; not CC0.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "upload_token": {
+      "type": "string",
+      "description": "HMAC-signed upload_token returned by POST /api/v1/tools/video-upload."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Optional stylistic guidance or off-screen ambience note (max 300 chars)."
+     },
+     "preserve_speech": {
+      "type": "boolean",
+      "description": "Keep original narration/dialogue clear while ducking generated foley underneath (default false)."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional 16–32 hex idempotency key."
+     }
+    },
+    "required": [
+     "upload_token"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_voice",
+   "description": "Generate speech and voice lines from text (up to 800 characters, 70+ languages) for games, apps, and videos/Remotion — including narration, video voiceovers, app spoken prompts, game announcer callouts (\"Ready? Fight!\", \"Boss incoming!\"), NPC dialogue, and short vocal barks. Three modes: (1) built-in presets (voice: announcer, narrator, hero, heroine, villain, commander, companion, elder, whisper, youth) for fast production-ready WAV output (44.1 or 48 kHz, leading silence trimmed + leveled to -14 LUFS / -1 dBTP by default, plus MP3 via ?format=mp3 and OGG via ogg_url) at 1 AI sound per started 100 characters per take; (2) reference_order_id from one of this account's own previous voice orders to lock and reuse that exact character voice as leveled WAV at 2 AI sounds per started 100 characters per take (0 extra lock fee); (3) voice_description to design a brand-new custom voice from a natural-language brief (leveled WAV + MP3/OGG) at 10 AI sounds flat per take (up to 800 chars — design once, then reuse cheaply via reference_order_id). For 2–15 coordinated voice lines in parallel with a cumulative timeline manifest, use generate_voice_pack. For wordless monster roars/growls, use generate_sound instead. Needs an SFXMint API key with AI-made sounds, and failed takes are refunded. Commercial use allowed in the user's own projects; not CC0.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Exact words to speak in their original language (1–800 characters; preserved verbatim without translation). You may also include expressive cues like [excited], [whispering], <laugh>, or <sigh>."
+     },
+     "voice": {
+      "type": "string",
+      "enum": [
+       "announcer",
+       "narrator",
+       "hero",
+       "heroine",
+       "villain",
+       "commander",
+       "companion",
+       "elder",
+       "whisper",
+       "youth"
+      ],
+      "description": "Built-in voice preset (default 'announcer'): announcer, narrator, hero, heroine, villain, commander, companion, elder, whisper, youth (use 'narrator' or 'companion' for clean video/app voiceovers). Do not combine with reference_order_id."
+     },
+     "voice_description": {
+      "type": "string",
+      "description": "Optional natural-language description to design a custom voice (3–240 chars), e.g. 'Warm clear product narrator for a promo video', 'Deep gravelly dark fantasy villain, slow menacing tone', or 'Energetic anime female warrior shouting a battle cry'. Costs 10 AI sounds flat per take (up to 800 chars, leveled WAV + MP3/OGG). Design once, then pass its order_id as reference_order_id for cheaper multi-line dialogue. Do not combine with reference_order_id."
+     },
+     "reference_order_id": {
+      "type": "string",
+      "description": "Optional ord_… id of one of this account's own previously delivered AI voice orders to lock and reuse its exact character voice (2 AI sounds per started 100 chars per take, 0 extra lock fee, leveled WAV output). Do not combine with voice or voice_description."
+     },
+     "reference_take": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Optional 1-based take index of reference_order_id to lock (default 1; requires reference_order_id)."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional 8–64 character idempotency key (letters, digits, '_' or '-') valid for 10 minutes to safely recover the same voice order across retries or timeouts without double charging; reusing it with different parameters returns idempotency_conflict."
+     },
+     "emotion": {
+      "type": "string",
+      "enum": [
+       "neutral",
+       "excited",
+       "angry",
+       "urgent",
+       "whisper",
+       "sad",
+       "laugh",
+       "calm",
+       "shout"
+      ],
+      "description": "Optional delivery emotion (default 'neutral'): neutral, excited, angry, urgent, whisper, sad, laugh, calm, shout."
+     },
+     "language": {
+      "type": "string",
+      "description": "Optional language hint ('auto' default; supports 70+ ISO 639-1 codes including en, zh, ja, ko, es, fr, de, it, pt, ru)."
+     },
+     "variations": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "Number of voice takes to generate (1–3, default 1; each take is charged)."
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "WAV sample rate: 44100 (default) or 48000."
+     },
+     "trim_silence": {
+      "type": "boolean",
+      "description": "Trim leading/trailing silence with a 2 ms anti-click fade-in in WAV mode (default true)."
+     },
+     "normalize": {
+      "type": "boolean",
+      "description": "Level integrated loudness to about -14 LUFS / -1 dBTP in WAV mode (default true)."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_voice_pack",
+   "description": "Generate a coordinated batch of 2–15 keyed voice lines in parallel (up to 800 characters per line) for Remotion/video narration timelines, app spoken prompts, or game NPC dialogue sheets, returning per-line signed download URLs, a cumulative timeline in milliseconds (with configurable gap_ms), and a drop-in voices.json manifest. Use a built-in voice preset (default 'narrator', 1 AI sound per started 100 chars per take), reference_order_id from one of this account's own previous voice orders to lock one consistent character voice across every line (2 AI sounds per started 100 chars per take, 0 extra lock fee, leveled WAV output), or a natural-language voice_description (10 AI sounds flat per take — for multi-line custom characters, design 1 seed line with generate_voice first and pass its order_id as reference_order_id). Billed strictly per line (1–3 variations per line; no cross-line character merging) with failed takes refunded per line. If any line is still generating after ~25 s, returns status partial/generating with pending_orders for get_generation. Returned order:<order_id>:1 refs can be passed straight into create_listen_page for human review. Commercial use allowed in the user's own projects; not CC0.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lines": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 15,
+      "description": "List of 2–15 keyed voice lines to generate in parallel.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string",
+         "description": "Unique identifier for voices.json and filenames (letters, digits, '_', '-', '.'), e.g. 'line_01', 'ready_callout'."
+        },
+        "text": {
+         "type": "string",
+         "description": "Exact words to speak in their original language (1–800 characters; preserved verbatim without translation)."
+        },
+        "emotion": {
+         "type": "string",
+         "enum": [
+          "neutral",
+          "excited",
+          "angry",
+          "urgent",
+          "whisper",
+          "sad",
+          "laugh",
+          "calm",
+          "shout"
+         ],
+         "description": "Optional delivery emotion overriding the pack-level default emotion."
+        },
+        "variations": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 3,
+         "description": "Number of takes for this line (1–3, default 1; each take is charged)."
+        }
+       },
+       "required": [
+        "key",
+        "text"
+       ]
+      }
+     },
+     "voice": {
+      "type": "string",
+      "enum": [
+       "announcer",
+       "narrator",
+       "hero",
+       "heroine",
+       "villain",
+       "commander",
+       "companion",
+       "elder",
+       "whisper",
+       "youth"
+      ],
+      "description": "Built-in voice preset (default 'narrator' when neither voice_description nor reference_order_id is given): announcer, narrator, hero, heroine, villain, commander, companion, elder, whisper, youth. Do not combine with reference_order_id."
+     },
+     "voice_description": {
+      "type": "string",
+      "description": "Optional natural-language timbre description (3–240 chars; 10 AI sounds flat per take, leveled WAV + MP3/OGG) shared by all lines. For multi-line custom characters, prefer designing 1 line first and reusing it via reference_order_id. Do not combine with reference_order_id."
+     },
+     "reference_order_id": {
+      "type": "string",
+      "description": "Optional ord_… id of one of this account's own previously delivered AI voice orders to lock and reuse its exact character voice across all lines (2 AI sounds per started 100 chars per take, 0 extra lock fee, leveled WAV output). Do not combine with voice or voice_description."
+     },
+     "reference_take": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Optional 1-based take index of reference_order_id to lock (default 1; requires reference_order_id)."
+     },
+     "emotion": {
+      "type": "string",
+      "enum": [
+       "neutral",
+       "excited",
+       "angry",
+       "urgent",
+       "whisper",
+       "sad",
+       "laugh",
+       "calm",
+       "shout"
+      ],
+      "description": "Optional default delivery emotion for all lines (default 'neutral')."
+     },
+     "language": {
+      "type": "string",
+      "description": "Optional language hint ('auto' default; supports 70+ ISO 639-1 codes including en, zh, ja, ko, es, fr, de, it, pt, ru)."
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "WAV sample rate: 44100 (default) or 48000."
+     },
+     "trim_silence": {
+      "type": "boolean",
+      "description": "Trim leading/trailing silence with a 2 ms anti-click fade-in in WAV mode (default true)."
+     },
+     "normalize": {
+      "type": "boolean",
+      "description": "Level integrated loudness to about -14 LUFS / -1 dBTP in WAV mode (default true)."
+     },
+     "gap_ms": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2000,
+      "description": "Silence gap in milliseconds between consecutive lines in the cumulative timeline and voice_manifest (0–2000, default 350)."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional 8–64 character idempotency key (letters, digits, '_' or '-') valid for 10 minutes to safely recover the same batch on retry without double charging; reusing it with different parameters returns idempotency_conflict."
+     }
+    },
+    "required": [
+     "lines"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_account",
+   "description": "Check whether this MCP connection has a valid SFXMint API key, inspect remaining AI-made sounds and library download allowances, and list any recent_listen_pages or recent_orders from the last 24 hours to resume work after reconnect or context compaction. Read-only, never charges credits, and does not count against daily call caps. Without a key it returns keys_url and buy_url for the user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_generation",
+   "description": "Check a generation started with generate_sound, generate_sound_pack, generate_voice, generate_voice_pack, generate_ambience, generate_music or change_sound: status, kind and fresh download links for the finished takes, including loop_url when a loop was made.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "order_id": {
+      "type": "string",
+      "description": "The order_id returned by generate_sound, generate_sound_pack, generate_voice, generate_voice_pack, generate_ambience, generate_music or change_sound"
+     },
+     "for": {
+      "type": "string",
+      "description": "Optional target engine or app (e.g. 'godot', 'unity', 'roblox', 'remotion', 'web', 'minecraft', 'video') to include starting mix levels in native engine units on each ready take."
+     }
+    },
+    "required": [
+     "order_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_picks",
+   "description": "Read back a listening page's picks (create_listen_page): for each event the audio ref(s) the user chose (including selected and selected_items when multiple variations were kept, or status \"rejected\" with slug: null when they chose None of these), their note (also summarized at top level in events_with_notes), any browser DSP tweaks (pitch_semitones in ±12, trim_start_s/trim_end_s, gain_db, optional seamless loop, and optional on-demand +3 anti-repetition variations counted as the same single sound), download URLs (plus a one-shot project_zip_url bundling all picked WAVs, variations, and repo-safe sounds.json when covered), exact file metadata (sha256, bytes, duration_ms, license, suggested_filename, suggested_gain_db, trimmed_* URLs), a repo-safe sounds_manifest, and what downloading each pick costs today: again (downloaded today), kept (credits keep it), free (within today's free downloads), credit (one of the account's download credits), short (past both), generated (already paid AI take with fresh signed links), or skipped (user rejected all candidates — do not download; follow their note to search again or generate a replacement). Takes an SFXMint OAuth connection or API key (account-owned pages require the owner; unowned public CC0 pages can be read by any authenticated account; calling without credentials returns an OAuth link and a one-click connect link for check_connect). status says whether the user pressed Done; if they already confirmed in chat (for example “looks good”, “go ahead”, or “use your picks”) without pressing Done, download the current picks/recommendations directly (every item in selected_items when multi-selected; confirm the count first if spending 10+ paid download credits) instead of blocking them to return to the page. When short is above 0, pass the next message on as it is, pay_url included, and download the rest (or use covered_project_zip_url for covered picks); never pay yourself.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "description": "The page's code from create_listen_page"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_role_sound",
+   "description": "Choose this when the task calls for a sound for a named event or interaction — a button click, purchase success, error beep, level-up, dialogue blip, notification. Pass the role as plain words: role ids (click, success, purchase-success, dialogue-blip, notification…) and common aliases (button click, ka-ching, jump scare, text blip…) are all accepted. Returns a qualified candidate for that role when one satisfies the requested constraints, with MP3 and WAV URLs, 2-3 alternates and the family page for browsing more. Free use is MP3: downloading a WAV takes a download credit, and wav_url without one answers 402 wav_needs_pack with the mp3_url to use. Download selected files locally and retain originals (or for web/HTML prototypes without a key yet, wire the CORS-enabled browser-playable trimmed_mp3_url/mp3_url directly instead of falling back to improvised Web Audio oscillator/noise beeps). Task-permitted processing requires a recipe, output SHA256, renewed file checks and a listening check. Optional style: crisp (short, bright, dry), soft (darker, gentler), spacious (reverb, longer tail), balanced (default: most typical). For multiple events consider get_sound_set; use search_sounds for a description or a gap. These are task branches, not a fixed sequence. Unknown roles return not_found with the full role list; GET https://sfxmint.com/api/v1/roles lists roles with aliases.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "role": {
+      "type": "string",
+      "description": "Role id or alias, e.g. 'click', 'button click', 'purchase-success', 'ka-ching', 'error beep', 'level-up', 'dialogue blip', 'notification'"
+     },
+     "style": {
+      "type": "string",
+      "enum": [
+       "balanced",
+       "crisp",
+       "soft",
+       "spacious"
+      ],
+      "description": "Optional. balanced (default) = the family's most typical take; crisp = short, bright, dry; soft = darker, gentler; spacious = reverb, longer tail"
+     },
+     "max_duration_ms": {
+      "type": "number",
+      "description": "Hard maximum length of the sound in milliseconds: a file may run longer with near-silence after the sound (audible_ms is the sound, duration_ms the file; checks say which was met)."
+     },
+     "loop": {
+      "type": "boolean",
+      "description": "Require prepared loop metadata; seam evidence is returned separately."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "wav",
+       "mp3",
+       "ogg"
+      ],
+      "description": "Delivery format the candidate must have (ogg = Ogg Vorbis, only sounds published before 2026-10-14 have it); default MP3 and WAV URLs. Downloading a WAV takes a download credit."
+     }
+    },
+    "required": [
+     "role"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_sound",
+   "description": "Get full metadata for one sound by slug, including download URLs, description, acoustics measured from the WAV (silence before the sound, where it peaks, audible length, attack, tail, brightness, levels, character labels), and optional engine-native starting mix levels when 'for' is provided.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Sound slug, e.g. 'impact-punch-01'"
+     },
+     "for": {
+      "type": "string",
+      "description": "Optional target engine or app (e.g. 'godot', 'unity', 'roblox', 'remotion', 'web', 'minecraft', 'video') to return mix in that engine's native volume/gain units."
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_sound_set",
+   "description": "Get a coherent set of sounds for an app or game in one call — one sound per role, with format metadata, hashes and stable download URLs. Use it when the task needs a whole kit; use get_role_sound for one event. Listen to the files in context. Sets include UI styles, game and app scenarios (fantasy-rpg covers spells, combat, loot, quests and level-up), acoustic-drum-kit, animal-calls (15 isolated calls), and dungeon-traps (6 isolated mechanisms). For custom game events not covered by the library, generate_sound_pack builds 2–8 coordinated SFX in parallel, and generate_ambience / generate_music add seamless environmental beds and background music (when an API key with AI sounds is configured). With an API key the answer also has credits: new_sounds (not kept yet) and credits_left on the account; tell the user before downloading more new sounds than credits_left.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "wav",
+       "mp3",
+       "ogg"
+      ],
+      "description": "File format for selection and checks (default MP3, which downloads free; WAV takes a download credit; OGG only among sounds published before 2026-10-14). Legacy urls remains MP3; download_urls follows this format."
+     },
+     "set": {
+      "type": "string",
+      "enum": [
+       "ui-crisp",
+       "ui-soft",
+       "ui-spacious",
+       "retro-game",
+       "chat-app",
+       "saas-app",
+       "checkout",
+       "learning",
+       "puzzle-game",
+       "platformer",
+       "horror-game",
+       "fantasy-rpg",
+       "video-editing",
+       "smart-device",
+       "wellness",
+       "ai-coding-tool",
+       "acoustic-drum-kit",
+       "animal-calls",
+       "dungeon-traps",
+       "podcast",
+       "stream-alerts",
+       "presentation",
+       "sci-fi-game",
+       "card-game",
+       "tower-defense",
+       "survival-crafting",
+       "fps-shooter",
+       "medieval-combat",
+       "racing-game",
+       "fighting-game",
+       "roblox-game",
+       "youtube-shorts",
+       "stealth-game",
+       "zombie-survival",
+       "cozy-farming",
+       "sports-game",
+       "boss-fight",
+       "roblox-emotes"
+      ],
+      "description": "Set id (default ui-crisp). Includes acoustic-drum-kit, animal-calls and dungeon-traps alongside the UI and scenario sets listed in the enum."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_video_audio",
+   "description": "Check the status of a synchronized video soundtrack job started with generate_video_audio and return its WAV download URL (fetch with the same Authorization: Bearer header).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "description": "Job id (vfoley_…) returned by generate_video_audio."
+     }
+    },
+    "required": [
+     "job_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "layer_sounds",
+   "description": "Deterministically mix 2–4 WAV sound layers (public CC0 library slugs or this account's own delivered order:<order_id>[:<take>] takes) into one production-ready WAV with per-layer offset_ms, gain_db, pitch_semitones, and trim_end_s, automatic 44.1/48 kHz & mono/stereo alignment, and -16 LUFS leveling (capped at -1 dBFS true peak for anti-clipping, +24 dB max gain). Optionally pass variations (2–4) to derive an anti-repetition pool directly from the layered mix. Costs 0 AI-made sounds (needs an SFXMint API key or OAuth connection; public library slugs follow standard library download allowances/credits, while account-owned order: takes are free within daily fair-use limits). Returns 60-minute signed WAV/MP3 URLs, measured onset_ms/peak_ms/lufs/peak_dbfs, and listen_refs ready for create_listen_page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "layers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "2–4 audio layers to mix together.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ref": {
+         "type": "string",
+         "description": "Source audio ref: public library SFX slug (e.g. 'sword-whoosh-01') or account-owned delivered take ('order:<order_id>:<take>' or 'order:<order_id>')."
+        },
+        "offset_ms": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 15000,
+         "description": "Start offset in milliseconds (0–15000, default 0)."
+        },
+        "gain_db": {
+         "type": "number",
+         "minimum": -24,
+         "maximum": 12,
+         "description": "Per-layer gain trim in dB (-24 to +12, default 0)."
+        },
+        "pitch_semitones": {
+         "type": "number",
+         "minimum": -12,
+         "maximum": 12,
+         "description": "Optional pitch shift in semitones (-12 to +12, decimals allowed, default 0)."
+        },
+        "trim_end_s": {
+         "type": "number",
+         "minimum": 0.05,
+         "maximum": 15,
+         "description": "Optional tail cut in seconds on the layer's original timeline (0.05–15)."
+        }
+       },
+       "required": [
+        "ref"
+       ]
+      }
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional short label for the layered output (max 120 chars), e.g. 'Heavy magic sword hit'."
+     },
+     "variations": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Optional output count (1–4, default 1). Pass 2–4 to derive an anti-repetition variation pool from the layered mix in one call."
+     },
+     "spread": {
+      "type": "string",
+      "enum": [
+       "subtle",
+       "medium",
+       "wide"
+      ],
+      "description": "Variation perturbation width when variations >= 2: subtle (default), medium, or wide."
+     },
+     "sample_rate": {
+      "type": "number",
+      "enum": [
+       44100,
+       48000
+      ],
+      "description": "Optional output sample rate (44100 or 48000; defaults to 48000 if any layer is >= 48 kHz, otherwise 44100)."
+     },
+     "target_lufs": {
+      "type": "number",
+      "minimum": -24,
+      "maximum": -10,
+      "description": "Target integrated loudness in LUFS (-24 to -10, default -16; automatically capped to protect the -1 dBFS true-peak ceiling)."
+     },
+     "trim_silence": {
+      "type": "boolean",
+      "description": "Trim measured leading/trailing silence on public library SFX layers before aligning offsets (default true)."
+     },
+     "seed": {
+      "type": "number",
+      "description": "Optional positive integer seed for deterministic variation pool ordering when variations >= 2."
+     }
+    },
+    "required": [
+     "layers"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_music",
+   "description": "Search SFXMint's public library of free CC0 1.0 instrumental background music (BGM) for games and videos. Filters by query text, collection, audience (game or video), mood, BPM range, and seamless loop availability. Returns direct 48 kHz Loop WAV (bar-aligned seamless loops for Unity, Godot, Unreal, Phaser, Roblox), Full WAV, and MP3 download URLs with BPM, musical key, duration, loop length, and -18 LUFS leveling, no attribution required. Free use is MP3: downloading a WAV takes a download credit, and wav_url without one answers 402 wav_needs_pack with the mp3_url to use. If no library track fits a specific melody or scene, custom 30-second instrumental loops can be created with generate_music.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional concise English keywords for genre, mood, instrument, or scene, e.g. '8-bit boss battle', 'chill lofi lobby', 'upbeat corporate tech', 'horror drone'."
+     },
+     "collection": {
+      "type": "string",
+      "enum": [
+       "8-bit-chiptune",
+       "boss-battle",
+       "horror-dark",
+       "game-menu-lobby",
+       "fantasy-rpg",
+       "cozy-casual",
+       "scifi-cyberpunk",
+       "action-racing",
+       "victory-stingers",
+       "upbeat-corporate",
+       "calm-ambient",
+       "cinematic-tension",
+       "lofi-vlog",
+       "sad-emotional",
+       "funny-meme",
+       "phonk-trap-shorts",
+       "christmas-holiday"
+      ],
+      "description": "Optional curated music collection slug."
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "game",
+       "video"
+      ],
+      "description": "Optional audience filter: game (looping gameplay/menu/boss/RPG tracks) or video (corporate/calm/cinematic/vlog/shorts tracks)."
+     },
+     "mood": {
+      "type": "string",
+      "description": "Optional mood filter such as 'upbeat', 'calm', 'dark', 'epic', 'chill', 'tense', 'cozy', 'sad'."
+     },
+     "bpm_min": {
+      "type": "number",
+      "description": "Optional minimum tempo in BPM."
+     },
+     "bpm_max": {
+      "type": "number",
+      "description": "Optional maximum tempo in BPM."
+     },
+     "loop_only": {
+      "type": "boolean",
+      "description": "When true, return only tracks with a verified seamless Loop WAV."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (default 10, max 50)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_my_sounds",
+   "description": "Search and browse this account's own private library of previously generated sounds, voices, ambience, and music (newest first, cursor-paginated across full history). Read-only and free—never spends credits and never exposes other accounts' generations. Returns matching order_ids, prompts, kinds, voice_mode (for voice orders that can be reused via reference_order_id), and fresh 60-minute signed download URLs + listen_ref (order:<order_id>:<take>) for create_listen_page so you can reuse existing paid generations instead of regenerating.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "Optional keywords to search your own generations (space-separated AND terms matching prompt, rewritten prompt, or order_id, up to 200 chars). Omit to list recent generations."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "sound",
+       "voice",
+       "music",
+       "ambience"
+      ],
+      "description": "Optional type filter: sound (SFX), voice, music (BGM), or ambience."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Results per page (1–20, default 10)."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Opaque next_cursor from a previous search_my_sounds result to load older generations."
+     },
+     "include_files": {
+      "type": "boolean",
+      "description": "Default true. Include fresh 60-minute signed download URLs, SHA-256, measured audio metrics, and listen_ref per ready take."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_sounds",
+   "description": "Free-text search over the SFXMint library of free CC0 sound effects. Use it for sound descriptions, additional constraints or gaps left by another tool. Choose get_role_sound for a named event or get_sound_set for multiple events when that fits the task; these are task branches, not a fixed sequence. Hard constraints (duration, loop, format, excluded words) always apply. results hold sounds whose text has every word of the query. When there are none, closest lists the nearest sounds that meet every hard constraint, best first, each with missing_terms: judge them from title and description and let the user listen. library_fit says how well the library covers the request (full, close, weak, none). Returns direct, hotlinkable MP3 and WAV URLs and verified OGG (Vorbis) URLs where available, no attribution required, plus acoustics measured from the WAV (onset_ms, peak_ms, audible_ms, attack_ms, tail_ms, centroid_hz, peak_dbfs, rms_dbfs), envelope (16 equal slices of the file, 0–100) and bands (percent of energy low <250 Hz, mid, high >4 kHz) to tell candidates apart before the user listens, character labels like 'bright · punchy · tight', loop/file-QC status, and score/match as ranking evidence only (role = known role default, exact = all words hit, partial = some words hit, semantic = nearest by meaning). Free use is MP3: downloading a WAV takes a download credit, and wav_url without one answers 402 wav_needs_pack with the mp3_url to use. A measured one-shot with silence before or after it also has trimmed_mp3_url, trimmed_wav_url, trimmed_lead_cut_ms, and trimmed_peak_ms: prefer trimmed_wav_url for tight game hits, UI clicks, and frame-synced video (aligning visual hits on trimmed_peak_ms, or acoustics.peak_ms when untrimmed), counted as the same sound.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Use concise English search terms for the source or event, action and essential audible traits from the user's request or project context: 'door slam', 'soft UI confirmation chime', 'coin pickup'. A single clear source such as 'thunder' is valid; do not pad it. Translate other languages while preserving meaning. Avoid full generation prompts, app backstory, synonym lists and invented materials or environments: full matches must cover every query word. Put duration, loop and format requirements in their separate fields. If no full match exists, inspect closest and missing_terms; simplify only optional wording, never silently drop a required trait."
+     },
+     "category": {
+      "type": "string",
+      "description": "Optional category slug: ui, retro-game, transition, impact, ambience, water, fire-electric, footsteps, door, mechanical, paper-fabric, glass, animal, crowd, cartoon, magic-scifi, horror, feedback, instrument, office, human, vehicle, household"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (default 10, max 50)"
+     },
+     "max_duration_ms": {
+      "type": "number",
+      "description": "Hard maximum length of the sound in milliseconds: a file may run longer with near-silence after the sound (audible_ms is the sound, duration_ms the file; checks say which was met)."
+     },
+     "loop": {
+      "type": "boolean",
+      "description": "Require (true) or exclude (false) a candidate marked with prepared loop metadata; seam evidence is returned separately."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "wav",
+       "mp3",
+       "ogg"
+      ],
+      "description": "Delivery format (ogg = Ogg Vorbis, only sounds published before 2026-10-14 have it); loop=true defaults to WAV when omitted. Downloading a WAV takes a download credit."
+     },
+     "for": {
+      "type": "string",
+      "description": "Optional target engine or app (e.g. 'godot', 'unity', 'roblox', 'remotion', 'web', 'minecraft', 'video') to include a starting mix level in native engine units per sound."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "spot_video_sfx",
+   "description": "Analyze a silent gameplay or motion video clip (up to 120 s) to detect multi-layer sound events (ambience, movement, action, impact_ui) and match each cue to CC0 WAV sounds from the SFXMint library with trigger timestamps and measured onset_ms/peak_ms sync points (fill any missing cues via gap_pack_draft -> generate_sound_pack, then pass all cues plus an optional bgm:<track_id> cue directly to export_video_timeline with a mix_preset for a -14 LUFS 5-bus cinema master WAV + DaVinci FCPXML / Premiere XML / Remotion JSON). Accepts either upload_token (from POST /api/v1/tools/video-upload with your API key, for clips <= 5 MB), video_data_url (<= 5 MB base64 MP4/WebM), or frames (timestamped JPEG/WebP storyboard frames for clips up to 95 MB / 120 s). Costs 2 AI sounds per started 30-second block; failed runs are refunded automatically. Without credits it returns buy_url (no sign-in needed).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "upload_token": {
+      "type": "string",
+      "description": "Token returned by POST /api/v1/tools/video-upload (for clips <= 5 MB)."
+     },
+     "video_data_url": {
+      "type": "string",
+      "description": "Optional inline data:video/mp4;base64,... or data:video/webm;base64,... (<= 5 MB)."
+     },
+     "frames": {
+      "type": "array",
+      "description": "Timestamped JPEG/WebP storyboard frames for clips > 5 MB (up to 15 frames per 30s block).",
+      "items": {
+       "type": "object",
+       "properties": {
+        "time_s": {
+         "type": "number",
+         "description": "Frame timestamp in seconds."
+        },
+        "image_data_url": {
+         "type": "string",
+         "description": "data:image/jpeg;base64,... or data:image/webp;base64,..."
+        }
+       },
+       "required": [
+        "time_s",
+        "image_data_url"
+       ]
+      }
+     },
+     "duration_s": {
+      "type": "number",
+      "minimum": 0.8,
+      "maximum": 120,
+      "description": "Clip length in seconds (required when passing frames)."
+     },
+     "style": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "retro",
+       "realistic",
+       "scifi",
+       "fantasy",
+       "ui"
+      ],
+      "description": "Audio aesthetic preference (default auto)."
+     },
+     "note": {
+      "type": "string",
+      "description": "Optional extra context (max 200 chars), e.g. 'cozy pixel farming game'."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional 16–32 hex idempotency key to prevent duplicate charges on retry."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "submit_feedback",
+   "description": "Send user-approved product feedback, a feature request, a bug report, or a support question directly to the SFXMint team and return a reference id. Works with or without an API key and does not count against daily call caps. Only call when the user explicitly asks to send feedback, report a problem, request support, or replies to a one-time feedback prompt; never invent feedback on the user's behalf.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "description": "The user's feedback, feature request, bug details, or support question (3–1500 characters)."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "feedback",
+       "feature_request",
+       "bug_report",
+       "support"
+      ],
+      "description": "Optional type: 'feedback' (default), 'feature_request', 'bug_report', or 'support'."
+     },
+     "reply_email": {
+      "type": "string",
+      "description": "Optional email address if the user wants a direct reply (especially for support or bug reports; keyed accounts also link their account email automatically)."
+     },
+     "frictions": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+       "type": "string",
+       "enum": [
+        "quality",
+        "search",
+        "pricing",
+        "workflow",
+        "features",
+        "good"
+       ]
+      },
+      "description": "Optional tags (up to 2) capturing what felt awkward or missing: quality, search, pricing, workflow, features, or good."
+     },
+     "frequency": {
+      "type": "string",
+      "enum": [
+       "weekly",
+       "monthly",
+       "project",
+       "one_off"
+      ],
+      "description": "Optional usage cadence: 'weekly', 'monthly', 'project' (every few months), or 'one_off' (just this project)."
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent"
+      ],
+      "description": "Who authored the note: 'user' (default, user's own words) or 'agent' (technical error context approved by the user)."
+     },
+     "context": {
+      "type": "string",
+      "description": "Optional brief technical context for bug_report or support (e.g. failing action, status code, or client name, up to 400 characters)."
+     }
+    },
+    "required": [
+     "message"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "sfxmint://capabilities",
+   "name": "SFXMint Live Capabilities",
+   "mimeType": "application/json",
+   "description": "Live SFXMint catalog counts, curated sound sets, BGM collections, enabled MCP tools, and hosted skill URLs."
+  },
+  {
+   "uri": "sfxmint://skills/game-audio",
+   "name": "SFXMint Game Audio Workflow",
+   "mimeType": "text/markdown",
+   "description": "Add real CC0 1.0 game sound effects, seamless looping BGM, curated game sound sets, and optional AI SFX/music/character voices via SFXMint instead of raw oscillator beeps."
+  },
+  {
+   "uri": "sfxmint://skills/video-foley",
+   "name": "SFXMint Video & Motion Foley Workflow",
+   "mimeType": "text/markdown",
+   "description": "Score code-driven videos, motion graphics, and AI shorts (Remotion, Motion Canvas, FFmpeg, OpenClaw) using SFXMint CC0 sound effects, seamless BGM, exact peak_ms frame alignment, and video-to-audio AI foley."
+  },
+  {
+   "uri": "sfxmint://skills/ui-sounds",
+   "name": "SFXMint UI Micro-Sounds Workflow",
+   "mimeType": "text/markdown",
+   "description": "Add crisp, restrained CC0 1.0 UI micro-interaction sound effects to web, Electron, and Tauri apps using SFXMint roles, UI sound sets, and zero-dependency Web Audio."
+  }
+ ]
+}

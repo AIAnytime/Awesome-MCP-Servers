@@ -1,0 +1,594 @@
+{
+ "server": "Nexez",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "nexez_booking_options",
+   "title": "See Nexez booking options",
+   "description": "For a listing that books appointments on Nexez. With only a slug: the services that book there, each with its length, price, ways to meet, rules, and whether an assistant can book it. With a slug and a service: the open times from the seller's rules (ISO instants, with the seller's time zone), the details every booking needs, and the seller's own questions, each marked assistantMayAnswer true (fill it in from what the buyer already said) or false (ask the buyer directly). Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Exact published listing slug returned by discovery, not a full URL."
+     },
+     "service": {
+      "type": "string",
+      "description": "Service id from a previous nexez_booking_options call, for example buyer-consultation. Omit to list the services."
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_compare_offers",
+   "title": "Compare exact Nexez offers",
+   "description": "Compare 2-5 exact published offers by listing slug and offer key. Returns published price, currency, availability, configuration, seller facts, and per-item errors. Preserves currencies and price text without currency conversion or declaring a cheapest option. Does not validate checkout or hold inventory.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "offers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "description": "Two to five distinct exact offers previously returned by discovery, each identified by listing slug and offer key.",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "slug": {
+         "type": "string",
+         "description": "Exact published listing slug, not a URL."
+        },
+        "offer": {
+         "type": "string",
+         "description": "Exact published offer key, for example services-0."
+        }
+       },
+       "required": [
+        "slug",
+        "offer"
+       ]
+      }
+     }
+    },
+    "required": [
+     "offers"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_directory",
+   "title": "Browse the Nexez directory",
+   "description": "Browse published Nexez listings without requiring a buyer query. All filters are optional. Returns directory JSON text with listing summaries and readiness information. Use nexez_search when you need ranked matches for a specific buyer request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "all",
+       "professional",
+       "consumer"
+      ],
+      "description": "Marketplace category; defaults to all."
+     },
+     "q": {
+      "type": "string",
+      "description": "Optional case-insensitive text filter across listing name, description, audience, and location."
+     },
+     "min_readiness": {
+      "type": "number",
+      "description": "Minimum listing readiness score, normally 0-100; defaults to 0 (no threshold)."
+     },
+     "location": {
+      "type": "string",
+      "description": "Optional city or region filter matched against published location and service-area information."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_get_page",
+   "title": "Inspect a Nexez listing",
+   "description": "Fetch one listing's structured agent manifest as JSON text, including seller profile, offers, configuration requirements, and published actions. Use a slug returned by search or directory; inspect exact offer identifiers and requirements before validation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Exact published listing slug returned by nexez_search or nexez_directory, not a full URL."
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_prepare_commerce",
+   "title": "Prepare buyer-reviewed commerce",
+   "description": "Prepare a first-party buyer review page for one exact published offer and checkout or negotiation intent. Reads published facts and checks standard checkout with a forced dry run. The buyer must review and explicitly submit on the hosted page; this tool never submits terms, creates checkout, holds inventory, or pays. Terms and pricing are reviewed again on the page.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Exact published listing slug returned by discovery, not a URL."
+     },
+     "offer": {
+      "type": "string",
+      "description": "Exact published offer key returned by discovery, for example services-0."
+     },
+     "intent": {
+      "type": "string",
+      "enum": [
+       "checkout",
+       "negotiation"
+      ],
+      "description": "Buyer-requested action to review on the hosted page: checkout or negotiation."
+     },
+     "shippingAddress": {
+      "type": "object",
+      "description": "Required for shipped products: the buyer-provided US address, shared with Nexez only with buyer permission for this validation. Shipping uses product.shipping rates. Never invent an address.",
+      "additionalProperties": false,
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "line1": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "line2": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "city": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "state": {
+        "type": "string",
+        "maxLength": 2,
+        "description": "Two-letter US state code."
+       },
+       "postalCode": {
+        "type": "string",
+        "maxLength": 10,
+        "description": "5-digit ZIP or ZIP+4."
+       }
+      },
+      "required": [
+       "name",
+       "line1",
+       "city",
+       "state",
+       "postalCode"
+      ]
+     },
+     "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Checkout only: buyer-selected product units. Omit for one unit; respect the published stock and per-order limit."
+     },
+     "variant": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Checkout only: exact buyer-selected variant id from product.variants. Required when variants are published."
+     },
+     "deliveryPostalCode": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Checkout only: buyer-provided delivery ZIP for local delivery validation. Never guessed or placed in the review URL."
+     }
+    },
+    "required": [
+     "slug",
+     "offer",
+     "intent"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_search",
+   "title": "Search Nexez offers",
+   "description": "Find services or products for a specific buyer request. Returns JSON text with ranked results, structured offers, listing slugs, agent.json URLs, and applied filters. Use nexez_directory for broad browsing, then nexez_get_page to inspect an exact offer before a dry run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "description": "What the buyer is looking for"
+     },
+     "location": {
+      "type": "string",
+      "description": "Optional city/region filter"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum results; defaults to 10 and is rounded down and clamped to 1-50."
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "all",
+       "professional",
+       "consumer"
+      ],
+      "description": "Marketplace category; omit or use all to include both professional and consumer listings."
+     },
+     "industry": {
+      "type": "string",
+      "description": "Case-insensitive substring filter on the published industry, for example plumbing."
+     },
+     "min_readiness": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Minimum listing readiness score (0-100); omit for no readiness threshold."
+     },
+     "min_trust": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Minimum marketplace trust score (0-100). The score adds 15 for a verified custom domain and 10 for a verified existing website. Omit for no trust threshold. Not a guarantee of seller performance."
+     },
+     "verified": {
+      "type": "boolean",
+      "description": "Server-backed ownership filter. true requires a verified custom domain or a verified existing website (www and the apex count as one site). A connected store does not count. false requires neither. Omit to include both."
+     },
+     "nexez_checkout_ready": {
+      "type": "boolean",
+      "description": "Owner payout state confirms Nexez-settled checkout readiness"
+     },
+     "supports_checkout": {
+      "type": "boolean",
+      "description": "Deprecated compatibility filter: any actionable offer or provider handoff"
+     },
+     "supports_negotiation": {
+      "type": "boolean",
+      "description": "Filter by negotiation availability: true for eligible listings, false for non-negotiable listings; omit to include both."
+     },
+     "price_band": {
+      "type": "string",
+      "enum": [
+       "free",
+       "under_100",
+       "100_500",
+       "500_2000",
+       "2000_plus",
+       "custom"
+      ],
+      "description": "Filter by the listing marketplace price band. Inspect the exact offer for its price and currency; this is not a checkout quote."
+     }
+    },
+    "required": [
+     "q"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_validate_booking",
+   "title": "Validate a Nexez booking",
+   "description": "Preview one free appointment: check its time, details, and answers, then give the buyer the returned bookingUrl to review and confirm on Nexez. It never holds or books a time, and no personal details are transferred to the booking page. A paid service returns the booking link for the buyer to finish.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Exact published listing slug."
+     },
+     "service": {
+      "type": "string",
+      "description": "Service id from nexez_booking_options."
+     },
+     "start": {
+      "type": "string",
+      "description": "Start time as an ISO instant taken from nexez_booking_options, for example 2026-11-12T16:30:00.000Z. Do not invent a time."
+     },
+     "details": {
+      "type": "object",
+      "description": "The buyer's own details. Never invent them.",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       },
+       "meetingMode": {
+        "type": "string",
+        "enum": [
+         "phone",
+         "video",
+         "in_person"
+        ],
+        "description": "Required when the service offers more than one way to meet."
+       },
+       "phone": {
+        "type": "string",
+        "description": "Required for a phone meeting."
+       }
+      },
+      "required": [
+       "name",
+       "email"
+      ]
+     },
+     "answers": {
+      "type": "object",
+      "description": "Answers to the seller's questions, keyed by question id from nexez_booking_options. For a choice question use one of its options exactly."
+     },
+     "buyerAnswered": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Ids of the questions the buyer answered themself in this conversation. A question with assistantMayAnswer false is accepted in the preview only when its id is listed here."
+     },
+     "note": {
+      "type": "string",
+      "description": "Optional plain-text note for the seller, up to 1,000 characters. Shown only in the preview. The buyer can add it via the booking page after booking. No Social Security, card, bank or wiring details."
+     },
+     "link": {
+      "type": "string",
+      "description": "Optional https web address for the seller to look at (a listing, an album, a document). Only when nexez_booking_options lists link under alsoAsks. Shown to the seller as text."
+     },
+     "address": {
+      "type": "string",
+      "description": "Where the appointment happens, as the buyer said it. Required when alsoAsks lists address. Never guess it."
+     },
+     "language": {
+      "type": "string",
+      "description": "The buyer's preferred language, only when alsoAsks lists language and the buyer said it."
+     },
+     "accessibility": {
+      "type": "string",
+      "description": "What the buyer said they need to take part, in their words, only when alsoAsks lists accessibility. Never infer it."
+     }
+    },
+    "required": [
+     "slug",
+     "service",
+     "start",
+     "details"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_validate_booking_note",
+   "title": "Validate a note on a Nexez booking",
+   "description": "Dry-run adding a note to an appointment the buyer already booked. Needs the buyer's own booking link (the orderUrl returned when it was booked). Returns the note for the buyer to approve before using the returned handoff. Notes lock when the appointment starts. Never sends the note.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "order": {
+      "type": "string",
+      "description": "The buyer's booking link (orderUrl), exactly as returned when the appointment was booked."
+     },
+     "note": {
+      "type": "string",
+      "description": "Plain-text note, up to 1,000 characters. No Social Security, card, bank or wiring details."
+     }
+    },
+    "required": [
+     "order",
+     "note"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_validate_checkout",
+   "title": "Validate Nexez checkout",
+   "description": "Dry-run checkout for an exact published offer. Returns validation JSON text with offer readiness or errors and missing requirements. Inspect the offer with nexez_get_page first. Never charges or creates an order; a successful check is not a completed purchase.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Exact published listing slug returned by discovery, not a full URL."
+     },
+     "offer": {
+      "type": "string",
+      "description": "Exact offer key from the listing manifest, for example services-0 or products-1. Do not invent an index."
+     },
+     "query": {
+      "type": "string",
+      "description": "Optional buyer context"
+     },
+     "offerConfiguration": {
+      "type": "object",
+      "description": "Buyer-selected configuration values keyed exactly as defined by the target offer configuration schema from nexez_get_page. Supply required fields for that offer; do not invent values or use a generic schema."
+     },
+     "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Units to buy for a product offer; defaults to 1. Stay within product.max_per_order and product.stock_count from nexez_get_page."
+     },
+     "variant": {
+      "type": "string",
+      "description": "Exact variant id from product.variants in nexez_get_page. Required when the product lists variants; do not invent one."
+     },
+     "deliveryPostalCode": {
+      "type": "string",
+      "description": "Buyer-provided delivery ZIP for a local delivery product whose product.local_delivery.zips is listed. Omit otherwise."
+     },
+     "shippingAddress": {
+      "type": "object",
+      "description": "Required for shipped products: the buyer-provided US address, shared with Nexez only with buyer permission for this validation. Shipping uses product.shipping rates. Never invent an address.",
+      "additionalProperties": false,
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "line1": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "line2": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "city": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "state": {
+        "type": "string",
+        "maxLength": 2,
+        "description": "Two-letter US state code."
+       },
+       "postalCode": {
+        "type": "string",
+        "maxLength": 10,
+        "description": "5-digit ZIP or ZIP+4."
+       }
+      },
+      "required": [
+       "name",
+       "line1",
+       "city",
+       "state",
+       "postalCode"
+      ]
+     },
+     "buyerEmail": {
+      "type": "string",
+      "description": "Optional buyer-provided email for checkout context. Omit when unnecessary; never invent personal details."
+     },
+     "buyerReference": {
+      "type": "string",
+      "description": "Optional buyer-provided reference for checkout context; omit if none was supplied."
+     }
+    },
+    "required": [
+     "slug",
+     "offer"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "nexez_validate_negotiation",
+   "title": "Validate Nexez negotiation",
+   "description": "Evaluate proposed terms against an exact offer and the seller's published rules in a forced dry run. Returns rules-evaluation JSON text or validation errors. Inspect the offer first and supply its required terms. Never submits a proposal, contacts a seller, or writes a negotiation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Exact published listing slug returned by discovery, not a full URL."
+     },
+     "offer": {
+      "type": "string",
+      "description": "Exact offer key from the listing manifest, for example services-0 or products-1."
+     },
+     "query": {
+      "type": "string",
+      "description": "Buyer request describing the desired work or product and relevant context."
+     },
+     "budget": {
+      "type": "string",
+      "description": "Buyer-proposed budget or range as text, using the offer currency, for example USD 500. Do not invent a budget."
+     },
+     "timeline": {
+      "type": "string",
+      "description": "Buyer-proposed delivery timing as text, for example within 4 weeks. Use requestedTerms.projectWeeks for a numeric duration rule."
+     },
+     "requestedTerms": {
+      "type": "object",
+      "description": "Structured buyer proposal. Published seller rules may require scope (text or list of deliverables), revisionCount (whole number 0-1000), and projectWeeks (whole number 1-1000). Example: {\"scope\":\"Logo and brand guide\",\"revisionCount\":2,\"projectWeeks\":4}. Inspect the offer rules; omit unknown terms rather than inventing them."
+     },
+     "contact": {
+      "type": "string",
+      "description": "Optional buyer contact route."
+     }
+    },
+    "required": [
+     "slug",
+     "offer"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "https://nexez.app/agent-pages.json",
+   "name": "Nexez agent index",
+   "description": "Every published agent-ready listing.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "https://nexez.app/.well-known/mcp.json",
+   "name": "MCP discovery catalog",
+   "description": "Per-listing + per-storefront MCP endpoints.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "https://nexez.ai/api/directory",
+   "name": "Nexez directory",
+   "description": "Cross-merchant directory.",
+   "mimeType": "application/json"
+  }
+ ]
+}

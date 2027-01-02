@@ -1,0 +1,1587 @@
+{
+ "server": "Makio",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "cotizar_impresion_3d",
+   "title": "Cotizar impresión 3D en Chile",
+   "description": "Calcula el precio de imprimir una pieza en 3D en Chile. Recibe un archivo STL, 3MF, OBJ o STEP adjunto, una URL https directa al archivo, o el id de una pieza ya cargada (para cambiar material, color, cantidad o escala). Devuelve medidas, gramos, tiempo de impresión, avisos de fabricación, precio y vista 3D.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "pieza": {
+      "description": "Id de una pieza ya cotizada en Makio, completo y sin cambios",
+      "type": "string"
+     },
+     "archivo": {
+      "description": "Archivo adjunto en la conversación",
+      "type": "object",
+      "properties": {
+       "download_url": {
+        "type": "string"
+       },
+       "file_id": {
+        "type": "string"
+       },
+       "mime_type": {
+        "type": "string"
+       },
+       "file_name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "download_url",
+       "file_id"
+      ],
+      "additionalProperties": false
+     },
+     "url": {
+      "description": "URL https pública y directa al archivo del modelo",
+      "type": "string"
+     },
+     "nombre": {
+      "description": "Nombre de la pieza",
+      "type": "string",
+      "maxLength": 80
+     },
+     "unidad": {
+      "description": "Unidad de un STL u OBJ; por defecto mm",
+      "type": "string",
+      "enum": [
+       "mm",
+       "cm",
+       "pulgadas",
+       "m"
+      ]
+     },
+     "material": {
+      "description": "pla: rígido, uso interior, hasta 55 °C. petg: repuestos y contacto con agua, hasta 75 °C. asa: exterior y calor, hasta 95 °C. tpu: flexible. resina: miniaturas y detalle fino",
+      "type": "string",
+      "enum": [
+       "pla",
+       "petg",
+       "asa",
+       "tpu",
+       "resina"
+      ]
+     },
+     "color": {
+      "description": "Ids: lapislazuli (azul), copihue (rojo), salar (blanco), carbon (negro), cobre, araucaria (verde), ananuca (amarillo), basalto (gris), atacama (naranjo), transparente. Entre paréntesis, el nombre común",
+      "type": "string",
+      "enum": [
+       "lapislazuli",
+       "copihue",
+       "salar",
+       "carbon",
+       "cobre",
+       "araucaria",
+       "ananuca",
+       "basalto",
+       "atacama",
+       "transparente"
+      ]
+     },
+     "calidad": {
+      "description": "rapida 0,28 mm, normal 0,2 mm, fina 0,12 mm por capa",
+      "type": "string",
+      "enum": [
+       "rapida",
+       "normal",
+       "fina"
+      ]
+     },
+     "resistencia": {
+      "description": "liviana: decorativa. normal: uso general. fuerte: repuestos y piezas con carga. maciza: 100% de relleno",
+      "type": "string",
+      "enum": [
+       "liviana",
+       "normal",
+       "fuerte",
+       "maciza"
+      ]
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "escala": {
+      "description": "1 es tamaño original; 0.5 es la mitad",
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "crear_litofania",
+   "title": "Crear una litofanía con una foto",
+   "description": "Convierte una foto en una litofanía: una placa blanca en relieve que se ve al ponerla delante de una luz. Lado mayor en mm: plana 60 a 150, curva 80 a 200, llavero 35 a 60. Devuelve un enlace a la página, con el formato y la medida ya elegidos, donde la persona sube la foto y ve la pieza a contraluz y su precio. Si la foto ya está convertida en líneas de texto, con lineas devuelve la vista 3D, una simulación a contraluz, medidas y precio. Se fabrica en PLA o PETG blanco; no incluye luz ni partes eléctricas. Hay que preguntar a la persona si tiene permiso para usar la foto.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "formato": {
+      "type": "string",
+      "enum": [
+       "plana",
+       "curva",
+       "llavero"
+      ],
+      "description": "plana: placa sin pie, para apoyar en una ventana. curva: se para sola, para poner delante de una luz. llavero: con perforación de 5 mm"
+     },
+     "proporcion": {
+      "description": "horizontal 3:2, vertical 2:3 o cuadrada. Elegir la más parecida a la foto. Por defecto horizontal",
+      "type": "string",
+      "enum": [
+       "horizontal",
+       "vertical",
+       "cuadrada"
+      ]
+     },
+     "autoriza": {
+      "description": "true sólo si la persona confirmó en la conversación que la foto es suya o tiene permiso para usarla",
+      "type": "boolean"
+     },
+     "lineas": {
+      "description": "Sólo si la foto ya está convertida a este formato: sus líneas, copiadas sin cambios. Ejemplo de forma: 1/70:a1b2:Szh…",
+      "maxItems": 400,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 400
+      }
+     },
+     "carga": {
+      "description": "Código devuelto por una llamada anterior: completa un envío en partes o crea otra pieza con la misma foto sin enviar las líneas",
+      "type": "string"
+     },
+     "tam": {
+      "description": "Lado mayor en mm, con el borde. Por defecto: plana 100, curva 120, llavero 45",
+      "type": "number"
+     },
+     "borde": {
+      "description": "Ancho del borde liso en mm. plana 3 a 10, curva 4 a 10, llavero 2 a 4",
+      "type": "number"
+     },
+     "acercar": {
+      "description": "Acerca la foto dentro del marco: 1 muestra lo más posible, 2 el doble de cerca",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 4
+     },
+     "x": {
+      "description": "Qué parte del ancho sobrante se muestra: 0 izquierda, 50 centro, 100 derecha",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "y": {
+      "description": "Qué parte del alto sobrante se muestra: 0 arriba, 50 centro, 100 abajo",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "brillo": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100
+     },
+     "contraste": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100
+     },
+     "nitidez": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "material": {
+      "description": "pla: interior, hasta 55 °C. petg: ventana con sol o cerca de una ampolleta tibia, hasta 75 °C",
+      "type": "string",
+      "enum": [
+       "pla",
+       "petg"
+      ]
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    },
+    "required": [
+     "formato"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "crear_logo_para_pared",
+   "title": "Crear un logo para pared",
+   "description": "Crea un logo en volumen para pegar al muro, de 250 a 600 mm en su lado mayor, desde un PNG, JPG o SVG. Cada zona de color del logo es una o más partes planas de plástico del color más parecido, de 6, 8, 10 mm de espesor. Devuelve un enlace a la página, con la medida, el espesor y el material ya elegidos, donde la persona sube la imagen, corrige los colores y ve las partes y el precio. Si la imagen ya está convertida en líneas de texto, con lineas devuelve la vista 3D, la cantidad de partes y el color de cada una, las zonas detectadas, el precio y la plantilla de montaje en PDF a escala real. No incluye luz, adhesivo ni instalación. Hay que preguntar a la persona si tiene autorización para usar el logo.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "autoriza": {
+      "description": "true sólo si la persona confirmó en la conversación que tiene autorización para usar el logo",
+      "type": "boolean"
+     },
+     "lineas": {
+      "description": "Sólo si la imagen ya está convertida a este formato: sus líneas, copiadas sin cambios. Ejemplo de forma: 1/40:a1b2:Szh…",
+      "maxItems": 400,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 400
+      }
+     },
+     "carga": {
+      "description": "Código devuelto por una llamada anterior: completa un envío en partes o crea otro logo con la misma imagen sin enviar las líneas",
+      "type": "string"
+     },
+     "tam": {
+      "description": "Lado mayor del logo armado en mm, de 250 a 600. Por defecto 400",
+      "type": "number"
+     },
+     "espesor": {
+      "description": "Espesor en mm. Por defecto 8",
+      "anyOf": [
+       {
+        "type": "number",
+        "const": 6
+       },
+       {
+        "type": "number",
+        "const": 8
+       },
+       {
+        "type": "number",
+        "const": 10
+       }
+      ]
+     },
+     "material": {
+      "description": "pla: sólo interior, lejos del sol. petg: interior y exterior con sombra. asa: interior y exterior, en menos colores",
+      "type": "string",
+      "enum": [
+       "pla",
+       "petg",
+       "asa"
+      ]
+     },
+     "colores": {
+      "description": "Color de cada zona, en el orden de zonas que devuelve la primera llamada. abierta: no se fabrica y se ve el muro. Las que falten usan el color más parecido. Sirve para corregir la propuesta",
+      "maxItems": 7,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "lapislazuli",
+        "copihue",
+        "salar",
+        "carbon",
+        "cobre",
+        "araucaria",
+        "ananuca",
+        "basalto",
+        "atacama",
+        "transparente",
+        "abierta"
+       ]
+      }
+     },
+     "separar": {
+      "description": "Qué tan distintos deben ser dos tonos para ser zonas aparte. Menor separa más colores y mayor los junta. Por defecto 11",
+      "type": "number",
+      "minimum": 4,
+      "maximum": 30
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "crear_pieza_con_logo",
+   "title": "Crear una pieza con un logo",
+   "description": "Crea una medalla, un llavero, un galvano, un logo de sobremesa, un sello para jabón y arcilla o un tirador para llave de schop con la forma de un logo o insignia en PNG, JPG o SVG. El dibujo queda en relieve, en plástico de un color. Lado mayor en mm: medalla 45 a 100, llavero 30 a 80, galvano 100 a 200, logo 100 a 230, sello 20 a 80, tirador 150 a 230. Devuelve un enlace a la página, con la pieza y la medida ya elegidas, donde la persona sube la imagen y ve la pieza en 3D y su precio. Si la imagen ya está convertida en líneas de texto, con lineas devuelve la vista 3D, medidas, avisos y precio. Hay que preguntar a la persona si tiene autorización para usar el logo. Para un logo de 25 a 60 cm que se pega al muro, con varios colores: crear_logo_para_pared.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "producto": {
+      "type": "string",
+      "enum": [
+       "medalla",
+       "llavero",
+       "galvano",
+       "logo",
+       "sello",
+       "tirador"
+      ],
+      "description": "medalla: con ranura para cinta. llavero: con perforación. galvano: placa con base, de 10 a 20 cm. logo: logo de sobremesa con base, de 10 a 23 cm. sello: con mango y el dibujo al revés. tirador: para la palanca de una llave de schop, de 15 a 23 cm de largo, con alojamiento para una tuerca metálica no incluida"
+     },
+     "autoriza": {
+      "description": "true sólo si la persona confirmó en la conversación que tiene autorización para usar el logo",
+      "type": "boolean"
+     },
+     "lineas": {
+      "description": "Sólo si la imagen ya está convertida a este formato: sus líneas, copiadas sin cambios. Ejemplo de forma: 1/40:a1b2:Szh…",
+      "maxItems": 400,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 400
+      }
+     },
+     "carga": {
+      "description": "Código devuelto por una llamada anterior: completa un envío en partes o crea otra pieza con el mismo logo sin enviar las líneas",
+      "type": "string"
+     },
+     "tam": {
+      "description": "Lado mayor de la placa en mm; en el tirador, largo total. Por defecto: medalla 60, llavero 45, galvano 150, logo 200, sello 40, tirador 180",
+      "type": "number"
+     },
+     "base": {
+      "description": "contorno: la placa sigue el borde del logo. circular: placa redonda",
+      "type": "string",
+      "enum": [
+       "contorno",
+       "circular"
+      ]
+     },
+     "texto": {
+      "description": "Texto grabado atrás en la medalla y el llavero, o en la base del galvano y del logo. Hasta 3 líneas de 24 caracteres. El sello y el tirador no llevan",
+      "type": "string",
+      "maxLength": 75
+     },
+     "rosca": {
+      "description": "Sólo en el tirador: rosca de la palanca de la llave. 3-8: 3/8\" - 16 UNC. m10: M10 × 1,5. La persona debe medirla antes de comprar",
+      "type": "string",
+      "enum": [
+       "3-8",
+       "m10"
+      ]
+     },
+     "umbral": {
+      "description": "Porcentaje que separa lo que queda en relieve. Más alto levanta menos: si un color del logo quedó bajo, usar uno menor al informado en la respuesta. Sin este dato se calcula",
+      "type": "number",
+      "minimum": 3,
+      "maximum": 97
+     },
+     "fondo": {
+      "description": "Porcentaje de diferencia de color para separar el logo del fondo. Por defecto 13",
+      "type": "number",
+      "minimum": 3,
+      "maximum": 70
+     },
+     "invertir": {
+      "description": "Levanta las zonas que quedaron bajas",
+      "type": "boolean"
+     },
+     "material": {
+      "description": "pla: rígido, uso interior, hasta 55 °C. petg: repuestos y contacto con agua, hasta 75 °C. asa: exterior y calor, hasta 95 °C. tpu: flexible. resina: miniaturas y detalle fino",
+      "type": "string",
+      "enum": [
+       "pla",
+       "petg",
+       "asa",
+       "tpu",
+       "resina"
+      ]
+     },
+     "color": {
+      "description": "Ids: lapislazuli (azul), copihue (rojo), salar (blanco), carbon (negro), cobre, araucaria (verde), ananuca (amarillo), basalto (gris), atacama (naranjo), transparente. Entre paréntesis, el nombre común",
+      "type": "string",
+      "enum": [
+       "lapislazuli",
+       "copihue",
+       "salar",
+       "carbon",
+       "cobre",
+       "araucaria",
+       "ananuca",
+       "basalto",
+       "atacama",
+       "transparente"
+      ]
+     },
+     "calidad": {
+      "description": "rapida 0,28 mm, normal 0,2 mm, fina 0,12 mm por capa",
+      "type": "string",
+      "enum": [
+       "rapida",
+       "normal",
+       "fina"
+      ]
+     },
+     "resistencia": {
+      "description": "liviana: decorativa. normal: uso general. fuerte: repuestos y piezas con carga. maciza: 100% de relleno",
+      "type": "string",
+      "enum": [
+       "liviana",
+       "normal",
+       "fuerte",
+       "maciza"
+      ]
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    },
+    "required": [
+     "producto"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "disenar_pieza_3d",
+   "title": "Diseñar una pieza y cotizarla",
+   "description": "Construye un sólido imprimible a partir de una lista de pasos (cajas, cilindros, perfiles extruidos, texto en relieve, engranajes, roscas, uniones y restas) y devuelve la vista 3D con su precio. Medidas en milímetros, Z hacia arriba. Todo sólido nace centrado en X e Y y apoyado en Z=0 (la esfera y el toro nacen centrados en el origen). El último paso es la pieza final. Paredes de 1,2 mm o más; holgura de 0,2 a 0,3 mm entre piezas que encajan; máximo 250 mm por lado. Si un paso falla, el error indica cuál y por qué.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "pasos": {
+      "minItems": 1,
+      "maxItems": 120,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 40,
+         "description": "Nombre único del sólido, para usarlo en pasos posteriores"
+        },
+        "op": {
+         "type": "string",
+         "enum": [
+          "caja",
+          "cilindro",
+          "esfera",
+          "toro",
+          "extruir",
+          "revolucion",
+          "texto",
+          "engranaje",
+          "rosca",
+          "union",
+          "resta",
+          "interseccion",
+          "casco",
+          "patron_lineal",
+          "patron_circular"
+         ]
+        },
+        "tam": {
+         "description": "caja: [ancho X, fondo Y, alto Z] en mm",
+         "minItems": 3,
+         "maxItems": 3,
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+         }
+        },
+        "radio": {
+         "description": "caja: radio de esquinas. patron_circular: radio del patrón",
+         "type": "number",
+         "minimum": -2000,
+         "maximum": 2000
+        },
+        "redondeo": {
+         "description": "caja: redondear sólo aristas verticales (por defecto) o todas",
+         "type": "string",
+         "enum": [
+          "vertical",
+          "todo"
+         ]
+        },
+        "d": {
+         "description": "Diámetro en mm (cilindro, esfera, toro, rosca)",
+         "type": "number",
+         "minimum": -2000,
+         "maximum": 2000
+        },
+        "d2": {
+         "description": "cilindro: diámetro superior (cono). toro: grosor del anillo",
+         "type": "number",
+         "minimum": -2000,
+         "maximum": 2000
+        },
+        "h": {
+         "description": "Altura en mm",
+         "type": "number",
+         "minimum": -2000,
+         "maximum": 2000
+        },
+        "lados": {
+         "description": "cilindro: número de lados (6 = hexágono)",
+         "type": "integer",
+         "minimum": 3,
+         "maximum": 256
+        },
+        "puntos": {
+         "description": "extruir: contorno XY. revolucion: perfil [radio, altura]",
+         "minItems": 3,
+         "maxItems": 400,
+         "type": "array",
+         "items": {
+          "minItems": 2,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+           "type": "number",
+           "minimum": -2000,
+           "maximum": 2000
+          }
+         }
+        },
+        "giro": {
+         "description": "extruir: grados de torsión a lo largo de la altura",
+         "type": "number",
+         "minimum": -2000,
+         "maximum": 2000
+        },
+        "escala_final": {
+         "description": "extruir: escala de la cara superior",
+         "type": "number",
+         "minimum": 0,
+         "maximum": 10
+        },
+        "angulo": {
+         "description": "revolucion o patron_circular: grados que abarca",
+         "type": "number",
+         "minimum": 1,
+         "maximum": 360
+        },
+        "texto": {
+         "description": "texto: lo que se escribe",
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 40
+        },
+        "alto_letra": {
+         "description": "texto: alto de las mayúsculas en mm",
+         "type": "number",
+         "minimum": -2000,
+         "maximum": 2000
+        },
+        "ancho_max": {
+         "description": "texto: ancho máximo en mm; si el texto es más ancho, se reduce completo hasta caber",
+         "type": "number",
+         "minimum": -2000,
+         "maximum": 2000
+        },
+        "unida": {
+         "description": "texto sin una placa detrás: une por la parte de atrás las tildes, la virgulilla y los puntos, que si no quedan sueltos. \"letra\": cada letra queda entera. \"base\": para letras de pie; además todo llega a la línea inferior del texto",
+         "type": "string",
+         "enum": [
+          "letra",
+          "base"
+         ]
+        },
+        "dientes": {
+         "type": "integer",
+         "minimum": 6,
+         "maximum": 120
+        },
+        "modulo": {
+         "description": "engranaje: módulo métrico",
+         "type": "number",
+         "minimum": 0.4,
+         "maximum": 10
+        },
+        "paso_rosca": {
+         "description": "rosca: paso en mm. Hilo a la derecha; con espejo \"x\", a la izquierda",
+         "type": "number",
+         "minimum": 0.5,
+         "maximum": 12
+        },
+        "de": {
+         "description": "Ids de entrada. En resta, al primero se le quitan los demás",
+         "minItems": 1,
+         "maxItems": 60,
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "cantidad": {
+         "description": "Copias de un patrón",
+         "type": "integer",
+         "minimum": 2,
+         "maximum": 60
+        },
+        "separacion": {
+         "description": "patron_lineal: desplazamiento entre copias",
+         "minItems": 3,
+         "maxItems": 3,
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+         }
+        },
+        "pos": {
+         "description": "Mover [x,y,z], se aplica al final",
+         "minItems": 3,
+         "maxItems": 3,
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+         }
+        },
+        "rot": {
+         "description": "Rotar en grados [x,y,z], antes de mover",
+         "minItems": 3,
+         "maxItems": 3,
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+         }
+        },
+        "espejo": {
+         "type": "string",
+         "enum": [
+          "x",
+          "y",
+          "z"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "op"
+       ]
+      },
+      "description": "Ejemplo, placa con hoyo y texto: [{\"id\":\"placa\",\"op\":\"caja\",\"tam\":[60,20,3],\"radio\":4},{\"id\":\"hoyo\",\"op\":\"cilindro\",\"d\":5,\"h\":10,\"pos\":[-25,0,-1]},{\"id\":\"txt\",\"op\":\"texto\",\"texto\":\"HOLA\",\"alto_letra\":9,\"h\":1.5,\"pos\":[4,0,2.9]},{\"id\":\"base\",\"op\":\"resta\",\"de\":[\"placa\",\"hoyo\"]},{\"id\":\"final\",\"op\":\"union\",\"de\":[\"base\",\"txt\"]}]"
+     },
+     "material": {
+      "description": "pla: rígido, uso interior, hasta 55 °C. petg: repuestos y contacto con agua, hasta 75 °C. asa: exterior y calor, hasta 95 °C. tpu: flexible. resina: miniaturas y detalle fino",
+      "type": "string",
+      "enum": [
+       "pla",
+       "petg",
+       "asa",
+       "tpu",
+       "resina"
+      ]
+     },
+     "color": {
+      "description": "Ids: lapislazuli (azul), copihue (rojo), salar (blanco), carbon (negro), cobre, araucaria (verde), ananuca (amarillo), basalto (gris), atacama (naranjo), transparente. Entre paréntesis, el nombre común",
+      "type": "string",
+      "enum": [
+       "lapislazuli",
+       "copihue",
+       "salar",
+       "carbon",
+       "cobre",
+       "araucaria",
+       "ananuca",
+       "basalto",
+       "atacama",
+       "transparente"
+      ]
+     },
+     "calidad": {
+      "description": "rapida 0,28 mm, normal 0,2 mm, fina 0,12 mm por capa",
+      "type": "string",
+      "enum": [
+       "rapida",
+       "normal",
+       "fina"
+      ]
+     },
+     "resistencia": {
+      "description": "liviana: decorativa. normal: uso general. fuerte: repuestos y piezas con carga. maciza: 100% de relleno",
+      "type": "string",
+      "enum": [
+       "liviana",
+       "normal",
+       "fuerte",
+       "maciza"
+      ]
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "escala": {
+      "description": "1 es tamaño original; 0.5 es la mitad",
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    },
+    "required": [
+     "nombre",
+     "pasos"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "enviar_modelo_3d",
+   "title": "Enviar un archivo 3D como texto",
+   "description": "Recibe un archivo STL, 3MF, OBJ o STEP que ya está convertido en líneas de texto y devuelve medidas, avisos de fabricación, vista 3D y precio; si falta una línea o llegó mal copiada, indica cuál. Sin lineas, muestra la tarjeta y el enlace para que la persona suba su archivo, igual que subir_modelo_3d.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "lineas": {
+      "description": "Sólo si el archivo ya está convertido a este formato: sus líneas, copiadas sin cambios. Ejemplo de forma: 1/20:a1b2:TXjaY2…",
+      "maxItems": 2500,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 4000
+      }
+     },
+     "carga": {
+      "description": "Código devuelto por la llamada anterior, para completar un envío en partes",
+      "type": "string"
+     },
+     "nombre": {
+      "description": "Nombre del archivo con su extensión, por ejemplo soporte.stl",
+      "type": "string",
+      "maxLength": 80
+     },
+     "unidad": {
+      "description": "Unidad de un STL u OBJ; por defecto mm",
+      "type": "string",
+      "enum": [
+       "mm",
+       "cm",
+       "pulgadas",
+       "m"
+      ]
+     },
+     "material": {
+      "description": "pla: rígido, uso interior, hasta 55 °C. petg: repuestos y contacto con agua, hasta 75 °C. asa: exterior y calor, hasta 95 °C. tpu: flexible. resina: miniaturas y detalle fino",
+      "type": "string",
+      "enum": [
+       "pla",
+       "petg",
+       "asa",
+       "tpu",
+       "resina"
+      ]
+     },
+     "color": {
+      "description": "Ids: lapislazuli (azul), copihue (rojo), salar (blanco), carbon (negro), cobre, araucaria (verde), ananuca (amarillo), basalto (gris), atacama (naranjo), transparente. Entre paréntesis, el nombre común",
+      "type": "string",
+      "enum": [
+       "lapislazuli",
+       "copihue",
+       "salar",
+       "carbon",
+       "cobre",
+       "araucaria",
+       "ananuca",
+       "basalto",
+       "atacama",
+       "transparente"
+      ]
+     },
+     "calidad": {
+      "description": "rapida 0,28 mm, normal 0,2 mm, fina 0,12 mm por capa",
+      "type": "string",
+      "enum": [
+       "rapida",
+       "normal",
+       "fina"
+      ]
+     },
+     "resistencia": {
+      "description": "liviana: decorativa. normal: uso general. fuerte: repuestos y piezas con carga. maciza: 100% de relleno",
+      "type": "string",
+      "enum": [
+       "liviana",
+       "normal",
+       "fuerte",
+       "maciza"
+      ]
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "escala": {
+      "description": "1 es tamaño original; 0.5 es la mitad",
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "estado_pedido",
+   "title": "Estado de un pedido",
+   "description": "Devuelve la etapa de un pedido de Makio a partir de su código, con formato MK-XXXXXXX. No entrega datos personales.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "codigo": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "codigo"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "materiales_y_precios",
+   "title": "Materiales, colores y tarifas",
+   "description": "Lista los materiales con sus usos, temperatura máxima y colores, los talleres que se pueden elegir por su nombre, y explica cómo se calcula el precio de una impresión 3D en Makio.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "personalizar_pieza_de_galeria",
+   "title": "Configurar un modelo del catálogo",
+   "description": "Los 101 modelos del catálogo, con medidas y texto configurables: letreros, negocios y premios (trofeo-cordillera, letras-volumetricas, galvano, medalla, numero-casa, placa-direccion, senaletica, letrero-colgante, exhibidor-escalonado, atril, porta-tarjetas, base-cartel, porta-credencial, sello-texto, ficha-texto, soporte-vesa); maquetas a escala (maqueta-edificio, maqueta-casa, base-maqueta); casa y decoración (macetero-espiral, organizador, soporte-celular, gancho-pared, cortador-galletas, lampara-colgante, florero-torsion, reloj-pared, soporte-audifonos, soporte-notebook, soporte-control, portallaves, organizador-cables, macetero-colgante, portavela-led, posavasos, sujetalibros, jabonera, porta-lapices, caja-tapa, porta-completos, porta-ovillo, soporte-equipo, repisa-redonda, aro-pasamuro, soporte-router); herrajes para muebles y puertas (pata-mueble, tope-puerta, pasacables, regaton, tirador, pomo, escuadra, rejilla, rejilla-circular, tapa-agujero); repuestos y piezas técnicas (perilla, engranaje, caja-electronica, abrazadera-tubo, separador, empaquetadura, tapa-perfil, golilla, polea-gt2, adaptador-tubo); auto, moto y bicicleta (portavasos-auto, cuna-celular-auto, abrazadera-manubrio, soporte-casco, base-caballete, llavero-patente); talleres y herramientas (guia-perforacion, plantilla-radios, bandeja-pocillos, porta-herramientas, porta-brocas, gridfinity-caja, gridfinity-base, placa-identificacion, conector-pvc); regalos y juegos (llavero-nombre, letrero-escritorio, placa-mascota, ajedrez, uneta, colgante-nombre, marcapaginas, iman-texto, tablero-ajedrez, medallero, caja-cartas, joyero, anillos-antiestres, serpiente-articulada, dragon-articulado, pulpo-articulado); celebraciones y moldes (topper-torta, adorno-navidad, recuerdo-evento, numero-mesa, molde-figuras). Con una lista en \"textos\" se cotiza en una sola llamada una serie de piezas distintas, como llaveros con nombres, con un solo total. Los parámetros de cada modelo están en \"valores\".",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "pieza": {
+      "type": "string",
+      "enum": [
+       "llavero-nombre",
+       "letrero-escritorio",
+       "placa-mascota",
+       "macetero-espiral",
+       "organizador",
+       "soporte-celular",
+       "gancho-pared",
+       "cortador-galletas",
+       "perilla",
+       "engranaje",
+       "trofeo-cordillera",
+       "caja-electronica",
+       "letras-volumetricas",
+       "ajedrez",
+       "lampara-colgante",
+       "florero-torsion",
+       "reloj-pared",
+       "galvano",
+       "medalla",
+       "soporte-audifonos",
+       "numero-casa",
+       "placa-direccion",
+       "senaletica",
+       "letrero-colgante",
+       "exhibidor-escalonado",
+       "atril",
+       "porta-tarjetas",
+       "base-cartel",
+       "porta-credencial",
+       "sello-texto",
+       "ficha-texto",
+       "maqueta-edificio",
+       "maqueta-casa",
+       "base-maqueta",
+       "soporte-notebook",
+       "soporte-control",
+       "portallaves",
+       "organizador-cables",
+       "macetero-colgante",
+       "portavela-led",
+       "posavasos",
+       "sujetalibros",
+       "jabonera",
+       "porta-lapices",
+       "caja-tapa",
+       "uneta",
+       "colgante-nombre",
+       "marcapaginas",
+       "iman-texto",
+       "tablero-ajedrez",
+       "topper-torta",
+       "adorno-navidad",
+       "recuerdo-evento",
+       "numero-mesa",
+       "molde-figuras",
+       "medallero",
+       "porta-completos",
+       "porta-ovillo",
+       "caja-cartas",
+       "joyero",
+       "anillos-antiestres",
+       "serpiente-articulada",
+       "dragon-articulado",
+       "pulpo-articulado",
+       "pata-mueble",
+       "tope-puerta",
+       "pasacables",
+       "regaton",
+       "tirador",
+       "pomo",
+       "escuadra",
+       "rejilla",
+       "abrazadera-tubo",
+       "separador",
+       "empaquetadura",
+       "portavasos-auto",
+       "cuna-celular-auto",
+       "abrazadera-manubrio",
+       "soporte-casco",
+       "base-caballete",
+       "llavero-patente",
+       "guia-perforacion",
+       "plantilla-radios",
+       "bandeja-pocillos",
+       "porta-herramientas",
+       "porta-brocas",
+       "gridfinity-caja",
+       "gridfinity-base",
+       "placa-identificacion",
+       "tapa-perfil",
+       "golilla",
+       "polea-gt2",
+       "rejilla-circular",
+       "adaptador-tubo",
+       "soporte-equipo",
+       "soporte-vesa",
+       "repisa-redonda",
+       "conector-pvc",
+       "tapa-agujero",
+       "aro-pasamuro",
+       "soporte-router"
+      ]
+     },
+     "valores": {
+      "description": "Parámetros de la pieza; los que falten usan el valor base y los que se salen del rango se ajustan, salvo en soporte-router: ahí se rechazan, porque el par no calzaría. Para soporte-router hay que preguntar las tres medidas del router, sin las antenas. Medidas en mm salvo que se indique otra unidad. Por pieza: llavero-nombre: texto=texto de hasta 14, alto=7-20, borde=redondeado|ovalado|recto; letrero-escritorio: texto=texto de hasta 12, alto=18-55; placa-mascota: texto=texto de hasta 9, fono=texto de hasta 10, opcional, forma=disco|hueso|corazon; macetero-espiral: forma=siete|hexagonal|cuadrada|estriada|redonda, ancho=60-180, alto=50-180, giro=0-120 °; organizador: ancho=60-250, fondo=40-250, alto=15-120, col=1-6, fil=1-4; soporte-celular: ancho=55-120, grosor=8-18; gancho-pared: largo=25-110, ancho=16-50; cortador-galletas: forma=estrella|volantin|corazon|cerro|arbol|casa|gato|hueso|luna|flor|disco, tam=50-120; perilla: d=24-60, perfil=d|redondo|cuadrado, eje=4-10, alto=14-40; engranaje: dientes=8-60, modulo=1-4, alto=4-30, eje=2-12; trofeo-cordillera: texto=texto de hasta 14, alto=90-220; caja-electronica: ancho=30-180, fondo=30-140, alto=12-80, tapa=sin|con; letras-volumetricas: texto=texto de hasta 14, alto=80-180, fondo=15-40; ajedrez: rey=50-84; lampara-colgante: forma=hexagonal|octogonal|estriada|redonda, ancho=140-245, alto=100-240, giro=0-90 °; florero-torsion: puntas=8|4|16, alto=160-240, ancho=80-150, giro=0-150 °; reloj-pared: d=160-245, fondo=cordillera|liso; galvano: titulo=texto de hasta 18, opcional, nombre=texto de hasta 20, detalle=texto de hasta 24, opcional, borde=cordillera|inclinado|recto, alto=120-220; medalla: texto=texto de hasta 10, pie=texto de hasta 16, opcional, simbolo=cerro|estrella|corazon, d=45-90; soporte-audifonos: alto=200-245, ancho=45-90; numero-casa: texto=texto de hasta 5, alto=100-180, fondo=8-30; placa-direccion: numero=texto de hasta 6, calle=texto de hasta 22, opcional, ancho=140-245; senaletica: icono=banos|hombre|mujer|no_fumar|wifi|cafe|estacionamiento|advertencia|flecha_derecha|flecha_izquierda|flecha_arriba, texto=texto de hasta 16, opcional, alto=100-240; letrero-colgante: texto=texto de hasta 14, detalle=texto de hasta 26, opcional, ancho=140-245; exhibidor-escalonado: ancho=80-240, niveles=2-4, fondo=30-60, alto=20-60; atril: ancho=60-240, alto=80-220, grosor=5-40; porta-tarjetas: texto=texto de hasta 20, opcional, fondo=10-50; base-cartel: texto=texto de hasta 20, opcional, ancho=50-240, ranura=0.6-10; porta-credencial: sentido=vertical|horizontal; sello-texto: texto=texto de hasta 16, detalle=texto de hasta 18, opcional, ancho=40-90; ficha-texto: texto=texto de hasta 9, d=25-50; maqueta-edificio: texto=texto de hasta 24, opcional, escala=200|250|500, ancho=8-42 m, fondo=8-40 m, pisos=2-15; maqueta-casa: escala=50|100|200, ancho=5-11 m, largo=5-11 m, pisos=1-2, techo=dos|cuatro|plano; base-maqueta: texto=texto de hasta 28, ancho=80-245, fondo=60-245, alto=14-30; soporte-notebook: alto=60-140, ancho=18-45; soporte-control: ancho=40-110, grosor=40-65; portallaves: texto=texto de hasta 16, opcional, ganchos=3-6, ancho=160-245; organizador-cables: n=2-8, d=3-8; macetero-colgante: ancho=80-180, alto=60-150, lados=6-18; portavela-led: d=60-120, alto=60-160, calado=rombos|rayas; posavasos: relieve=panal|ondas|cordillera, texto=texto de hasta 10, opcional, d=80-110; sujetalibros: alto=120-200, ancho=90-160; jabonera: ancho=90-160, fondo=60-110; porta-lapices: forma=hexagonal|cuadrado|redondo, texto=texto de hasta 10, opcional, ancho=60-110, alto=70-140; caja-tapa: texto=texto de hasta 16, opcional, ancho=40-200, fondo=30-200, alto=15-150; uneta: forma=estandar|jazz|triangulo, texto=texto de hasta 5, opcional, grosor=0.7-1.5; colgante-nombre: texto=texto de hasta 12, alto=7-16; marcapaginas: texto=texto de hasta 16, largo=110-180, ancho=24-45; iman-texto: texto=texto de hasta 12, detalle=texto de hasta 20, opcional, ancho=50-100; tablero-ajedrez: casilla=30-56; topper-torta: texto=texto de hasta 14, detalle=texto de hasta 14, opcional, ancho=100-200; adorno-navidad: forma=esfera|estrella|arbol|corazon, texto=texto de hasta 12, tam=60-110; recuerdo-evento: simbolo=corazon|estrella|cerro|cruz, texto=texto de hasta 16, detalle=texto de hasta 18, opcional, alto=60-120; numero-mesa: texto=texto de hasta 3, detalle=texto de hasta 12, opcional, alto=60-140; molde-figuras: forma=disco|corazon|estrella|hexagono, tam=30-72, prof=8-30, col=1-3, fil=1-3; medallero: texto=texto de hasta 16, detalle=texto de hasta 22, opcional, colgadores=4-8, borde=cordillera|recto, ancho=180-245; porta-completos: n=1-4, ancho=45-58, largo=40-140, alto=30-60; porta-ovillo: d=110-160, alto=65-110; caja-cartas: texto=texto de hasta 12, opcional, cartas=40-100, funda=simple|doble|sin; joyero: texto=texto de hasta 14, opcional, ancho=120-200, fondo=70-130, divisiones=2-4; anillos-antiestres: anillos=2-5, texto=texto de hasta 2, opcional; serpiente-articulada: eslabones=8-15; dragon-articulado: eslabones=8-11; pulpo-articulado: eslabones=2-4; pata-mueble: forma=conica|recta|cuadrada, alto=40-200, d=28-60; tope-puerta: alto=20-45, largo=80-140, ancho=25-60; pasacables: d=40-80, alto=8-40; regaton: montaje=fuera|dentro, forma=redondo|cuadrado, medida=10-60, alto=12-45; tirador: centros=64-224, alto=22-40, ancho=10-22; pomo: forma=hexagonal|liso|estriado, d=20-50, alto=18-35; escuadra: ala=40-150, ancho=18-50, grosor=4-8; rejilla: patron=panal|rayas, ancho=60-245, alto=60-245; abrazadera-tubo: orejas=dos|una, d=6-60, ancho=12-30; separador: tipo=recto|pestana, fuera=8-40, dentro=2.5-30, alto=5-60; empaquetadura: fuera=15-150, dentro=5-144, espesor=1-6; portavasos-auto: auto=60-85, botella=70-105, alto=40-90; cuna-celular-auto: ancho=64-90, grosor=7-18, alto=60-120; abrazadera-manubrio: d=20-36, plataforma=24-70, ancho=16-40; soporte-casco: largo=90-160, ancho=40-90; base-caballete: texto=texto de hasta 10, opcional, d=80-140, alto=10-20; llavero-patente: texto=texto de hasta 9, detalle=texto de hasta 18, opcional, ancho=45-85; guia-perforacion: agujeros=1-6, paso=10-40, borde=8-60, broca=2-12; plantilla-radios: r1=3-45, r2=3-45, r3=3-45, r4=3-45, lado=100-200, espesor=3-12; bandeja-pocillos: forma=redonda|cuadrada, col=1-6, fil=1-6, d=10-36, prof=5-40; porta-herramientas: n=2-8, d=5-22; porta-brocas: inicio=1-6, avance=1|0.5, n=5-13; gridfinity-caja: x=1-5, y=1-5, z=2-12, div=1-6; gridfinity-base: x=1-5, y=1-5; placa-identificacion: texto=texto de hasta 16, detalle=texto de hasta 26, opcional, ancho=50-160; tapa-perfil: forma=rectangular|redondo, ancho=10-120, fondo=10-120, pared=0.8-5, largo=10-30; golilla: forma=redonda|cuadrada, fuera=12-200, dentro=3-150, espesor=1.2-20; polea-gt2: dientes=16-120, correa=6-15, eje=3-12; rejilla-circular: patron=rayas|panal, d=50-210, borde=8-18, cuello=6-40; adaptador-tubo: a=16-160, ajuste_a=dentro|sobre, b=16-160, ajuste_b=dentro|sobre, largo=15-50; soporte-equipo: fondo=25-160, muro=0-60, ancho=30-70, labio=6-24; soporte-vesa: ancho=90-220, grosor=18-70, alto=114-180; repisa-redonda: d=60-160, borde=6-30, cable=10-50, salida=16-70; conector-pvc: vias=3|4, d=16-63, entra=18-55; tapa-agujero: agujero=15-160, borde=4-30, largo=6-40; aro-pasamuro: fuera=60-200, paso=15-120, cuello=3-20; soporte-router: ancho=140-320, fondo=90-220, alto=20-70",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": [
+        "string",
+        "number"
+       ]
+      }
+     },
+     "textos": {
+      "description": "Lista de textos para generar una serie, por ejemplo llaveros con nombres distintos. Se crea una pieza por texto y todas comparten el descuento por cantidad",
+      "maxItems": 45,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 28
+      }
+     },
+     "material": {
+      "description": "pla: rígido, uso interior, hasta 55 °C. petg: repuestos y contacto con agua, hasta 75 °C. asa: exterior y calor, hasta 95 °C. tpu: flexible. resina: miniaturas y detalle fino",
+      "type": "string",
+      "enum": [
+       "pla",
+       "petg",
+       "asa",
+       "tpu",
+       "resina"
+      ]
+     },
+     "color": {
+      "description": "Ids: lapislazuli (azul), copihue (rojo), salar (blanco), carbon (negro), cobre, araucaria (verde), ananuca (amarillo), basalto (gris), atacama (naranjo), transparente. Entre paréntesis, el nombre común",
+      "type": "string",
+      "enum": [
+       "lapislazuli",
+       "copihue",
+       "salar",
+       "carbon",
+       "cobre",
+       "araucaria",
+       "ananuca",
+       "basalto",
+       "atacama",
+       "transparente"
+      ]
+     },
+     "calidad": {
+      "description": "rapida 0,28 mm, normal 0,2 mm, fina 0,12 mm por capa",
+      "type": "string",
+      "enum": [
+       "rapida",
+       "normal",
+       "fina"
+      ]
+     },
+     "resistencia": {
+      "description": "liviana: decorativa. normal: uso general. fuerte: repuestos y piezas con carga. maciza: 100% de relleno",
+      "type": "string",
+      "enum": [
+       "liviana",
+       "normal",
+       "fuerte",
+       "maciza"
+      ]
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "escala": {
+      "description": "1 es tamaño original; 0.5 es la mitad",
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1000
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    },
+    "required": [
+     "pieza"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "preparar_compra",
+   "title": "Preparar la compra",
+   "description": "Reúne una o varias piezas ya cotizadas en un carro y devuelve el total y el enlace donde la persona ingresa su dirección, revisa y paga. No cobra ni crea el pedido.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "piezas": {
+      "minItems": 1,
+      "maxItems": 45,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "pieza": {
+         "type": "string"
+        },
+        "material": {
+         "description": "pla: rígido, uso interior, hasta 55 °C. petg: repuestos y contacto con agua, hasta 75 °C. asa: exterior y calor, hasta 95 °C. tpu: flexible. resina: miniaturas y detalle fino",
+         "type": "string",
+         "enum": [
+          "pla",
+          "petg",
+          "asa",
+          "tpu",
+          "resina"
+         ]
+        },
+        "color": {
+         "description": "Ids: lapislazuli (azul), copihue (rojo), salar (blanco), carbon (negro), cobre, araucaria (verde), ananuca (amarillo), basalto (gris), atacama (naranjo), transparente. Entre paréntesis, el nombre común",
+         "type": "string",
+         "enum": [
+          "lapislazuli",
+          "copihue",
+          "salar",
+          "carbon",
+          "cobre",
+          "araucaria",
+          "ananuca",
+          "basalto",
+          "atacama",
+          "transparente"
+         ]
+        },
+        "calidad": {
+         "description": "rapida 0,28 mm, normal 0,2 mm, fina 0,12 mm por capa",
+         "type": "string",
+         "enum": [
+          "rapida",
+          "normal",
+          "fina"
+         ]
+        },
+        "resistencia": {
+         "description": "liviana: decorativa. normal: uso general. fuerte: repuestos y piezas con carga. maciza: 100% de relleno",
+         "type": "string",
+         "enum": [
+          "liviana",
+          "normal",
+          "fuerte",
+          "maciza"
+         ]
+        },
+        "cantidad": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 500
+        },
+        "escala": {
+         "description": "1 es tamaño original; 0.5 es la mitad",
+         "type": "number",
+         "minimum": 0.01,
+         "maximum": 1000
+        }
+       },
+       "required": [
+        "pieza"
+       ]
+      }
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     },
+     "entrega": {
+      "description": "Retiro en punto o despacho a domicilio",
+      "type": "string",
+      "enum": [
+       "punto",
+       "domicilio"
+      ]
+     }
+    },
+    "required": [
+     "piezas"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "relieve_de_chile",
+   "title": "Relieve 3D de un lugar de Chile",
+   "description": "Genera el relieve de un cerro, volcán, isla o ciudad de Chile con datos públicos de elevación. Una pieza mide de 5 a 24 cm de ancho; con paneles 2 o 3 se genera un mural de 4 o 9 paneles, de hasta 72 cm. Lugares con nombre: Volcán Osorno, Torres del Paine, Volcán Villarrica, Volcán Licancabur, Rapa Nui, Cerro El Plomo, Cerro Manquehue, Cerro San Cristóbal, Cerros de Valparaíso, Cerro La Campana, Volcán Llaima, Volcán Calbuco, Volcán Puntiagudo, Volcán Parinacota, Ojos del Salado, Volcán Antuco, Nevados de Chillán, Volcán Lonquimay, Descabezado Grande, Volcán Lanín, Mocho-Choshuenco, Cerro Castillo, Volcán Corcovado, Volcán San José, Aconcagua, Isla Robinson Crusoe, Valle de la Luna, Cabo de Hornos, Cerro Las Tórtolas, Volcán Tinguiririca, Santiago y la cordillera. Para otros, usar lat y lon. Para marcar una ruta de trekking o bicicleta en una pieza de 6 a 24 cm: con ruta en true devuelve un enlace con la medida, la forma y el texto ya elegidos, donde la persona sube su archivo GPX.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "lugar": {
+      "description": "Nombre de un cerro, volcán, isla o ciudad de Chile, por ejemplo \"Volcán Osorno\"",
+      "type": "string",
+      "maxLength": 80
+     },
+     "lat": {
+      "description": "Latitud, si el lugar no está en la lista",
+      "type": "number",
+      "minimum": -57,
+      "maximum": -17
+     },
+     "lon": {
+      "description": "Longitud, si el lugar no está en la lista",
+      "type": "number",
+      "minimum": -110,
+      "maximum": -66
+     },
+     "ancho_km": {
+      "description": "Ancho del terreno en km. Un cerro: 6 a 15",
+      "type": "number",
+      "minimum": 2,
+      "maximum": 120
+     },
+     "ancho_mm": {
+      "description": "Ancho total en mm. Una pieza: 50 a 240, por defecto 110. Mural: hasta 240 por panel, por defecto 200 por panel",
+      "type": "number",
+      "minimum": 50,
+      "maximum": 720
+     },
+     "exageracion": {
+      "description": "Escala vertical. 1 es la proporción real; entre 1,3 y 2 el relieve se distingue mejor",
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 8
+     },
+     "forma": {
+      "default": "cuadrado",
+      "type": "string",
+      "enum": [
+       "cuadrado",
+       "circulo",
+       "hexagono"
+      ]
+     },
+     "texto": {
+      "description": "Texto en relieve al pie, por ejemplo el nombre del cerro o una fecha. No aplica a murales",
+      "type": "string",
+      "maxLength": 28
+     },
+     "paneles": {
+      "default": 1,
+      "description": "1: una pieza. 2: mural de 2×2 paneles. 3: mural de 3×3 paneles",
+      "anyOf": [
+       {
+        "type": "number",
+        "const": 1
+       },
+       {
+        "type": "number",
+        "const": 2
+       },
+       {
+        "type": "number",
+        "const": 3
+       }
+      ]
+     },
+     "ruta": {
+      "description": "true si la persona quiere marcar su ruta GPX. No se envían coordenadas ni el archivo: la respuesta es un enlace a la página, que centra el terreno en la ruta. No requiere lugar",
+      "type": "boolean"
+     },
+     "color": {
+      "description": "Ids: lapislazuli (azul), copihue (rojo), salar (blanco), carbon (negro), cobre, araucaria (verde), ananuca (amarillo), basalto (gris), atacama (naranjo), transparente. Entre paréntesis, el nombre común",
+      "type": "string",
+      "enum": [
+       "lapislazuli",
+       "copihue",
+       "salar",
+       "carbon",
+       "cobre",
+       "araucaria",
+       "ananuca",
+       "basalto",
+       "atacama",
+       "transparente"
+      ]
+     },
+     "cantidad": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "subir_modelo_3d",
+   "title": "Subir un modelo 3D",
+   "description": "Muestra una tarjeta donde la persona arrastra un archivo STL, 3MF, OBJ o STEP que tiene en su equipo, y entrega un enlace para subirlo en la página de Makio. Al subirlo se ven las medidas, los avisos de fabricación y el precio.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "comuna": {
+      "description": "Comuna de Chile para calcular el despacho, por ejemplo Ñuñoa o Puerto Varas",
+      "type": "string",
+      "maxLength": 60
+     },
+     "taller": {
+      "description": "Taller específico que pidió la persona. El precio es mayor, desde $24.990, y el trabajo queda sujeto a confirmación. Sin este dato, Makio asigna el taller",
+      "type": "string",
+      "enum": [
+       "rabbit-hole",
+       "3dfab",
+       "primible",
+       "siru",
+       "3dworks",
+       "taller-3d-rl",
+       "fabrica-3d",
+       "tercer-plano",
+       "mechatronicstore",
+       "rebot",
+       "trokilab"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://makio/pieza.html",
+   "name": "Vista 3D de la pieza",
+   "mimeType": "text/html;profile=mcp-app",
+   "description": "Visor 3D con precio, materiales y compra"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "imprimir_en_chile",
+   "title": "Imprimir una pieza en Chile",
+   "description": "Genera o carga una pieza, recomienda el material y calcula el precio con despacho"
+  }
+ ]
+}

@@ -1,0 +1,444 @@
+{
+ "server": "Shelf Travel",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "build_itinerary_link",
+   "title": "Shelf Travel: link to a customised itinerary",
+   "description": "Make a short link that opens the itinerary you and the user settled on: the start date, the number of travellers, the language, and the places of each day in order. The answer has the estimated cost per person and in total for that plan and group size, the same as the app shows. Start from a course returned by seoulshelf_search_courses or tripshelf_search_courses and send only the days that changed. Call it when the user has changed a course, wants the cost for their own group size or dates, or wants a link to keep or share. If the user has not said how many people are travelling, ask before calling. Places must be ones the app knows (names from the get_course_detail results work, in any supported language). Do not put names, contacts or other personal details in any field. The link can be opened by anyone who has it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "course_id": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "description": "The course the plan is based on: course_id from seoulshelf_search_courses or tripshelf_search_courses"
+     },
+     "party_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "description": "Number of travellers. Ask the user if they have not said."
+     },
+     "start_date": {
+      "type": "string",
+      "maxLength": 10,
+      "pattern": "^20\\d\\d-\\d\\d-\\d\\d$",
+      "description": "First day of the trip, YYYY-MM-DD. Without it the example date of the course is used."
+     },
+     "trip_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 14,
+      "description": "Length of the trip in days, when it differs from the course. A shorter trip drops the last days. For a longer trip, send days for the added ones."
+     },
+     "days": {
+      "type": "array",
+      "maxItems": 14,
+      "description": "Only the days that changed. Each one replaces the whole day. Days left out stay as in the course.",
+      "items": {
+       "type": "object",
+       "required": [
+        "day",
+        "places"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "day": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 14,
+         "description": "1 = first day"
+        },
+        "places": {
+         "type": "array",
+         "maxItems": 4,
+         "items": {
+          "type": "string",
+          "maxLength": 120
+         },
+         "description": "Every place of that day in visiting order, meals included, up to 4. All in one city."
+        }
+       }
+      }
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ko",
+       "ja",
+       "zh-CN",
+       "zh-TW",
+       "es",
+       "ar",
+       "fr",
+       "pt"
+      ],
+      "description": "Language the link opens in. Use the language of the conversation. Default en."
+     }
+    },
+    "required": [
+     "course_id",
+     "party_size"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_booking_links",
+   "title": "Shelf Travel: booking links for one itinerary",
+   "description": "Get the booking links for the places to stay, tours and tickets in one itinerary, in Korea or abroad. Use it when the user wants to book or compare prices for a course returned by seoulshelf_search_courses or tripshelf_search_courses. Each row has the place, the days it is used, a page that lists the sellers, and the official link when there is one. Live prices and availability are not included, and this tool does not know which seller is cheapest. Open booking_page to see the listed sellers, and official_booking_url or official_url to check the official price. booking_page has affiliate links: say so when you share it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "course_id": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "description": "course_id from seoulshelf_search_courses or tripshelf_search_courses"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "stay",
+       "activity"
+      ],
+      "description": "stay = accommodation only, activity = tours, tickets and restaurants only. Leave out for both."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ko",
+       "ja",
+       "zh-CN",
+       "zh-TW",
+       "es",
+       "ar",
+       "fr",
+       "pt"
+      ],
+      "description": "Language of names and links. Default en."
+     }
+    },
+    "required": [
+     "course_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_duty_free_rules",
+   "title": "Duty-free limits, declaration and tax refund",
+   "description": "Get duty-free limits for a trip between two countries: what a visitor may bring into the destination, what a resident may bring back home, alcohol and tobacco limits, banned items, the arrival or customs form, what happens over the limit, and VAT refund rules for shopping. Covered: Korea, Japan, China, Taiwan, Hong Kong, Thailand, Vietnam, Singapore, Philippines, Laos, European Union, France, Switzerland, United States, Canada, United Kingdom, Australia. Other EU members use the general EU rules. Text comes from official customs guidance, with links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Country the traveller visits. Name in any of the supported languages, or a code such as JP."
+     },
+     "from": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Country the traveller lives in and goes back to. Leave out to get only the arrival rules."
+     },
+     "item": {
+      "type": "string",
+      "enum": [
+       "all",
+       "goods",
+       "alcohol",
+       "tobacco",
+       "restricted",
+       "entry_form",
+       "tax_refund"
+      ],
+      "description": "Limit the answer to one topic. Default all."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ko",
+       "ja",
+       "zh-CN",
+       "zh-TW",
+       "es",
+       "ar",
+       "fr",
+       "pt"
+      ],
+      "description": "Language of the rules. Default en."
+     }
+    },
+    "required": [
+     "to"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "seoulshelf_get_course_detail",
+   "title": "Seoul Shelf: one itinerary in detail",
+   "description": "Get one itinerary returned by seoulshelf_search_courses: every stop with start and end times, travel mode and minutes between stops, opening hours, official links and a page with affiliate booking links, where to stay, and an estimated cost breakdown. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Share the open_in_app link so the user can edit the plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "course_id": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "description": "course_id from seoulshelf_search_courses"
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ko",
+       "ja",
+       "zh-CN",
+       "zh-TW",
+       "es",
+       "ar",
+       "fr",
+       "pt"
+      ],
+      "description": "Language of names and links. Default en."
+     }
+    },
+    "required": [
+     "course_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "seoulshelf_search_courses",
+   "title": "Seoul Shelf: find itineraries",
+   "description": "Find ready-made day-by-day travel itineraries in South Korea (270 courses). Give a place, a theme, or both. Returns up to 8 courses with length, estimated cost per person and in total, and a link that opens the same plan in the free Seoul Shelf planner. Covered: Seoul, Busan, Jeju, Gyeongju, Andong, Jeonju, Gangneung, Sokcho, Suwon, Incheon and Ganghwa, Daejeon, Daegu, Yeosu, Tongyeong, Geoje, Mokpo, Chuncheon, Danyang, Gunsan, Damyang, Pohang, Yangyang, Pyeongchang, Ulleungdo. Costs are estimates. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Dietary needs and allergies are not checked here: tell the user to set them in the app.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "place": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Korean city or region. Example: Busan. Any of the supported languages works."
+     },
+     "theme": {
+      "type": "string",
+      "enum": [
+       "art",
+       "beach",
+       "budget",
+       "culture",
+       "family",
+       "first_time",
+       "food",
+       "kpop",
+       "local",
+       "nature",
+       "night",
+       "photo",
+       "rainy_day",
+       "shopping",
+       "slow",
+       "solo"
+      ],
+      "description": "Kind of trip. family = with children, rainy_day = mostly indoors, slow = relaxed pace."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 14,
+      "description": "Length of the trip in days. 1 = day trip."
+     },
+     "max_krw_per_person": {
+      "type": "integer",
+      "minimum": 10000,
+      "maximum": 100000000,
+      "description": "Budget per person for the whole trip in South Korean won, without flights. Compared with the per-person cost for 2 travellers sharing 1 room."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "How many courses to return. Default 5."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ko",
+       "ja",
+       "zh-CN",
+       "zh-TW",
+       "es",
+       "ar",
+       "fr",
+       "pt"
+      ],
+      "description": "Language of names and links. Default en."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "tripshelf_get_course_detail",
+   "title": "TripShelf: one itinerary in detail",
+   "description": "Get one itinerary returned by tripshelf_search_courses: every stop with start and end times, travel mode and minutes between stops, opening hours, official links and a page with affiliate booking links, where to stay, and an estimated cost breakdown. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Share the open_in_app link so the user can edit the plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "course_id": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "description": "course_id from tripshelf_search_courses"
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ko",
+       "ja",
+       "zh-CN",
+       "zh-TW",
+       "es",
+       "ar",
+       "fr",
+       "pt"
+      ],
+      "description": "Language of names and links. Default en."
+     }
+    },
+    "required": [
+     "course_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "tripshelf_search_courses",
+   "title": "TripShelf: find itineraries",
+   "description": "Find ready-made day-by-day travel itineraries outside Korea (more than 650 courses). Give a place, a theme, or both. Returns up to 8 courses with length, estimated cost per person and in total, and a link that opens the same plan in the free TripShelf planner. Covered countries and cities: Vietnam (Da Nang, Nha Trang, Phu Quoc, Hanoi, Ho Chi Minh City); Japan (Tokyo, Osaka & Kyoto, Fukuoka, Sapporo, Okinawa, Shizuoka); China (Shanghai, Beijing, Chengdu, Zhangjiajie, Qingdao); Taiwan (Taipei, Kaohsiung, Taichung, Hualien, Tainan); Philippines (Manila, Cebu, Boracay, Palawan·El Nido, Bohol); Laos (Luang Prabang, Vang Vieng, Vientiane, Pakse, Si Phan Don 4000 Islands); Thailand (Bangkok, Chiang Mai, Phuket); Singapore (Singapore); Hong Kong (Hong Kong); France (Paris, Nice); Italy (Rome, Florence, Venice); Spain (Barcelona, Madrid); Czech Republic (Prague, Český Krumlov); Germany (Munich, Berlin); Switzerland (Interlaken, Lucerne); Austria (Vienna, Salzburg & Hallstatt); Portugal (Lisbon, Porto); Europe (multi-country) (Paris, Rome, Barcelona, Prague, London); USA (New York, Los Angeles, San Francisco, Las Vegas, Hawaii); Canada (Vancouver, Banff & Rockies, Toronto, Quebec City, Montreal); United Kingdom (London, Edinburgh, Highlands & Isle of Skye, Glasgow, Oxford · Bath · Cotswolds); Australia (Sydney, Melbourne, Gold Coast & Brisbane, Cairns, Perth). Costs are estimates. Costs are always worked out for 2 travellers sharing 1 room. If the user has not said how many people are going, ask before quoting a cost. For any other group size, say that the figures are for 2, do not multiply or divide them, and tell the user to change the group size in the app for a new total. Dietary needs and allergies are not checked here: tell the user to set them in the app.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "place": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Country or city. Example: Tokyo, Vietnam. Any of the supported languages works."
+     },
+     "theme": {
+      "type": "string",
+      "enum": [
+       "art",
+       "beach",
+       "budget",
+       "culture",
+       "family",
+       "first_time",
+       "food",
+       "golf",
+       "hot_spring",
+       "local",
+       "nature",
+       "night",
+       "photo",
+       "rainy_day",
+       "shopping",
+       "slow",
+       "solo"
+      ],
+      "description": "Kind of trip. family = with children, rainy_day = mostly indoors, slow = relaxed pace."
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 14,
+      "description": "Length of the trip in days. 1 = day trip."
+     },
+     "max_krw_per_person": {
+      "type": "integer",
+      "minimum": 10000,
+      "maximum": 100000000,
+      "description": "Budget per person for the whole trip in South Korean won, without flights. Compared with the per-person cost for 2 travellers sharing 1 room."
+     },
+     "no_rental_car": {
+      "type": "boolean",
+      "description": "true to leave out courses with rental-car days."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "How many courses to return. Default 5."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ko",
+       "ja",
+       "zh-CN",
+       "zh-TW",
+       "es",
+       "ar",
+       "fr",
+       "pt"
+      ],
+      "description": "Language of names and links. Default en."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

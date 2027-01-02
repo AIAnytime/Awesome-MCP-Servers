@@ -1,0 +1,374 @@
+{
+ "server": "SCOUT MCP",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "scout_ab_showdown",
+   "description": "Run a head-to-head Option A vs Option B showdown with the exact same skeptical US buyer panel (two pricing tiers, two hero headlines, two feature specs, or your URL vs a competitor URL). Returns forced-choice winner, vote split, buyer-by-buyer rationale, flip conditions, hybrid rewrites, and a 1200x630 A vs B PNG battle card.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "option_a": {
+      "type": "string",
+      "description": "Option A text, pricing tier, headline, or URL."
+     },
+     "option_b": {
+      "type": "string",
+      "description": "Option B text, pricing tier, headline, or competitor URL."
+     },
+     "context": {
+      "type": "string",
+      "description": "Optional product or target-market context."
+     },
+     "audience_id": {
+      "type": "string",
+      "enum": [
+       "us_smb_saas",
+       "us_founders",
+       "us_midmarket",
+       "us_consumers",
+       "custom"
+      ],
+      "default": "us_smb_saas"
+     },
+     "custom_audience": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ja",
+       "zh"
+      ],
+      "default": "en"
+     }
+    },
+    "required": [
+     "option_a",
+     "option_b"
+    ]
+   }
+  },
+  {
+   "name": "scout_audit_diff",
+   "description": "Audit a pre-deploy pricing/landing page git diff or Before vs After copy change directly against skeptical US buyers (no public URL needed). Extracts changed copy from unified git diff or explicit before/after text and returns a SHIP IT / ITERATE / BLOCK MERGE decision, buyer vote split, objections, and optional GitHub PR comment with PNG scorecard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "diff": {
+      "type": "string",
+      "description": "Raw unified `git diff` output of pricing/landing files (alternative to providing before + after)."
+     },
+     "before": {
+      "type": "string",
+      "description": "Current live pricing/copy text before this change."
+     },
+     "after": {
+      "type": "string",
+      "description": "Proposed new pricing/copy text in this PR or draft."
+     },
+     "context": {
+      "type": "string",
+      "description": "Short product/page context (e.g. 'Pricing tier table PR for B2B SaaS')."
+     },
+     "audience_id": {
+      "type": "string",
+      "enum": [
+       "us_smb_saas",
+       "us_founders",
+       "us_midmarket",
+       "us_consumers",
+       "custom"
+      ],
+      "default": "us_smb_saas"
+     },
+     "audience": {
+      "type": "string",
+      "description": "Shorthand alias for audience_id or custom buyer segment."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "pr_comment"
+      ],
+      "default": "markdown"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ja",
+       "zh"
+      ],
+      "default": "en"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "scout_get_report",
+   "description": "Retrieve a complete SCOUT Buyer Pulse, A/B Showdown, or Full Deep Study report formatted as clean executive Markdown directly inside the agent (plus structured JSON and shareable web links).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "report_id": {
+      "type": "string",
+      "description": "Pulse/AB slug (e.g. 'g9net7sgk9') or deep study plan_id."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "pr_comment",
+       "fix_prompt"
+      ],
+      "default": "markdown",
+      "description": "Output format: executive Markdown (default), GitHub PR comment with PNG scorecard, or coding-agent Fix Prompt."
+     }
+    },
+    "required": [
+     "report_id"
+    ]
+   }
+  },
+  {
+   "name": "scout_interrogate_buyers",
+   "description": "Ask a live follow-up question or pitch a revised price/guarantee/copy directly to one buyer or the whole panel from a previous scout_roast_buyers or scout_ab_showdown run. Watch buyer verdicts & Readiness Score update in real time (~3s).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "The slug returned by scout_roast_buyers or scout_ab_showdown."
+     },
+     "question": {
+      "type": "string",
+      "description": "Your follow-up question or revised offer to test live."
+     },
+     "target_persona": {
+      "type": "string",
+      "description": "Optional exact buyer name (e.g. 'Maya Chen') to interrogate 1-on-1; omit to ask all buyers."
+     }
+    },
+    "required": [
+     "slug",
+     "question"
+    ]
+   }
+  },
+  {
+   "name": "scout_launch_deep_study",
+   "description": "Launch a full multi-stage Census-grounded SCOUT study (10-300 buyers: interviews, focus groups, or surveys) using your SCOUT account credits. Requires a sk_scout_... API key. Poll completion with scout_get_report.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "description": "Concrete research question or decision to validate."
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "default": [
+       "US"
+      ],
+      "description": "Markets to sample (US, UK, DE, FR, CN)."
+     },
+     "audience_id": {
+      "type": "string",
+      "enum": [
+       "us_smb_saas",
+       "us_founders",
+       "us_midmarket",
+       "us_consumers",
+       "custom"
+      ],
+      "default": "us_smb_saas"
+     },
+     "audience_groups": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional 1-4 custom audience group descriptions."
+     },
+     "methods": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "idi",
+        "focus_group",
+        "survey"
+       ]
+      },
+      "default": [
+       "idi"
+      ]
+     },
+     "idi_count": {
+      "type": "integer",
+      "default": 10
+     },
+     "survey_count": {
+      "type": "integer",
+      "default": 100
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ja",
+       "zh"
+      ],
+      "default": "en"
+     }
+    },
+    "required": [
+     "topic"
+    ]
+   }
+  },
+  {
+   "name": "scout_list_history",
+   "description": "List recent Buyer Pulses, A/B Showdowns, and Deep Studies (user's own history when authenticated with an API key, or recent public benchmark teardowns in zero-key sandbox mode).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 20
+     }
+    }
+   }
+  },
+  {
+   "name": "scout_roast_buyers",
+   "description": "Run an instant (~7s) adversarial US buyer reaction & conversion roast on a website URL, pricing page, product copy, or feature pitch. Returns a Markdown Decision Report with Readiness Score (0-100), buyer verbatims, dealbreakers, Before->After copy/pricing rewrites, Mom-Test questions, and a shareable report URL + PNG scorecard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "description": "Pricing question, feature pitch, or URL + evaluation focus (optional if url is provided)."
+     },
+     "url": {
+      "type": "string",
+      "description": "Optional public webpage or pricing URL to fetch and analyze live."
+     },
+     "audience_id": {
+      "type": "string",
+      "enum": [
+       "us_smb_saas",
+       "us_founders",
+       "us_midmarket",
+       "us_consumers",
+       "custom"
+      ],
+      "default": "us_smb_saas",
+      "description": "North America target buyer panel."
+     },
+     "custom_audience": {
+      "type": "string",
+      "description": "Optional exact buyer segment description (e.g. 'Series A DevTools CTOs in the US')."
+     },
+     "audience": {
+      "type": "string",
+      "description": "Shorthand alias for audience_id or custom_audience."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "pr_comment"
+      ],
+      "default": "markdown",
+      "description": "Return executive Markdown (default) or a GitHub PR review comment with embedded PNG scorecard."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ja",
+       "zh"
+      ],
+      "default": "en"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "scout_simulate_persona",
+   "description": "Stateless single-buyer psychological simulator (scout-buyer-1). Pass any buyer profile and stimulus (pricing tier, headline, sales pitch, ad, or message) to receive separated unfiltered inner monologue (`think`), spoken reply (`say`), concrete `next_action`, `verdict`, and `purchase_intent_score` (0-100) in ~2 seconds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "profile": {
+      "type": "string",
+      "description": "Who this buyer is (role, company size, budget pressure, habits, skepticism)."
+     },
+     "stimulus": {
+      "type": "string",
+      "description": "The product offer, pricing page excerpt, email, or question they are reacting to."
+     },
+     "history": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Optional prior conversation items [{type, content}] for multi-turn simulation."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "ja",
+       "zh"
+      ],
+      "default": "en"
+     }
+    },
+    "required": [
+     "profile",
+     "stimulus"
+    ]
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "scout://audiences",
+   "name": "North America Buyer Panels",
+   "description": "Available target buyer presets and persona lenses for SCOUT evaluations.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "scout://featured-roasts",
+   "name": "Recent Public Buyer Teardowns",
+   "description": "Recent real buyer roasts and A/B showdowns generated on SCOUT.",
+   "mimeType": "application/json"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "roast-pricing",
+   "description": "Roast a URL, pricing table, or landing page with skeptical US buyers and iteratively fix objections until Readiness >= 75."
+  },
+  {
+   "name": "ab-showdown",
+   "description": "Pit Option A vs Option B (two pricing tiers, hero headlines, or competitor URLs) head-to-head with the same US buyer panel."
+  },
+  {
+   "name": "pr-buyer-review",
+   "description": "Review pricing/landing changes in the current branch from skeptical US buyers and generate a GitHub PR comment with a 1200x630 scorecard PNG."
+  }
+ ]
+}

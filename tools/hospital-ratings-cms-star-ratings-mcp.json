@@ -1,0 +1,157 @@
+{
+ "server": "Hospital Ratings CMS Star Ratings MCP",
+ "checked": "2026-12-03",
+ "tools": [
+  {
+   "name": "hospital_compare",
+   "title": "Compare hospitals",
+   "description": "Compare 2 to 5 hospitals side by side on CMS overall stars, patient survey stars, the share of patients rating it 9 or 10 and who would recommend it, ER median time, left before being seen, sepsis care and mortality, safety and readmission measures better or worse than national. Names which hospital leads each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hospitals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "facility_id": {
+         "type": "string",
+         "description": "CMS facility id (CCN), 6 characters such as 220071. Best when known (hospital_search returns it)."
+        },
+        "name": {
+         "type": "string",
+         "description": "Hospital name or part of it, such as \"Mass General\" or \"Brigham and Women's\"."
+        },
+        "state": {
+         "type": "string",
+         "description": "State code or name. Narrows a name lookup."
+        },
+        "city": {
+         "type": "string",
+         "description": "City. Narrows a name lookup."
+        }
+       },
+       "additionalProperties": false
+      },
+      "minItems": 2,
+      "maxItems": 5,
+      "description": "2 to 5 hospitals, each { facility_id } or { name, state } (city optional)."
+     }
+    },
+    "required": [
+     "hospitals"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "hospital_ratings",
+   "title": "Hospital star rating and quality detail",
+   "description": "Full CMS Care Compare ratings for one hospital (by facility id, or name with state or city): overall star rating with the reason when unrated; how many mortality, safety and readmission measures are better, no different or worse than the national rate; HCAHPS patient survey stars overall and by topic (nurses, doctors, cleanliness, quiet, discharge), share rating it 9 or 10 and who would recommend it against national; ER median time from arrival to leaving, left without being seen, sepsis care and staff flu vaccination, each against the state and national average.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "facility_id": {
+      "type": "string",
+      "description": "CMS facility id (CCN), 6 characters such as 220071. Best when known (hospital_search returns it)."
+     },
+     "name": {
+      "type": "string",
+      "description": "Hospital name or part of it, such as \"Mass General\" or \"Brigham and Women's\"."
+     },
+     "state": {
+      "type": "string",
+      "description": "State code or name. Narrows a name lookup."
+     },
+     "city": {
+      "type": "string",
+      "description": "City. Narrows a name lookup."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "hospital_search",
+   "title": "Find and rank hospitals",
+   "description": "Find US hospitals by state, city, county, ZIP code (5 digits, or a 3-digit prefix for the area) or name, with each hospital's CMS overall star rating (1 to 5), HCAHPS patient survey summary stars, type, ownership and ER availability. Best rated first, with the count at each star level. Filter by type, minimum stars or emergency services.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "State code or name, such as MA or Massachusetts."
+     },
+     "city": {
+      "type": "string",
+      "description": "City, such as Boston."
+     },
+     "zip": {
+      "type": "string",
+      "description": "ZIP code (02114) or a 3-digit ZIP prefix for the surrounding area (021)."
+     },
+     "county": {
+      "type": "string",
+      "description": "County (needs state), such as Suffolk."
+     },
+     "name": {
+      "type": "string",
+      "description": "Part of the hospital name."
+     },
+     "hospital_type": {
+      "type": "string",
+      "enum": [
+       "all",
+       "acute",
+       "critical_access",
+       "childrens",
+       "psychiatric",
+       "va",
+       "dod",
+       "cancer"
+      ],
+      "description": "Hospital type. Default all."
+     },
+     "min_stars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Only hospitals with at least this overall star rating."
+     },
+     "emergency_services": {
+      "type": "boolean",
+      "description": "Only hospitals with an emergency department."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "How many hospitals to list, 1 to 50. Default 20."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

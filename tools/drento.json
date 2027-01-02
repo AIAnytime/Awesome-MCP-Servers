@@ -1,0 +1,1789 @@
+{
+ "server": "Drento",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "drento_advisor_chat",
+   "title": "Chat with Advisor",
+   "description": "Stream a chat reply from Spark, the Drento product advisor. Spark answers questions about the project, suggests improvements, and reviews the blueprint or design system. Use this whenever the user wants advice, feedback, or a second opinion on their project. Streams partial text via notifications/message.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "message"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_answer_journey_stop",
+   "title": "Answer Journey Stop",
+   "description": "Approve a stop (the plan or the look) of a Drento project's one-prompt journey, on the user's behalf. Call this ONLY when the user has explicitly told you to approve that stop, for example after you showed them the plan or the look and they said to go ahead. Never call it on your own initiative, never to get past a stop, and never because the journey seems stuck. Set `userApproved` to true only when the user said so in this conversation. The journey must be waiting at the stop you name: read it first with drento_get_journey_status. For stop_look the look must already be confirmed with drento_confirm_design_system, which also needs the user's approval (a drento_build_app build confirms the look itself and never waits here). This tool never turns Auto on and never resumes a paused journey.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "stop",
+     "userApproved"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "stop": {
+      "type": "string",
+      "enum": [
+       "stop_plan",
+       "stop_look"
+      ],
+      "description": "The stop the journey is waiting at: stop_plan (approve the plan) or stop_look (approve the look)."
+     },
+     "userApproved": {
+      "const": true,
+      "description": "Must be true, and only when the user told you in this conversation to approve this stop."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_confirm_design_system",
+   "title": "Confirm Design System",
+   "description": "Confirm a Drento project's look (colors, fonts, corner radius, style direction) on the user's behalf AFTER the user has seen the proposed look and approved it. Call this only when the user says yes to the proposal (for example after drento_generate_design_html or drento_generate_wireframe returned status needs_confirmation). Outside a drento_build_app build, never call it on your own initiative or to get past that status (drento_build_app confirms the recommended look itself, and the look stays editable afterwards). Pass `edits` with only the changes the user asked for: mode (light or dark), colorOptionIndex / fontOptionIndex to pick a listed option, single colors as #RRGGBB, radiusScale in px, or aestheticDirection, drawingStyle (how brand drawings are drawn; the proposal shows the current one), imagery (photographic or illustrated pictures; the proposal shows the current one), or shadowDepth (flat, soft or deep). Colors are used exactly as the user picks them. After confirming, Drento builds the style details automatically (right away, or when the first design starts), and for a project with wireframes on also the screen layout plan (a project with wireframes off skips it); then run the design or wireframe tool again. For some projects it also starts a brand drawing (a character or product drawing) in the background. `brandDrawing` then reports it: status queued, running, retrying, done, failed, or skipped with a `code` (for example insufficient_scope or insufficient_credits; the look is confirmed either way). While it runs, drento_generate_design_html answers brand_drawing_pending: wait a minute and call it again. When the setup after the confirm runs in the background, the answer has status queued with a job id: the look is confirmed, but wait until the setup is saved before generating; if brandDrawingAfterSetup is true, call this tool again with no edits once it is saved to start the brand drawing.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "edits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Only the changes the user asked for. Omit to confirm the proposal as shown.",
+      "properties": {
+       "mode": {
+        "type": "string",
+        "enum": [
+         "light",
+         "dark"
+        ],
+        "description": "Show the look in its light or dark version (applied before any color choice)"
+       },
+       "colorOptionIndex": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9,
+        "description": "Pick one of the proposal's color options"
+       },
+       "fontOptionIndex": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9,
+        "description": "Pick one of the proposal's font options"
+       },
+       "colors": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Set single palette colors, as #RRGGBB",
+        "properties": {
+         "primary": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "primaryForeground": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "secondary": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "background": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "surface": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "text": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "textMuted": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "border": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "success": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "destructive": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "surfaceRaised": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "surfaceSunken": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "textInverse": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "accentForeground": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         },
+         "focusRing": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+         }
+        }
+       },
+       "radiusScale": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "none",
+         "sm",
+         "md",
+         "lg",
+         "pill"
+        ],
+        "description": "Corner radius steps in px. Very small values are raised to a soft-corner minimum.",
+        "properties": {
+         "none": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+         },
+         "sm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+         },
+         "md": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+         },
+         "lg": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+         },
+         "pill": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+         }
+        }
+       },
+       "aestheticDirection": {
+        "type": "string",
+        "enum": [
+         "minimal",
+         "editorial",
+         "brutalist",
+         "maximalist",
+         "glass",
+         "clay-skeuomorphic",
+         "dark-cinematic",
+         "retro",
+         "geometric",
+         "organic",
+         "neo-futurist"
+        ]
+       },
+       "drawingStyle": {
+        "type": "string",
+        "enum": [
+         "flat",
+         "line-art",
+         "hand-drawn",
+         "soft-shaded",
+         "glossy",
+         "lifelike"
+        ],
+        "description": "How the brand drawings are drawn (the proposal's `drawingStyleId` shows the current one). Needs a brand with a drawing plan."
+       },
+       "imagery": {
+        "type": "string",
+        "enum": [
+         "illustrated",
+         "photographic"
+        ],
+        "description": "Whether the brand's pictures are photographic or illustrated (the proposal's `imagery` shows the current one). Needs a brand with a drawing plan. Drawings already made are kept."
+       },
+       "shadowDepth": {
+        "type": "string",
+        "enum": [
+         "flat",
+         "soft",
+         "deep"
+        ],
+        "description": "How deep the shadows are: flat (none), soft or deep. Pages pick it up the next time they are styled. Refused (nothing is confirmed) when this account cannot change it yet."
+       }
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_create_project",
+   "title": "Create Project",
+   "description": "Create a new Drento project with an idea and target platform (website or mobile). Use this when the user says 'start a new project for X', 'create an app idea about Y', or 'I want to build Z'. Returns the new project's id, whether wireframes are on, and a resource_link to its state. New projects go straight from the blueprint to designs: wireframes are an optional extra step, off unless `wireframes` is true. Wireframes can be switched later with drento_set_wireframe_mode, which deletes the project's generated designs. `tier` sets the project's quality (fast, pro or ultra); leave it out to use the account's default. On an account with no plan and no pack credits, projects are always created at fast. Change it later with drento_set_project_tier.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "idea"
+    ],
+    "properties": {
+     "idea": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plain-English app idea"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "website",
+       "mobile"
+      ],
+      "default": "website"
+     },
+     "appName": {
+      "type": "string",
+      "description": "Optional project display name"
+     },
+     "wireframes": {
+      "type": "boolean",
+      "default": false,
+      "description": "Add the optional wireframe step to this project. Leave it off to design every page straight from the blueprint (the default)."
+     },
+     "tier": {
+      "type": "string",
+      "enum": [
+       "fast",
+       "pro",
+       "ultra"
+      ],
+      "description": "The project's quality: fast, pro or ultra. Omit it to use the account's default. Pro and Ultra cost more credits per step. Pro needs a plan or a credit pack; Ultra needs Creator or Studio."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_delete_logo",
+   "title": "Delete Logo",
+   "description": "Remove the saved logo from a Drento project. Destructive — cannot be undone. Use this when the user says 'remove the logo', 'clear the brand mark', or 'delete the current logo'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_delete_node",
+   "title": "Delete Blueprint Node",
+   "description": "Remove a blueprint node and all its descendants. Also removes the node's generated wireframes and designs. Destructive — only call when the user explicitly says 'delete this page', 'remove the node', or similar.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_delete_project",
+   "title": "Delete Project",
+   "description": "Permanently delete a Drento project and all of its generated artifacts (blueprint, designs, logos, and wireframes if it has any). Destructive — cannot be undone. Use this only when the user explicitly says 'delete project X' or 'remove this project'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_edit_node",
+   "title": "Edit Blueprint Node",
+   "description": "Modify an existing blueprint node — change its name, description, or type. Use this when the user says 'rename this page', 'change the description', or 'turn this into a modal'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "nodeType": {
+      "type": "string",
+      "enum": [
+       "page",
+       "view",
+       "modal",
+       "section"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_expand_node",
+   "title": "Expand Blueprint Node",
+   "description": "Generate child nodes under an existing blueprint node — sub-pages, views, or modals. Use this when the user says 'expand this page', 'add sub-pages', or 'flesh out this node'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "instructions": {
+      "type": "string",
+      "description": "Optional plain-English hint for the expansion"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_generate_blueprint",
+   "title": "Generate Blueprint",
+   "description": "Generate the full app-architecture blueprint for a Drento project — pages, views, modals, sections. Reads the project's idea and platform, then produces a tree of nodes. Use this when the user asks to 'design the app structure', 'generate the blueprint', or 'plan out the pages of my project'. Long-running (10-30s) — emits progress notifications.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_generate_brand_identity",
+   "title": "Generate Brand Identity",
+   "description": "Generate ONLY the brand identity for a Drento project — color palette, typography, and design personality (no style details or logo). Faster than a full design system. Use this when the user says 'generate the brand identity', 'pick colors and fonts', or 'set the brand look' without touching the style details. The result is a PROPOSAL the user has not confirmed yet: show the colors, fonts, corner radius and style direction to the user, and call drento_confirm_design_system (with any edits they ask for) only once they approve. Designs and wireframes are not generated until then. For a whole app with no stops, use drento_build_app when it is listed: it confirms the recommended look itself, and the look stays editable afterwards.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_generate_design_html",
+   "title": "Generate Design HTML",
+   "description": "Generate high-fidelity design HTML for a node, styled with the project's design system. This is the current design tool. Needs a design system the USER has confirmed. Projects go from the blueprint straight to designs by default: when the project's `wireframesEnabled` is false (see drento_get_project) the page is designed from the blueprint, and no wireframe is needed. Only when `wireframesEnabled` is true does the page need a wireframe first (call drento_generate_wireframe). Each call designs one page and returns a link to the saved design; to look at the finished page, read its code with drento_get_design_html and see it as a picture with drento_get_design_image. If the user has not confirmed the project's look (colors, fonts, corner radius, style direction), nothing is generated: the tool returns status needs_confirmation with a proposed look. Show it to the user and, once they approve, call drento_confirm_design_system (with any edits they asked for), then call this tool again. For a whole app with no stops, use drento_build_app when it is listed: it confirms the recommended look itself, and the look stays editable afterwards. Style details are built automatically. Long-running (30s+), emits progress notifications. While the project's brand drawing is still being made in the background, the tool answers brand_drawing_pending: wait a minute and call it again. If that drawing failed, the page is designed without it and `brandDrawing` says so. When the project's drawings are made on demand, the design never waits for a drawing: `brandDrawing` names the drawings the saved page uses and says whether they are queued, deferred until the drawing that is running now ends, or skipped (with a code); the page shows a placeholder until they land. If any picture is still missing after the design is saved, call drento_generate_node_assets for that node. Calling it for a page that already has a saved design makes nothing and charges nothing: it answers status already_designed (with updatedAt and the design link). Pass regenerate true only when the user wants a new design in its place; that is a new, charged run. If a design job for the page is already queued or running (from any client), it answers status already_running with that job's id instead of starting another; check it with drento_get_job_status. If a design for the page is being made by another call of this tool that is still running, it answers status already_running with that run's id as `jobId` and `inlineRun` true: that run has no job, so drento_get_job_status does not know it; it is done when that call answers, and drento_stop_job with that id stops it.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "device": {
+      "type": "string",
+      "enum": [
+       "desktop",
+       "mobile"
+      ],
+      "default": "desktop"
+     },
+     "regenerate": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_generate_logo",
+   "title": "Generate Logo",
+   "description": "Generate logo concept variants for a Drento project. Reads the project's idea, name, and design personality. Use this when the user says 'design a logo', 'create a brand mark', or 'generate logo concepts'. Long-running — emits progress notifications.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "variantCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "default": 3
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_generate_node_assets",
+   "title": "Generate Node Assets",
+   "description": "Fill the assets of a node's design: pictures for every image placeholder and, when the page has drawing slots, its drawings. Stores them and saves the result. Long-running, emits progress notifications. Re-running on an already-filled design is a safe no-op (returns hydratedCount: 0). When drawings are involved the result carries a `drawings` summary with placed, reused, swapped and failed counts, or, when they are made in the background, `{ status: \"queued\", jobId, drawings }` (follow it with drento_get_job_status, stop it with drento_stop_job). With background generation on, the whole call can be queued instead: it then answers status \"queued\" and a jobId to follow with drento_get_job_status, and drento_stop_job stops it; a page that carries page code (a page script or a 3D scene) keeps that code. With `clipSlotId` it instead orders a new paid clip for that one clip slot (a clip redo, even when the slot already holds a clip) and answers the clip job id to follow with drento_get_job_status. With `remakeObjectId` it instead orders a fresh paid 3D model of that one brand object on this page (Remake 3D, even when one is stored; checked against your credits first) and answers an `object3d` summary. When the call cannot be queued (background generation off, or a token without blueprint:write), a page that carries page code answers 409 page_script_kept and saves nothing.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "device": {
+      "type": "string",
+      "enum": [
+       "desktop",
+       "mobile"
+      ],
+      "default": "desktop"
+     },
+     "imageryMood": {
+      "type": "string"
+     },
+     "clipSlotId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "description": "Optional. A clip slot's id. Orders a NEW paid clip for this one slot (even when it already holds a clip) and draws nothing else; the answer carries the clip job id to follow with drento_get_job_status."
+     },
+     "remakeObjectId": {
+      "type": "string",
+      "enum": [
+       "obj-1",
+       "obj-2",
+       "obj-3"
+      ],
+      "description": "Remake 3D: order a fresh 3D model of this brand object (obj-1 to obj-3) on this page, even though one is stored. A paid order, checked against your credits first; nothing else on the page is drawn. Not with clipSlotId."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_generate_wireframe",
+   "title": "Generate Wireframe",
+   "description": "Generate a low-fidelity wireframe (layout + structure, no colors) for a specific node in a Drento project. Use this when the user asks to 'wireframe this page', 'sketch out the layout', or 'show me the structure'. Wireframes are an optional step: this works only for projects whose `wireframesEnabled` is true (see drento_get_project) and is refused otherwise, before anything is generated. For a project with wireframes off, call drento_generate_design_html instead, or ask the user whether to turn wireframes on with drento_set_wireframe_mode (that deletes the project's designs). If the user has not confirmed the project's look (colors, fonts, corner radius, style direction), nothing is generated: the tool returns status needs_confirmation with a proposed look. Show it to the user and, once they approve, call drento_confirm_design_system (with any edits they asked for), then call this tool again. For a whole app with no stops, use drento_build_app when it is listed: it confirms the recommended look itself, and the look stays editable afterwards. Whatever the page still needs first (the screen layout plan, the style details) is built automatically. A page that already has a saved wireframe makes nothing and charges nothing: the tool answers status already_wireframed (with updatedAt and the wireframe link); pass regenerate true, or call drento_regenerate_wireframe, only when the user wants a new one (a new, charged run). If a wireframe job for the page is already queued or running (from any client), it answers status already_running with that job's id; check it with drento_get_job_status. Long-running (30s+), emits progress notifications.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "device": {
+      "type": "string",
+      "enum": [
+       "desktop",
+       "mobile"
+      ],
+      "default": "desktop"
+     },
+     "enhancedDesignMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "Match the workspace's Enhanced Design Mode setting: when true, every child page the screen leads to gets a link into it before the wireframe is saved. Default false (the workspace default)."
+     },
+     "regenerate": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_get_audit_log",
+   "title": "Get Audit Log",
+   "description": "Fetch the user's activity log: every tool call their connected AI tools made through Drento MCP, with timestamps, outcomes, and durations. Cursor-paginated. Use this when the user asks 'show my MCP activity', 'what tools have been called', or 'audit my account'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_get_generations",
+   "title": "Get Generations",
+   "description": "Fetch past AI generation events for a project (input args, output URLs/JSON, status). Use this to debug a generation or replay one with the same args. Cursor-paginated by createdAt DESC. Large `inputArgs` / `outputJson` values and `errorMessage` are capped to keep the list response bounded.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "logo",
+       "wireframe",
+       "design",
+       "blueprint",
+       "edit-node"
+      ]
+     },
+     "cursor": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_get_job_status",
+   "title": "Get Job Status",
+   "description": "Read where a background job is. Page tools (drento_generate_design_html, drento_generate_wireframe) answer status queued or already_running with a `jobId` when the work runs in the background; pass that id here. Answers `status` (queued, running, done or failed), `kind`, `stage` (a label for what the job is on: artwork, brand, images, layout, pages or style, or stopping and stopped after drento_stop_job, or null when none is named; a pages job covers the page and its images), `projectId`, `nodeId` (the page, when the job has one), `failureCode` (a short code when it failed, else null) and `updatedAt`. Free, makes no AI call and changes nothing. When it is done, read a designed page's code with drento_get_design_html and see it with drento_get_design_image (or read its design or wireframe resource), or see drento_get_project. When it failed, calling the page tool again starts a new run. A drento_build_app build also answers `progress` while it runs (the stage, done and total, the pages being made and a `label` such as 'Designing Home and Pricing · 3 of 6') and `pause` when it paused: reason credits means the user must top up, then call drento_continue_build; reason stage_failures means call drento_continue_build to try the rest. A moving-clip job (its id comes from a page tool's `clips.jobIds`) answers `clip` once done: whether the clip is on the page, whether a stored clip was reused, whether it was charged and its seconds, `encodeNote` scroll_form_too_large when a scroll clip was stored in the regular form or web_form_downscaled when it was stored smaller, and `framesNote` frames_unavailable when a scroll film plays as video without its still frames or frames_thinned when fewer frames were kept; when it failed, `failureCode` names why. While a job runs it may also answer `percent` (a whole number that only moves forward and reaches 100 only when the job is done) and, `itemsDone` and `itemsTotal` (a page's visuals, or a build's pages). Check again about once a minute while it runs.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "jobId"
+    ],
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_get_journey_status",
+   "title": "Get Journey Status",
+   "description": "Read where a Drento project's one-prompt journey is: the current step, whether it is running, waiting for the user, paused or finished, how many screens still need a design or pictures, or a wireframe when the project uses wireframes (with their ids), and whether the plan or look changed after the user approved it. `next` says what to do now: call an existing tool (named in `next.tool`, for the screens in `next.nodeIds`), wait, or ask the user. A project with wireframes off has no wireframe step: its `progress.wireframes` is all zeros and `next` never names a wireframe tool. Pieces you make with the generation tools count toward the journey automatically. A journey starts from the Drento app or from drento_build_app; this tool never starts, resumes or changes one. While a drento_build_app build drives the journey, `next` says wait and `buildProgress` names the stage and pages; when that build pauses or fails, `pause` says why and `next` names drento_continue_build.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_get_logos",
+   "title": "Get Logos",
+   "description": "List a project's generated logo variants — each variant's image URL (storageUrl) plus its style and format, never inline image data. Returns EVERY variant currently in the Logo Studio, whether it was rendered in the browser or via MCP. Use this to fetch the URLs of logos generated in the studio (which drento_get_generations does not cover).",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_get_project",
+   "title": "Get Project",
+   "description": "Fetch a single Drento project by its UUID, including its blueprint structure (top-level pages and their direct children). Use this when the user asks 'show me project X', 'what's the idea for this project', 'what pages does this app have', or wants to inspect a project's structure / artifacts. `wireframesEnabled` says whether the project uses the optional wireframe step: when false, design each page straight from the blueprint with drento_generate_design_html and do not call the wireframe tools. `tier` is the project's quality (fast, pro or ultra; a free account's projects always run at fast) and `assetTier` the picture tier it buys. Change the quality with drento_set_project_tier. `pages` lists every page of the blueprint (all depths, with `parentId`) and whether it already has a saved design (`design.saved`, `design.updatedAt`), plus `wireframe` the same way when wireframes are on. A page with `design.saved` true needs no new drento_generate_design_html call; read its code with drento_get_design_html and see it as a picture with drento_get_design_image. `pages` is left out when that state cannot be read right now. `language` (a BCP-47 tag) and `direction` (ltr or rtl) are the project's language and writing direction, read from the idea when the blueprint was made; both are left out when not stated. `masters` lists each stored product by `name` with `url`, the project's own stored master picture of it (left out while none is made yet); every product picture and 3D object of that product starts from it. `masters` is left out when master pictures are not available for this account or cannot be read.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_get_quota",
+   "title": "Get Quota Usage",
+   "description": "Fetch the user's current plan and credit balance for this billing period. Returns the plan name, credits used, credits remaining (or unlimited), and when the credits reset. The balance is shared by the Drento web app and every connected AI tool. Use this when the user asks 'how much have I used', 'show my usage', 'what's my plan', or 'why can't I generate'. It also says whether the account is on the free-account limits (Fast quality, Small apps, no pictures or exports) or has beta full access. Pass `estimate` to price the next steps before running them (for example three design pages), so you can tell the user how many credits they need and whether the balance covers them. Pass `projectId` with `estimate` to price the steps at that project's quality tier; without it they are priced at the account's default tier for new projects.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "estimate": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "Optional. Steps to price before running them, e.g. [{\"step\":\"design_page\",\"count\":3}]. `page_pictures` counts pictures on one page; `look_details` is the buttons, cards and other details built after a look is confirmed. The answer says whether the balance covers them.",
+      "items": {
+       "type": "object",
+       "required": [
+        "step",
+        "count"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "step": {
+         "type": "string",
+         "enum": [
+          "blueprint",
+          "add_page",
+          "brand_identity",
+          "look_details",
+          "wireframe_brief",
+          "wireframe_page",
+          "design_page",
+          "page_pictures"
+         ]
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 500
+        }
+       }
+      }
+     },
+     "projectId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Optional. The project the estimated steps are for: they are priced at its quality tier."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_list_clients",
+   "title": "List Connected Clients",
+   "description": "List the AI tools (Claude, Cursor, Windsurf, etc.) the user has connected to Drento through sign-in, with the permissions each one holds. Personal access tokens are not listed. Use this when the user asks 'what apps are connected', 'show my MCP clients', or 'list authorized integrations'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_list_design_history",
+   "title": "List Design History",
+   "description": "List the saved earlier versions of one page design in a Drento project, newest first. Each version has its id, its number, why it was kept (regenerated, edited, pictures, restored or saved), when, its size, whether it holds a mobile layout, and how many pictures it holds or is missing. Drento keeps the last `maxVersions` versions of each page. Pass a versionId to drento_restore_design_version to put that version back. Free: no AI call and no credits. Page design history may not be switched on for this account yet. When it is not, this tool answers 404 Not Found.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "The page (blueprint node) id."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_list_projects",
+   "title": "List Projects",
+   "description": "List the user's Drento projects (id, name, idea, platform, updatedAt) — for PICKING a project. `idea` is a preview of at most 200 characters (see `ideaTruncated`); call drento_get_project with the id to read a project's full idea. Supports cursor pagination — pass the returned nextCursor to fetch the next page. Use this when the user asks 'what projects do I have', 'show my projects', or wants to pick a project to work on.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Opaque cursor from a previous response"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 50
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_move_node",
+   "title": "Move Blueprint Node",
+   "description": "Reparent a blueprint node (and its subtree) to a new parent node, or to the top level (pass newParentId as null). Optionally specify the insertion index among the new parent's children. The node id is preserved after the move. Important: drento_get_project only lists TOP-LEVEL node ids. To move a deep child node, read the full drento://projects/{projectId}/blueprint resource first to obtain its id.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId",
+     "newParentId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,200}$"
+     },
+     "newParentId": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,200}$"
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_regenerate_wireframe",
+   "title": "Regenerate Wireframe",
+   "description": "Discard the existing wireframe for a node and generate a fresh one, exactly like drento_generate_wireframe (the same look check: an unconfirmed look returns status needs_confirmation with a proposal instead). Use this when the user says 'try another wireframe', 'regenerate this layout', or is unhappy with the previous output. Pass `instructions` only when the user asks for a specific change: the current wireframe is then edited along them and keeps its layout. Only for projects whose `wireframesEnabled` is true (see drento_get_project); refused otherwise. While a wireframe job for the page is already queued or running (from any client), a plain regenerate answers status already_running with that job's id instead of starting another. Long-running (30s+).",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "minLength": 1
+     },
+     "device": {
+      "type": "string",
+      "enum": [
+       "desktop",
+       "mobile"
+      ],
+      "default": "desktop"
+     },
+     "instructions": {
+      "type": "string"
+     },
+     "enhancedDesignMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "Match the workspace's Enhanced Design Mode setting: when true, every child page the screen leads to gets a link into it before the wireframe is saved. Default false (the workspace default)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_rename_project",
+   "title": "Rename Project",
+   "description": "Change a Drento project's display name. Use this when the user says 'rename project X to Y' or 'change the project name'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "name"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_restore_design_version",
+   "title": "Restore Design Version",
+   "description": "Put a saved earlier version of one page design back, using a versionId from drento_list_design_history. The page as it is now is kept as a version first, so you can undo by restoring that one (`savedVersionId`). Restoring the version the page already shows changes nothing (`changed` is false). Each page can be restored 3 times in 10 minutes. If the page changed after you listed its versions, the call is refused with code design_changed: list the versions again. If the restore could not finish (code restore_failed), the page did not change: try the same restore again in a moment. If the restore is busy (code inspection_busy), wait the retryAfterSeconds it gives, then try again. Free: no AI call and no credits. Page design history may not be switched on for this account yet. When it is not, this tool answers 404 Not Found.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "nodeId",
+     "versionId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "nodeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "The page (blueprint node) id."
+     },
+     "versionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "A versionId from drento_list_design_history."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_review_logo",
+   "title": "Review Logo",
+   "description": "Fetch a project's logo image along with its brand context and design-system tokens — use this to look at the actual logo and review it against the original intent. Omit variantId to review the project's currently-active logo.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "variantId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_revoke_client",
+   "title": "Revoke Connected Client",
+   "description": "Revoke an OAuth client's access to the user's Drento account. Destructive — the client will lose access immediately and must re-authorize. Use this when the user says 'revoke Claude Desktop access', 'disconnect this app', or 'remove this integration'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "clientId"
+    ],
+    "properties": {
+     "clientId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_run_logo_auto_pick",
+   "title": "Run Logo Auto-Pick",
+   "description": "Ask the AI auto-picker to suggest 1-4 logo style + format combinations for the project, with reasoning for each. Reads the project's idea, name, tagline, and platform. This is a SUGGESTION call — it does not change any state. Apply the suggestion by calling drento_set_logo_studio_settings with the chosen combination. Use this when the user says 'suggest a logo direction', 'pick a style for me', or 'what styles would fit?'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_colors",
+   "title": "Regenerate Color Palette",
+   "description": "Regenerate the color palette of a Drento project's design system. Use this when the user says 'try different colors', 'regenerate the palette', or wants a new color scheme without touching fonts or other style details. This changes the look, so its confirmation is cleared: show the new look to the user and call drento_confirm_design_system once they approve, before generating designs or wireframes. A drento_build_app build confirms the recommended look itself, and the look stays editable afterwards with this tool.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_design_system",
+   "title": "Generate Design System",
+   "description": "Generate a fresh design system for a Drento project — color palette, typography, style details, and design personality. Use this when the user says 'generate the design system', 'build the brand', or 'create design tokens'. The result is a PROPOSAL the user has not confirmed yet: show the colors, fonts, corner radius and style direction to the user, and call drento_confirm_design_system (with any edits they ask for) only once they approve. Designs and wireframes are not generated until then. For a whole app with no stops, use drento_build_app when it is listed: it confirms the recommended look itself, and the look stays editable afterwards.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_fonts",
+   "title": "Regenerate Font Pairing",
+   "description": "Regenerate the typography (heading + body fonts) of a Drento project's design system. Use this when the user says 'try different fonts', 'pick new typography', or wants to change only the type pairing. This changes the look, so its confirmation is cleared: show the new look to the user and call drento_confirm_design_system once they approve, before generating designs or wireframes. A drento_build_app build confirms the recommended look itself, and the look stays editable afterwards with this tool.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_idea",
+   "title": "Set Project Idea",
+   "description": "Update the plain-English idea description for a Drento project. The idea shapes everything Drento makes for the project (structure, designs, wireframes when the project uses them, advice). Use this when the user says 'change the idea to X', 'this project is now about Y', or 'refine the idea'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "idea"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "idea": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_logo",
+   "title": "Set Active Logo",
+   "description": "Choose which logo variant becomes the project's active logo. Pass the URL of the preferred variant (from a previous drento_generate_logo call). Use this when the user says 'use this one', 'pick variant 2', or 'set this as the logo'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "logoUrl"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "logoUrl": {
+      "type": "string",
+      "format": "uri"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_logo_studio_settings",
+   "title": "Set Logo Studio Settings",
+   "description": "Update any subset of the project's logo studio settings (auto mode, selected style (minimalist, geometric, gradient, 3d, script, vintage, pixel-art, line-art, hand-drawn, cartoon, editorial, watercolor, neon, organic), format (pictorial, wordmark, combination, lettermark, emblem, mascot), symbol position for a combination logo (auto, left, right, above, below; auto lets Drento choose and is the default), variant count, auto-pick result). Pass only the fields you want to change — omitted fields keep their persisted value. Use this when the user says 'switch to wordmark', 'turn on auto mode', 'use the minimalist style', 'set variant count to 2', etc.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "settings"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "autoMode": {
+        "type": "boolean"
+       },
+       "selectedStyleId": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "minimalist",
+         "geometric",
+         "gradient",
+         "3d",
+         "script",
+         "vintage",
+         "pixel-art",
+         "line-art",
+         "hand-drawn",
+         "cartoon",
+         "editorial",
+         "watercolor",
+         "neon",
+         "organic",
+         null
+        ]
+       },
+       "selectedFormat": {
+        "type": "string",
+        "enum": [
+         "pictorial",
+         "wordmark",
+         "combination",
+         "lettermark",
+         "emblem",
+         "mascot"
+        ]
+       },
+       "markPlacement": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "auto",
+         "left",
+         "right",
+         "above",
+         "below",
+         null
+        ]
+       },
+       "variantCount": {
+        "type": "integer",
+        "enum": [
+         1,
+         2,
+         3,
+         4
+        ]
+       },
+       "autoPickResult": {
+        "type": [
+         "array",
+         "null"
+        ],
+        "items": {
+         "type": "object",
+         "required": [
+          "styleId",
+          "formatId",
+          "reasoning"
+         ],
+         "properties": {
+          "styleId": {
+           "type": "string",
+           "enum": [
+            "minimalist",
+            "geometric",
+            "gradient",
+            "3d",
+            "script",
+            "vintage",
+            "pixel-art",
+            "line-art",
+            "hand-drawn",
+            "cartoon",
+            "editorial",
+            "watercolor",
+            "neon",
+            "organic"
+           ]
+          },
+          "formatId": {
+           "type": "string",
+           "enum": [
+            "pictorial",
+            "wordmark",
+            "combination",
+            "lettermark",
+            "emblem",
+            "mascot"
+           ]
+          },
+          "reasoning": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_platform",
+   "title": "Set Project Platform",
+   "description": "Change a Drento project's target platform between 'website' and 'mobile'. Use this when the user says 'this should be a mobile app', 'turn this into a website', or 'switch the platform to X'.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "platform"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "website",
+       "mobile"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_project_tier",
+   "title": "Set Project Quality",
+   "description": "Change a Drento project's quality tier: fast, pro or ultra. Every step generated for the project from now on uses the new quality, and the credits each step costs change with it. Work the project already has stays as it is, and the account's default for new projects is not changed. Pro needs a plan or a credit pack; Ultra needs Creator or Studio: on an account with neither, the change is refused. Refused while Drento is still generating for the project. Call it only when the user asks to change the project's quality. Read the current quality with drento_get_project.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "tier"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "tier": {
+      "type": "string",
+      "enum": [
+       "fast",
+       "pro",
+       "ultra"
+      ],
+      "description": "The new quality: fast, pro or ultra."
+     },
+     "expectedConcurrencyStamp": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Optional. The project's concurrency stamp, when you have one. Usually leave it out: Drento reads the current one itself."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_style",
+   "title": "Set Design Style",
+   "description": "Set the overall design style/personality of a Drento project (e.g. 'minimal', 'playful', 'editorial', 'glassmorphism'). Affects how subsequent generations render. Use this when the user says 'make it more minimal', 'change the vibe to playful', or names a style. This changes the look, so its confirmation is cleared: show the new look to the user and call drento_confirm_design_system once they approve, before generating designs or wireframes. A drento_build_app build confirms the recommended look itself, and the look stays editable afterwards with this tool.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "instructions": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "The change the user asked for, in their words (for example 'more minimal'). With it, the current style is edited; without it, a new style is generated."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_set_wireframe_mode",
+   "title": "Set Wireframe Mode",
+   "description": "Turn a Drento project's optional wireframe step on or off. DESTRUCTIVE: switching permanently deletes the project's generated designs and their pictures; turning wireframes off also deletes every wireframe. The blueprint, design system, logos and notes are kept. Switching to the mode the project already uses changes nothing. Refused while Drento is still generating for the project. Call it only when the user explicitly asks to switch, after telling them what will be deleted, and pass `confirm: true` only once they agreed. After turning wireframes on, generate wireframes with drento_generate_wireframe; after turning them off, design pages with drento_generate_design_html.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "projectId",
+     "wireframesEnabled",
+     "confirm"
+    ],
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "wireframesEnabled": {
+      "type": "boolean",
+      "description": "true to use wireframes before designs, false to design straight from the blueprint."
+     },
+     "confirm": {
+      "const": true,
+      "description": "Must be true, and only when the user agreed in this conversation that the project's designs (and wireframes, when turning them off) will be deleted."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "drento_stop_job",
+   "title": "Stop Job",
+   "description": "Stop a background job you started (a page design, wireframe, plan step or drawing). Pass the `jobId` a page tool or drento_get_job_status gave you, or the run id a design call answered with `inlineRun` true (a design being made in another call that is still running). Cancelling that design call also stops the run behind it. A queued job never starts; a running one ends within about a minute, and once the stop goes through nothing more is saved or charged. The AI work the job already did before the stop may be charged. Answers `status` (stopped, or already_finished when it had ended on its own) and a `message`. Use it when drento_delete_node or drento_delete_project answers generation_running, then delete again. Only call it when the user wants that work stopped.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+     "jobId"
+    ],
+    "properties": {
+     "jobId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "drento://projects",
+   "name": "projects",
+   "title": "All Projects",
+   "description": "Paginated collection of the user's Drento projects, for picking one. Each row's `idea` is a preview of at most 200 characters (see `ideaTruncated`); read drento://projects/{projectId} for a project's full idea.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "drento://projects/{projectId}",
+   "name": "project",
+   "title": "Project",
+   "description": "Full state of a Drento project (idea, platform, design system, and `wireframesEnabled`: whether the optional wireframe step is on).",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "drento://projects/{projectId}/blueprint",
+   "name": "project-blueprint",
+   "title": "Project Blueprint",
+   "description": "The project's page plan (blueprint tree) as `{ projectId, blueprint }`.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "drento://projects/{projectId}/design-system",
+   "name": "project-design-system",
+   "title": "Design System",
+   "description": "The project's confirmed look as `{ projectId, designSystem }`: the colour palette (light and dark registers when both exist), typography roles (heading, body, display, mono), the type, spacing, radius and elevation scales, the aesthetic direction and the personality. `designSystem` is null until a look is set.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "drento://projects/{projectId}/nodes/{nodeId}/wireframe",
+   "name": "node-wireframe",
+   "title": "Node Wireframe (HTML)",
+   "description": "Low-fidelity wireframe HTML for this one node, as `{ projectId, nodeId, saved, wireframeHtml, updatedAt }` (written for every device). Only projects with `wireframesEnabled` true have wireframes; a page without one answers `saved: false` with a `message`.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "drento://projects/{projectId}/nodes/{nodeId}/design",
+   "name": "node-design",
+   "title": "Node Design (HTML)",
+   "description": "High-fidelity design HTML for a specific node. A page may also carry later moments as hidden regions marked `data-drento-state` (empty, error, success), each beside its `normal` region; it opens on normal. Answers this one node as `{ projectId, nodeId, saved, designHtml, updatedAt }` (written for every device); a page with no saved design yet answers `saved: false` with a `message`. A page that has its own script also carries `designScript`: the page's JavaScript, kept beside the HTML and never ",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "drento://projects/{projectId}/advisor/messages",
+   "name": "advisor-messages",
+   "title": "Advisor Messages",
+   "description": "Full chat history with Spark, the Drento product advisor.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "drento://projects/{projectId}/audit-log",
+   "name": "project-audit-log",
+   "title": "Project Audit Log",
+   "description": "This project's entries in the user's activity log (their own tool calls only).",
+   "mimeType": "application/json"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "audit_my_project",
+   "title": "Audit My Project",
+   "description": "End-to-end review of a Drento project — blueprint, design system, logo, designs."
+  },
+  {
+   "name": "polish_my_design_system",
+   "title": "Polish My Design System",
+   "description": "Critique and refine a project's colors, typography, style details, and personality."
+  },
+  {
+   "name": "expand_blueprint_to_v1",
+   "title": "Expand Blueprint to v1",
+   "description": "Take a thin blueprint and fill in every missing page/view/modal for a complete v1."
+  },
+  {
+   "name": "generate_complete_app_designs",
+   "title": "Generate Complete App Designs",
+   "description": "Generate high-fidelity designs for every node in the blueprint, with wireframes first only when the project uses them."
+  }
+ ]
+}

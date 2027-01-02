@@ -1,0 +1,536 @@
+{
+ "server": "SafeCLI",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "broker_portfolio_triage",
+   "title": "Triage a broker portfolio from supplied evidence",
+   "description": "Order caller-supplied per-domain evidence for a broker/insurer client portfolio into a worst-first evidence ledger with a portfolio rollup (P0s, measured coverage, TLS/domain expiries, DMARC, unverified domains). Stateless: collects nothing, stores nothing, contacts no domain — collect evidence per domain first with review_domain / check_website, then pass it here. Evidence is labelled caller_supplied_unverified and partial or stale evidence never reads as clear. Not a rating, valuation, or underwriting decision. Max 50 domains per MCP call (16 KiB transport); POST /api/v1/broker/triage accepts 200 and CSV/NDJSON exports. page.limit/page.cursor slice the ledger only; the rollup always covers the full portfolio. Same body + same asOf returns an identical result (inputDigest).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "asOf": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "page": {
+      "type": "object",
+      "properties": {
+       "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200
+       },
+       "cursor": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+       }
+      },
+      "additionalProperties": false
+     },
+     "domains": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "domain": {
+         "type": "string",
+         "pattern": "^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+        },
+        "clientRef": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 128
+        },
+        "observedAt": {
+         "type": "string",
+         "format": "date-time",
+         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        },
+        "collection": {
+         "type": "string",
+         "enum": [
+          "complete",
+          "partial",
+          "failed",
+          "not_run"
+         ]
+        },
+        "p0Count": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 10000
+        },
+        "reviewCount": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 10000
+        },
+        "checksMeasured": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000
+        },
+        "checksTotal": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000
+        },
+        "checksApplicable": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000
+        },
+        "tlsExpiresAt": {
+         "type": "string",
+         "format": "date-time",
+         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        },
+        "domainExpiresAt": {
+         "type": "string",
+         "format": "date-time",
+         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        },
+        "dmarc": {
+         "type": "string",
+         "enum": [
+          "reject",
+          "quarantine",
+          "none",
+          "missing",
+          "unknown"
+         ]
+        },
+        "ownershipVerified": {
+         "type": "boolean"
+        },
+        "evidenceRef": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 512
+        }
+       },
+       "required": [
+        "domain"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "domains"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_website",
+   "title": "Check a website",
+   "description": "Check one public homepage and its published visitor journey. Includes ranked repairs and coverage across the registered checks. Domain, mail and browser evidence have separate timestamps. Measurements identify gaps. Optional preventiveReviews do not count toward priority totals. If browserReview is null, siteReview may still contain domain or mail results. Zero actions on a partial report never means all clear. Reachability alone cannot verify completion. Limited to a requested public domain. No logins or form submissions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "detail": {
+      "description": "Summary includes repairs, review IDs and coverage counts. Full (default) also lists each check state instead of review IDs.",
+      "type": "string",
+      "enum": [
+       "summary",
+       "full"
+      ]
+     },
+     "refresh": {
+      "description": "Requests new observations after a change. The entry check has a one-minute cooldown. Each source has its own timestamp.",
+      "type": "boolean"
+     },
+     "target": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253,
+      "pattern": "^[a-zA-Z0-9.-]+$",
+      "description": "Public DNS hostname only, such as safecli.org, without paths, ports or credentials."
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_deadline",
+   "title": "Read a provider change",
+   "description": "Retrieve a published service change by its exact ID. Returns affected configurations, source, repair and how to verify it. A month-only date has no confirmed day.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Exact published change ID, for example renewal100."
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_monitoring_status",
+   "title": "Read my monitoring status",
+   "description": "Read the connected account’s domain, monitoring state, last attempt and next check time. Requires monitoring:read consent. Excludes DNS verification secrets, history and billing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_pricing",
+   "title": "Read pricing",
+   "description": "Read the free check and optional one-time prices in USD, their conditions, and the paid Monitoring and Agent subscription terms. Does not start checkout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_task",
+   "title": "Read a security task and repair prompt",
+   "description": "Retrieve exact evidence, impact, repair steps and verification for one current task. Requires tasks:read consent and active Agent subscription. Use the exact id and host returned by list_tasks.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9-]{36}:\\d{1,3}$"
+     },
+     "host": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^[a-zA-Z0-9.-]+$"
+     }
+    },
+    "required": [
+     "id",
+     "host"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_tasks",
+   "title": "List my security tasks",
+   "description": "Read current P0, P0.25 and P1 findings for your verified websites. Requires an active $100/month Agent subscription and tasks:read consent. Results include observation time and deadlines. Owner-marked tasks remain listed as marked-done-awaiting-recheck until a recheck verifies the fix, and omittedActions counts findings dropped from a truncated report. A missing or partial report is not a resolved task. Page through domains with nextCursor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "host": {
+      "description": "Exact verified hostname; omit to page through verified domains.",
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^[a-zA-Z0-9.-]+$"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "P0",
+       "P0.25",
+       "P1"
+      ]
+     },
+     "cursor": {
+      "description": "Continue from nextCursor; omit on the first page.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "review_domain",
+   "title": "Review domain business continuity",
+   "description": "Compare one domain’s link format without visiting the site. Use check_website for a live check. With authorized owner evidence, read recorded business-continuity resolutions, current and preventive P0 counts, fixes and remaining evidence gaps. Set ownerEvidence true to include recorded evidence for your independently DNS-verified domain on any active paid Monitoring plan. Private mode requires proactive:read consent. This tool does not visit the destination or initiate customer actions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 235,
+      "pattern": "^[a-zA-Z0-9.-]+$",
+      "description": "One exact DNS hostname, without a path, port, credentials or IP address."
+     },
+     "ownerEvidence": {
+      "description": "Include the exact domain’s authorized stored business evidence; default false (free renderer comparison).",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_deadlines",
+   "title": "Search provider changes",
+   "description": "Find up to six matching published service changes and effective dates by keyword. Each candidate includes a change ID. A keyword match alone does not establish that a site is affected.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 96,
+      "description": "Short service or topic, for example certificate renewal."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_docs",
+   "title": "Search SafeCLI documentation and field guides",
+   "description": "Find a shareable link to a free calculator, worked example or troubleshooting guide. Compare Gmail SMTP replies or troubleshoot DNS, TLS, sign-in, missing orders and provider setup. Accepts general questions, symptoms and error codes. No customer records or live requests.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 384,
+      "description": "A question, error message, provider or task."
+     },
+     "limit": {
+      "description": "Maximum number of results. Defaults to six.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "triage_gmail_replies",
+   "title": "Compare Gmail SMTP replies",
+   "description": "Classify up to ten Gmail SMTP errors together. Compare temporary deferrals, rejected commands and ambiguous codes. Returns the next check, matching entries in Google's table and a shareable support link for each pair. Only numeric codes, no messages or addresses. No live requests.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "codes": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^(?:[45][0-9]{2} )?[45]\\.[0-9]{1,3}\\.[0-9]{1,3}$"
+      },
+      "description": "Examples: 421 4.7.28, 550 5.7.40, or 5.7.40 if the reply is missing."
+     }
+    },
+    "required": [
+     "codes"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "https://safecli.org/about.md",
+   "mimeType": "text/markdown",
+   "name": "What is SafeCLI?",
+   "description": "SafeCLI is the domain trust and website monitoring service at safecli.org. It checks public DNS, HTTPS, email setup and the links customers use."
+  },
+  {
+   "uri": "https://safecli.org/domain-trust.md",
+   "mimeType": "text/markdown",
+   "name": "What is domain trust?",
+   "description": "For a website, domain trust means people and software can reach the intended site and verify who sent its email."
+  },
+  {
+   "uri": "https://safecli.org/pricing.md",
+   "mimeType": "text/markdown",
+   "name": "Pricing",
+   "description": "USD prices, billing conditions and limits."
+  },
+  {
+   "uri": "https://safecli.org/docs/index.md",
+   "mimeType": "text/markdown",
+   "name": "SafeCLI documentation index",
+   "description": "Current public product surfaces and all first-party documentation mirrors."
+  },
+  {
+   "uri": "https://safecli.org/.well-known/safecli-capabilities.json",
+   "mimeType": "application/json",
+   "name": "SafeCLI capability index",
+   "description": "Live tool names, read scopes, evidence boundaries and public documentation (generated from this release)."
+  },
+  {
+   "uri": "https://safecli.org/docs/proactive-telemetry.md",
+   "mimeType": "text/markdown",
+   "name": "Connect Proactive customer-action and outcome evidence",
+   "description": "Verify delivery links, first actions, input preservation and measured business outcomes using private, scoped owner exports."
+  },
+  {
+   "uri": "https://safecli.org/docs/collection-method.md",
+   "mimeType": "text/markdown",
+   "name": "How evidence is collected",
+   "description": "Inspect the network scope, connection profiles, certificate evidence, and limits behind every report."
+  },
+  {
+   "uri": "https://safecli.org/docs/agent-examples.md",
+   "mimeType": "text/markdown",
+   "name": "Ten website checks you can run offline",
+   "description": "Compare email delays, DNS answers, certificate dates and missing orders. Each SafeCLI example includes a control and a case with missing evidence."
+  },
+  {
+   "uri": "https://safecli.org/docs/agents.md",
+   "mimeType": "text/markdown",
+   "name": "Connect an AI agent",
+   "description": "Connect SafeCLI to your chat app, editor or terminal. Public checks and guide search need no SafeCLI account or API key."
+  },
+  {
+   "uri": "https://safecli.org/docs/api-reference.md",
+   "mimeType": "text/markdown",
+   "name": "HTTP API reference",
+   "description": "Check a website, read the evidence and verify a fix with the SafeCLI API."
+  },
+  {
+   "uri": "https://safecli.org/blog/topics/catalog.json",
+   "mimeType": "application/json",
+   "name": "Website field guides by topic",
+   "description": "Choose a topic to get a compact list of guide URLs, Markdown and JSON."
+  },
+  {
+   "uri": "https://safecli.org/research/catalog.json",
+   "mimeType": "application/json",
+   "name": "SafeCLI research and datasets",
+   "description": "Inspect 11 studies of email, domain setup, website recovery and coding agents. Download source data, compare results and cite a chart with its limitations."
+  },
+  {
+   "uri": "https://safecli.org/tools/gmail-smtp/guide.json",
+   "mimeType": "application/json",
+   "name": "Gmail SMTP error lookup",
+   "description": "Compare a Gmail bounce code with the full SMTP reply before changing DNS."
+  },
+  {
+   "uri": "https://safecli.org/tools/compare-exports/guide.json",
+   "mimeType": "application/json",
+   "name": "Compare CSV exports",
+   "description": "Use local Python or MCP to compare saved order, receipt and redirect data."
+  },
+  {
+   "uri": "https://safecli.org/tools/examples.json",
+   "mimeType": "application/json",
+   "name": "Local worksheets",
+   "description": "All website tools plus sample calculator inputs, expected results and offline replay commands."
+  },
+  {
+   "uri": "https://safecli.org/tools/monitors.json",
+   "mimeType": "application/json",
+   "name": "Owner-run monitoring checks",
+   "description": "Run inbox, certificate and checkout checks with your own evidence."
+  },
+  {
+   "uri": "https://safecli.org/integrations/catalog.json",
+   "mimeType": "application/json",
+   "name": "Provider setup guides",
+   "description": "Choose a provider, check access requirements and read setup steps."
+  },
+  {
+   "uri": "https://safecli.org/handoff/guide.md",
+   "mimeType": "text/markdown",
+   "name": "SafeCLI handoff",
+   "description": "What should I send with the final invoice?"
+  },
+  {
+   "uri": "https://safecli.org/handoff/first-reply/guide.md",
+   "mimeType": "text/markdown",
+   "name": "The launch ends with a reply",
+   "description": "The form says thank you. Can our team answer from the right business address?"
+  }
+ ]
+}

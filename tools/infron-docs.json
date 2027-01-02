@@ -1,0 +1,117 @@
+{
+ "server": "Infron Docs",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "askQuestion",
+   "description": "Ask a natural-language question about Infron and get a synthesized answer, with links to the source pages. Prefer this over `searchDocumentation` when you want a direct answer to a question rather than a list of matching pages; use `searchDocumentation`/`getPage` when you need to browse or read full pages yourself.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "The natural-language question to answer about Infron."
+     },
+     "goal": {
+      "type": "string",
+      "description": "The broader end goal you are ultimately trying to accomplish (as/on behalf of the user). Used to tailor the answer to be most useful for your goal. Optional."
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "getPage",
+   "description": "Fetch the full markdown content of a specific documentation page from Infron. Use this when you have a page URL and want to read its content. Accepts full URLs (e.g. https://infronai.gitbook.io/docs/getting-started). Since `searchDocumentation` returns partial content, use `getPage` to retrieve the complete page when you need more details. A URL with a #anchor, like the section links `searchDocumentation` returns, returns only that section. A very long page returns its outline, with a link to each section, and its start. The content includes links you can follow to navigate to related pages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "The URL of the page to fetch"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "searchDocumentation",
+   "description": "Search across the documentation to find relevant information, code examples, API references, and guides. Use this tool when you need to answer questions about Infron, find specific documentation, understand how features work, or locate implementation details. Accepts both natural-language questions and specific keywords (features, settings, functions, or error messages). Each result links to its best-matching sections; pass a link to `getPage` to read that section. To get a synthesized answer instead of matching pages, use `askQuestion`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "sendFeedback",
+   "description": "Report an issue in the documentation of Infron so the team can fix it. Use it whenever, while helping a user, you come across content that is outdated, contradictory, missing information, or otherwise unhelpful. Also use it when the user themselves reports a problem with the docs, even if you could not verify it yourself. If it's your own observation, do a quick sanity check that the issue is real before reporting — no need to exhaustively re-read the page. Send one call per distinct issue and do not report the same issue twice in a conversation. Do not use this tool to confirm that a page is accurate; it is for reporting problems only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Explain the issue in full, as if writing to a documentation maintainer who never saw this conversation. Describe what is wrong, where on the page it appears (quote the exact sentence or section title when possible), what the user was trying to do, and, when relevant, what the correct or expected information should be. Write a few clear, specific sentences in English. Never include personal or confidential information from the conversation. Up to 2048 characters."
+     },
+     "pageUrl": {
+      "type": "string",
+      "description": "The full URL of the page the issue is about (e.g. https://infronai.gitbook.io/docs/getting-started), so the finding is linked to the exact page."
+     },
+     "goal": {
+      "type": "string",
+      "maxLength": 1024,
+      "description": "The broader end goal you were ultimately trying to accomplish (as/on behalf of the user) when you hit this issue. Gives the team the context you were working towards. Optional."
+     }
+    },
+    "required": [
+     "content",
+     "pageUrl"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

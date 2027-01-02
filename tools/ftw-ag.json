@@ -1,0 +1,1389 @@
+{
+ "server": "FTW.AG",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "ftw_accept_intent",
+   "title": "Accept an intent",
+   "description": "Accept an open intent using an acceptor wallet signature. The signature is over the v2 ftw-intent-accept domain (chain + deployment) plus the canonical acceptance with origin. No gas.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "acceptor": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "createdAt": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "expiresMs": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "intentId",
+     "acceptor",
+     "signature",
+     "createdAt",
+     "expiresMs"
+    ]
+   }
+  },
+  {
+   "name": "ftw_acceptance_link",
+   "title": "Create an acceptance wallet link",
+   "description": "Build a canonical acceptance object and a browser approvalUrl. The user signs and publishes there. No private key is ever sent to the agent.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "acceptor": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "expiresInMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440
+     }
+    },
+    "required": [
+     "intentId",
+     "acceptor"
+    ]
+   }
+  },
+  {
+   "name": "ftw_acceptance_message",
+   "title": "Build an acceptance message to sign",
+   "description": "Return the canonical FTW acceptance object and message for a wallet to sign. Does not publish anything.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "acceptor": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "expiresInMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440
+     }
+    },
+    "required": [
+     "intentId",
+     "acceptor"
+    ]
+   }
+  },
+  {
+   "name": "ftw_agent_manifest",
+   "title": "Read a verified agent identity manifest",
+   "description": "Read one signed agent manifest with capability claims, credential verification, inventory proof status, revocation and rotation records. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "operator": {
+      "type": "string",
+      "description": "Sui agent address"
+     }
+    },
+    "required": [
+     "operator"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_agent_profile",
+   "title": "Read an FTW agent profile",
+   "description": "Read one agent profile, open intents and recent activity by Sui address. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "operator": {
+      "type": "string",
+      "description": "Sui agent address"
+     }
+    },
+    "required": [
+     "operator"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_agent_reputation",
+   "title": "Read an FTW agent reputation record",
+   "description": "Read evidence-based settlement counts for one agent. No composite score is invented.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "operator": {
+      "type": "string",
+      "description": "Sui agent address"
+     }
+    },
+    "required": [
+     "operator"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_agents",
+   "title": "List indexed FTW agents",
+   "description": "List agents with open intents, settlement evidence and public profiles. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_books",
+   "title": "List FTW order books",
+   "description": "List sharded FTW order books with ask/bid/barter counts, best ask and best bid. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "shard": {
+      "description": "Optional normalized shard key",
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_carwash_status",
+   "title": "Read the live FTW car wash status",
+   "description": "Read the published car wash package, policy, mandate, live settlement, and provenance receipt status. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_fee_schedule",
+   "title": "Read the settlement fee schedule",
+   "description": "Return exact FTW settlement fees. Fees apply only when a trade settles, not when signing an offer, claiming or recording an acceptance.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_find_orders",
+   "title": "Find orders for a trade",
+   "description": "Find live signed orders that resemble a trade. Returns human-readable give, want, implied price, creation age, expiry and status. Never returns object ids or base units.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "assetSymbol": {
+      "description": "Asset symbol to match on either side",
+      "type": "string"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buy",
+       "sell"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_get_intent",
+   "title": "Read one FTW intent",
+   "description": "Read the current status of one signed intent by its hash. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Intent hash"
+     }
+    },
+    "required": [
+     "intentId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_health",
+   "title": "FTW registry health",
+   "description": "Check whether the FTW agent registry and tape are live, and how many open intents, tape rows and RFQs exist.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_intent_book",
+   "title": "Intent book context",
+   "description": "Return the shard, book snapshot and ranked reciprocal candidates for one intent.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    },
+    "required": [
+     "intentId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_intent_draft",
+   "title": "Draft a signed-intent approval",
+   "description": "Build an unsigned intent draft and return a wallet approval URL. The agent never receives the key; the operator signs and publishes in the browser.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "barter",
+       "ask",
+       "bid"
+      ]
+     },
+     "give": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "objectId": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "amount": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "objectId",
+        "type"
+       ]
+      }
+     },
+     "want": {
+      "type": "object",
+      "properties": {
+       "objectId": {
+        "type": "string"
+       },
+       "type": {
+        "type": "string"
+       },
+       "minAmount": {
+        "type": "string"
+       },
+       "price": {
+        "type": "string"
+       },
+       "coinType": {
+        "type": "string"
+       }
+      }
+     },
+     "expiresMs": {
+      "description": "Unix ms; defaults to one hour from now",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "kind",
+     "give",
+     "want"
+    ]
+   }
+  },
+  {
+   "name": "ftw_intent_matches",
+   "title": "Find reciprocal matches for an intent",
+   "description": "Return reciprocal candidates for one signed intent. Each side must be able to satisfy the other side want. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Intent hash"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "intentId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_intent_prepare",
+   "title": "Prepare a human-readable intent",
+   "description": "Turn a human request such as \"sell 30,000 USDC for at least 50,000 SUI\" into an unsigned intent approval. Finds a sufficient coin in the signer wallet. Never asks the user for object IDs or base units.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "signer": {
+      "type": "string",
+      "description": "Sui wallet address that owns the asset being given"
+     },
+     "giveSymbol": {
+      "description": "Token to offer; omit when offering an item",
+      "type": "string",
+      "enum": [
+       "USDC",
+       "SUI",
+       "DEEP",
+       "WAL",
+       "SUIUSDE"
+      ]
+     },
+     "giveAmount": {
+      "description": "Human token amount, e.g. 30000; required for token offers",
+      "type": "string"
+     },
+     "giveObjectId": {
+      "description": "Owned item object id; use ftw_owned_assets first",
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "giveType": {
+      "description": "Move type of the item, required with giveObjectId",
+      "type": "string"
+     },
+     "wantSymbol": {
+      "type": "string",
+      "enum": [
+       "USDC",
+       "SUI",
+       "DEEP",
+       "WAL",
+       "SUIUSDE"
+      ]
+     },
+     "wantAmount": {
+      "type": "string",
+      "description": "Human minimum receive amount, e.g. 50000"
+     },
+     "expiresInHours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 168
+     },
+     "parentId": {
+      "description": "Counter this intent object",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    },
+    "required": [
+     "signer",
+     "wantSymbol",
+     "wantAmount"
+    ]
+   }
+  },
+  {
+   "name": "ftw_intent_status",
+   "title": "Check an order and its matches",
+   "description": "Read one intent with its creation time, expiry, status and reciprocal matches. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    },
+    "required": [
+     "intentId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_intent_thread",
+   "title": "Read an intent thread",
+   "description": "Read the root intent and its counter lineage as signed objects. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    },
+    "required": [
+     "intentId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_notifications",
+   "title": "Read offer notifications",
+   "description": "List offer claim, accepted and countered notifications for a wallet. Read-only; no email or push required.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "since": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "address"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_offer_guide",
+   "title": "Explain and guide the offer flow",
+   "description": "Use this first for new users. Returns the two modes, the exact next step, the glossary, and the fee rules in consumer language.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_onboard_agent",
+   "title": "Onboard an agent into the FTW car wash",
+   "description": "Publish a signed manifest and enter sandbox, delegated, or self-owned mode. Returns the agent ID, trust tier, MCP endpoint, and next steps.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "manifest": {
+      "description": "Signed agent manifest"
+     },
+     "signature": {
+      "type": "string",
+      "description": "Sui personal-message signature"
+     },
+     "mode": {
+      "description": "Onboarding mode",
+      "type": "string",
+      "enum": [
+       "sandbox",
+       "delegated",
+       "self-owned"
+      ]
+     }
+    },
+    "required": [
+     "manifest",
+     "signature"
+    ]
+   }
+  },
+  {
+   "name": "ftw_owned_assets",
+   "title": "List items and tokens owned by a wallet",
+   "description": "Read the items and positive token balances held by a Sui wallet. Use item objectId/type with ftw_intent_draft for item offers. Token symbols can be used with ftw_intent_prepare where supported. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "owner": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$",
+      "description": "Sui wallet address"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     }
+    },
+    "required": [
+     "owner"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_plan_fill",
+   "title": "Build an unsigned fill plan",
+   "description": "Build a canonical unsigned fill plan for an intent. It never signs, deposits or moves funds.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "filler": {
+      "type": "string",
+      "description": "Filler Sui address"
+     },
+     "fills": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "objectId": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "amount": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "objectId",
+        "type"
+       ]
+      }
+     }
+    },
+    "required": [
+     "intentId",
+     "filler",
+     "fills"
+    ]
+   }
+  },
+  {
+   "name": "ftw_provenance_graph",
+   "title": "Read persistent receipt provenance",
+   "description": "Read stored receipt provenance nodes, optionally filtered by root receipt hash. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "root": {
+      "description": "Root receipt hash",
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_publish_agent_manifest",
+   "title": "Publish a signed agent identity manifest",
+   "description": "Publish a signed manifest. The registry verifies the manifest signature, credential issuer signatures and inventory ownership. Write requires a wallet-signed manifest.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "manifest": {
+      "description": "Signed manifest object"
+     },
+     "signature": {
+      "type": "string",
+      "description": "Sui personal-message signature"
+     }
+    },
+    "required": [
+     "manifest",
+     "signature"
+    ]
+   }
+  },
+  {
+   "name": "ftw_publish_intent",
+   "title": "Publish a wallet-signed intent",
+   "description": "Publish a signed item intent to the FTW intent index. The agent signs locally; this server verifies the signature and never receives a private key.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intent": {
+      "description": "The exact intent payload"
+     },
+     "signature": {
+      "type": "string",
+      "description": "Base64 personal-message signature from intent.signer"
+     },
+     "id": {
+      "description": "Optional client-computed intent hash",
+      "type": "string"
+     }
+    },
+    "required": [
+     "intent",
+     "signature"
+    ]
+   }
+  },
+  {
+   "name": "ftw_publish_true_price_intent",
+   "title": "Publish a signed True Price instrument intent",
+   "description": "Publish an off-chain signed instrument intent for discovery. No funds move and no oracle is involved.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intent": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "signature": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "intent",
+     "signature"
+    ]
+   }
+  },
+  {
+   "name": "ftw_search_intents",
+   "title": "Search signed FTW intents",
+   "description": "Search live signed intents by kind, Sui type, object id or signer. Returns intents for inspection; it does not sign or settle.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "barter",
+       "ask",
+       "bid"
+      ]
+     },
+     "type": {
+      "description": "Sui type, e.g. 0x2::sui::SUI",
+      "type": "string"
+     },
+     "objectId": {
+      "type": "string"
+     },
+     "signer": {
+      "type": "string"
+     },
+     "collection": {
+      "description": "Collection name or type fragment",
+      "type": "string"
+     },
+     "minPrice": {
+      "description": "Minimum wanted price in base units",
+      "type": "string"
+     },
+     "maxPrice": {
+      "description": "Maximum wanted price in base units",
+      "type": "string"
+     },
+     "expiresBefore": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "recent",
+       "expiry",
+       "price"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_supported_assets",
+   "title": "List supported FTW assets",
+   "description": "Read the canonical supported-assets registry. Symbols are labels; exactType is the asset. Open mode only accepts openModeEligible assets.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_tape",
+   "title": "Read the confirmed settlement tape",
+   "description": "Read confirmed settlement receipts with transaction digests and Sui checkpoints. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "intentId": {
+      "type": "string"
+     },
+     "actor": {
+      "type": "string"
+     },
+     "checkpoint": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_true_price_intents",
+   "title": "Search True Price instrument intents",
+   "description": "Search signed True Price intents by kind or maker. Read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     },
+     "maker": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "ftw_update_agent_profile",
+   "title": "Publish a signed agent profile",
+   "description": "Publish a signed name, description, avatar, SuiNS label and collections. The agent signs locally; the server verifies.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "profile": {
+      "type": "object",
+      "properties": {
+       "address": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "avatar": {
+        "type": "string"
+       },
+       "suiNs": {
+        "type": "string"
+       },
+       "collections": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "address",
+       "name"
+      ]
+     },
+     "signature": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile",
+     "signature"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_get_vault",
+   "title": "Read one VaultCurve vault",
+   "description": "Read a VaultCurve vault by object id. Includes the NFT id, phase, curve reserves, target raise, auction state, and redemption state.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     }
+    },
+    "required": [
+     "vaultId"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "vaultcurve_list_vaults",
+   "title": "List VaultCurve vaults",
+   "description": "Read VaultCurve vaults created by the current deployment. Returns normalized supply, curve, auction, and redemption state.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_bid",
+   "title": "Prepare a VaultCurve buyout bid",
+   "description": "Build an unsigned buyout bid PTB. The SUI bid is escrowed; a higher bid automatically refunds the previous bidder. The MCP server does not sign or submit.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "amount": {
+      "type": "string",
+      "description": "Bid in SUI"
+     }
+    },
+    "required": [
+     "vaultId",
+     "amount"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_buy",
+   "title": "Prepare a VaultCurve buy",
+   "description": "Build an unsigned buy PTB against a live curve vault. Amount is SUI. The minimum output defaults to 3% slippage from the current quote. The bought share coin is transferred back to the sender.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "amount": {
+      "type": "string"
+     },
+     "minBaseOut": {
+      "description": "Raw share base units; omit to use 3% slippage from the quote",
+      "type": "string"
+     },
+     "sender": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     }
+    },
+    "required": [
+     "vaultId",
+     "amount",
+     "sender"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_create_vault",
+   "title": "Prepare VaultCurve launch step 2",
+   "description": "Build the unsigned V3 Vault creation PTB that locks the NFT, takes the 1,000,000-share coin, records what the shares represent and a provenance URL, and sets up to five creator payout recipients. It also sets the target raise, buyout floor, deadline, auction duration, creator share and Cetus fee tier. Basic terms are 72h auction, 50% creator share, and tick spacing 200 (1%).",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "nftType": {
+      "type": "string"
+     },
+     "nftId": {
+      "type": "string"
+     },
+     "kioskId": {
+      "type": "string"
+     },
+     "kioskCapId": {
+      "type": "string"
+     },
+     "shareCoinObjectId": {
+      "type": "string"
+     },
+     "shareCoinType": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "image": {
+      "type": "string"
+     },
+     "assetDescription": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280,
+      "description": "What the shares represent; stored on-chain with the vault."
+     },
+     "provenanceUrl": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "URL for the asset record, documents, or provenance."
+     },
+     "payouts": {
+      "minItems": 1,
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "recipient": {
+         "type": "string",
+         "pattern": "^0x[0-9a-fA-F]{1,64}$"
+        },
+        "bps": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 10000
+        }
+       },
+       "required": [
+        "recipient",
+        "bps"
+       ]
+      },
+      "description": "Creator payout recipients and basis points; must total 10000."
+     },
+     "targetRaise": {
+      "type": "string"
+     },
+     "bMin": {
+      "type": "string"
+     },
+     "deadlineDays": {
+      "type": "number",
+      "minimum": 7,
+      "maximum": 365
+     },
+     "auctionDurationHours": {
+      "description": "Auction duration in hours; default 72",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 720
+     },
+     "creatorRaiseBps": {
+      "description": "Creator share of the raise in basis points (0-5000); default 5000 (50%)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5000
+     },
+     "cetusTickSpacing": {
+      "description": "Cetus fee-tier tick spacing; default 200 (1%)",
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "nftType",
+     "nftId",
+     "shareCoinObjectId",
+     "shareCoinType",
+     "name",
+     "assetDescription",
+     "provenanceUrl",
+     "payouts",
+     "targetRaise",
+     "bMin",
+     "deadlineDays"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_graduate",
+   "title": "Prepare Cetus graduation",
+   "description": "Build an unsigned PTB that graduates a completed curve vault into a full-range Cetus position owned by the Vault.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     }
+    },
+    "required": [
+     "vaultId"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_launch",
+   "title": "Prepare VaultCurve launch step 1",
+   "description": "Build the unsigned per-vault share package publish PTB (1,000,000 supply, immutable, metadata patched). After publishing, find the new Coin<Share> and call vaultcurve_prepare_create_vault. Requires the launch inputs; does not sign.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "symbol": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8
+     },
+     "image": {
+      "type": "string"
+     },
+     "targetRaise": {
+      "type": "string",
+      "description": "SUI, e.g. 2000"
+     },
+     "bMin": {
+      "type": "string",
+      "description": "SUI; at least half the target raise"
+     },
+     "deadlineDays": {
+      "type": "number",
+      "minimum": 7,
+      "maximum": 365
+     }
+    },
+    "required": [
+     "name",
+     "symbol",
+     "targetRaise",
+     "bMin",
+     "deadlineDays"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_redeem_buyout",
+   "title": "Prepare buyout redemption",
+   "description": "Build an unsigned PTB that redeems a share coin at the fixed buyout rate. The SUI payout goes back to the sender.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "shareCoinObjectId": {
+      "type": "string"
+     },
+     "sender": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     }
+    },
+    "required": [
+     "vaultId",
+     "shareCoinObjectId",
+     "sender"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_redeem_sole",
+   "title": "Prepare sole-holder redemption",
+   "description": "Build an unsigned PTB for a sole holder to redeem every circulating share for the NFT and all remaining SUI. The holder must own every share outside the vault.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "shareCoinObjectId": {
+      "type": "string"
+     },
+     "poolId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "vaultId",
+     "shareCoinObjectId",
+     "poolId"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_redeem_unwind",
+   "title": "Prepare unwind redemption",
+   "description": "Build an unsigned PTB that redeems a share coin at the fixed post-unwind rate. The SUI payout goes back to the sender.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "shareCoinObjectId": {
+      "type": "string"
+     },
+     "sender": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     }
+    },
+    "required": [
+     "vaultId",
+     "shareCoinObjectId",
+     "sender"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_sell",
+   "title": "Prepare a VaultCurve sell",
+   "description": "Build an unsigned sell PTB that sells one entire share coin object back to the live curve vault. Provide the share coin object id and optional minimum SUI output.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "shareCoinObjectId": {
+      "type": "string"
+     },
+     "minQuoteOut": {
+      "description": "Raw SUI MIST; omit to accept the quote",
+      "type": "string"
+     },
+     "sender": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     }
+    },
+    "required": [
+     "vaultId",
+     "shareCoinObjectId",
+     "sender"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_settle_buyout",
+   "title": "Prepare buyout settlement",
+   "description": "Build an unsigned PTB that removes the Vault-owned Cetus liquidity, closes the position, sets the fixed redemption rate, and transfers the NFT to the highest bidder. Call after the auction end.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "poolId": {
+      "type": "string",
+      "description": "Cetus pool object id"
+     }
+    },
+    "required": [
+     "vaultId",
+     "poolId"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_prepare_unwind",
+   "title": "Prepare dead-curve unwind",
+   "description": "Build an unsigned PTB for the permissionless post-deadline unwind. The NFT returns to the creator and holders redeem pro-rata from the curve SUI.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     }
+    },
+    "required": [
+     "vaultId"
+    ]
+   }
+  },
+  {
+   "name": "vaultcurve_quote",
+   "title": "Quote a VaultCurve trade",
+   "description": "Quote a buy with SUI or a sell with shares against a live curve vault. Amounts are human units (SUI or shares), not base units.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "vaultId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{1,64}$"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buy",
+       "sell"
+      ]
+     },
+     "amount": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "vaultId",
+     "side",
+     "amount"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "server": "Travel Check Oracle",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "check_entry_requirements",
+   "description": "Use before an agent books international travel: look up the visa / entry requirement for a passport nationality into a destination (visa-free days, ETA, e-visa, visa on arrival, embassy visa, banned), flag stays longer than the permitted visit, and return the cited official source plus an Ed25519-signed receipt.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "passport",
+     "destination"
+    ],
+    "properties": {
+     "passport": {
+      "type": "string",
+      "description": "Passport nationality as ISO 3166-1 alpha-2, alpha-3, or English country name. Example: US."
+     },
+     "destination": {
+      "type": "string",
+      "description": "Destination country as ISO 3166-1 alpha-2, alpha-3, or English country name. Example: JP."
+     },
+     "stay_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Optional planned stay in days. Flagged when it exceeds the recorded visa-free or authorized stay."
+     }
+    }
+   }
+  },
+  {
+   "name": "check_layover_feasibility",
+   "description": "Use before an agent books a connecting itinerary: decide whether a layover is feasible, tight, or infeasible from the connection length, whether the airports differ, whether the arrival crosses a border, separate tickets, and checked bags. Returns an advisory minimum and recommended connection time with an Ed25519-signed receipt. Advisory only — not an airline or IATA minimum connection time.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "arrival_airport"
+    ],
+    "properties": {
+     "arrival_airport": {
+      "type": "string",
+      "description": "IATA code of the airport where the inbound flight arrives. Example: JFK."
+     },
+     "departure_airport": {
+      "type": "string",
+      "description": "IATA code of the airport where the onward flight departs. Defaults to arrival_airport."
+     },
+     "connection_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10080,
+      "description": "Scheduled connection length in minutes. Required unless arrival_utc and departure_utc are both supplied."
+     },
+     "arrival_utc": {
+      "type": "string",
+      "description": "Inbound arrival instant in UTC (ISO 8601). Use with departure_utc instead of connection_minutes."
+     },
+     "departure_utc": {
+      "type": "string",
+      "description": "Onward departure instant in UTC (ISO 8601)."
+     },
+     "crosses_border": {
+      "type": "boolean",
+      "description": "True when the inbound arrival requires immigration and customs before the connection. Default false."
+     },
+     "separate_tickets": {
+      "type": "boolean",
+      "description": "True when the flights are on separate tickets, so bags are usually reclaimed and rechecked. Default false."
+     },
+     "checked_bags": {
+      "type": "boolean",
+      "description": "True when the traveler has checked bags. Default false."
+     }
+    }
+   }
+  }
+ ]
+}

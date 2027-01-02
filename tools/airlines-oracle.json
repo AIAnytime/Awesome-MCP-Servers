@@ -1,0 +1,112 @@
+{
+ "server": "Airline Baggage, Change & Cancellation Policy Checker",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "check_airline_policy",
+   "description": "Use before a travel-booking agent books a flight: check an airline's baggage, change and cancellation rules for a fare class (basic_economy, main_cabin, business_first). Input airline (name or IATA code such as DL, UA, AA, WN, B6, F9, AS, AC, BA, LH), optional fare_class, checked_bags (0-2), carry_on (boolean), route_type (domestic_us, transatlantic, international). Returns carry-on and personal-item inclusion, 1st and 2nd checked bag fees, estimated ancillary fees in USD, change/cancel rules including the US DOT 24-hour rule, seat-selection gotchas, hidden-fee warnings, a verdict (LOW_FRICTION, HIDDEN_FEES, RESTRICTIVE), the official source URL, verified date, and an Ed25519-signed receipt. Unlisted airlines return UNVERIFIED; fees not confirmed on an official page are null.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "airline"
+    ],
+    "properties": {
+     "airline": {
+      "type": "string",
+      "description": "Airline name or IATA code, e.g. DL, United, B6."
+     },
+     "fare_class": {
+      "type": "string",
+      "enum": [
+       "basic_economy",
+       "main_cabin",
+       "business_first"
+      ],
+      "description": "Fare class. Default main_cabin. Aliases: basic, saver, light -> basic_economy; economy, main -> main_cabin; business, first -> business_first."
+     },
+     "checked_bags": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "Number of checked bags, 0 to 2. Default 0."
+     },
+     "carry_on": {
+      "type": "boolean",
+      "description": "Whether the traveler brings a full-size carry-on. Default true."
+     },
+     "route_type": {
+      "type": "string",
+      "enum": [
+       "domestic_us",
+       "transatlantic",
+       "international"
+      ],
+      "description": "Route type used to pick the applicable fee column. Default domestic_us."
+     }
+    }
+   }
+  },
+  {
+   "name": "compare_airline_true_cost",
+   "description": "Use when a travel-booking agent is choosing between 2 to 5 candidate flights: computes the true all-in cost (base fare + checked bag fees + basic-economy carry-on traps) for the given checked_bags and carry_on, and ranks candidates by cheapest true cost. Candidates whose fees are not captured, or unlisted airlines, are listed unranked rather than guessed. Returns the cheapest true-cost option, whether fees changed the ranking versus base fare, and an Ed25519-signed receipt.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "flights"
+    ],
+    "properties": {
+     "flights": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "description": "2 to 5 candidate flights: {airline, fare_class, base_fare_usd}.",
+      "items": {
+       "type": "object",
+       "required": [
+        "airline",
+        "base_fare_usd"
+       ],
+       "properties": {
+        "airline": {
+         "type": "string"
+        },
+        "fare_class": {
+         "type": "string",
+         "enum": [
+          "basic_economy",
+          "main_cabin",
+          "business_first"
+         ],
+         "description": "Fare class. Default main_cabin. Aliases: basic, saver, light -> basic_economy; economy, main -> main_cabin; business, first -> business_first."
+        },
+        "base_fare_usd": {
+         "type": "number",
+         "minimum": 0
+        }
+       }
+      }
+     },
+     "checked_bags": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "Number of checked bags, 0 to 2. Default 0."
+     },
+     "carry_on": {
+      "type": "boolean",
+      "description": "Whether the traveler brings a full-size carry-on. Default true."
+     },
+     "route_type": {
+      "type": "string",
+      "enum": [
+       "domestic_us",
+       "transatlantic",
+       "international"
+      ],
+      "description": "Route type used to pick the applicable fee column. Default domestic_us."
+     }
+    }
+   }
+  }
+ ]
+}

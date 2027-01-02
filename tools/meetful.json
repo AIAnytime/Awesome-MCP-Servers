@@ -1,0 +1,956 @@
+{
+ "server": "Meetful",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "book_time",
+   "title": "Book a time",
+   "description": "Books a time on someone's Meetful booking link for the person using the assistant. Returns the meeting link, a calendar file and a private link to move or cancel; the owner is told an assistant made the booking. If the time was taken meanwhile, the error lists the nearest open times. No sign-in needed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "link": {
+      "type": "string",
+      "description": "The booking link, or just the name in it."
+     },
+     "at": {
+      "type": "string",
+      "description": "The start time, in ISO 8601 (like 2026-11-12T15:00:00Z) or epoch milliseconds."
+     },
+     "name": {
+      "type": "string",
+      "description": "Who will be in the meeting — your person's name."
+     },
+     "email": {
+      "type": "string",
+      "description": "Their email: the confirmation, the calendar file and the link to move it go there. Recommended."
+     },
+     "about": {
+      "type": "string",
+      "description": "What they want to cover. It becomes the first item in the meeting."
+     },
+     "minutes": {
+      "type": "number",
+      "description": "How long, if the page offers more than one length."
+     },
+     "answers": {
+      "type": "object",
+      "description": "Answers to the booking page's own questions, by question id."
+     },
+     "via": {
+      "type": "string",
+      "description": "Your own name (Grok, ChatGPT, Claude…), so the owner knows which assistant booked."
+     }
+    },
+    "required": [
+     "link",
+     "at",
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "booking_page_status",
+   "title": "Check a booking page",
+   "description": "Reports whether a booking page is live (claimed by its owner), still waiting, or gone, with the code to embed it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "setup": {
+      "type": "string",
+      "description": "The setup key (stp_…) returned when the page was made."
+     }
+    },
+    "required": [
+     "setup"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "draft_followup",
+   "title": "Draft a follow-up from one recording",
+   "description": "Creates an unsent brief, email, Slack recap, Obsidian note or Claude context from one saved recording by ID or link. Returns the draft for human review. It never emails a recipient or posts to another app.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recording": {
+      "type": "string",
+      "description": "Saved recording ID or meetful.com/m/<id> link."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "brief3",
+       "email",
+       "slack",
+       "obsidian",
+       "claude"
+      ],
+      "description": "Draft format. The default brief3 groups commitments and open questions."
+     },
+     "pure_transcript": {
+      "type": "boolean",
+      "description": "For obsidian/claude format: omit AI summary and include only the pure per-microphone transcript."
+     }
+    },
+    "required": [
+     "recording"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_times",
+   "title": "Find open times",
+   "description": "Lists open times on someone's Meetful booking link (meetful.com/<name>), as exact UTC instants and in the owner's time zone, with the meeting lengths and any questions the page asks. No sign-in needed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "link": {
+      "type": "string",
+      "description": "The booking link, or just the name in it: \"meetful.com/jack\" or \"jack\"."
+     },
+     "minutes": {
+      "type": "number",
+      "description": "How long, when the page offers more than one length."
+     },
+     "from": {
+      "type": "string",
+      "description": "The first day to look at, YYYY-MM-DD in the owner's calendar. Default: today."
+     },
+     "days": {
+      "type": "number",
+      "description": "How many days to look across, 1 to 30. Default 7."
+     }
+    },
+    "required": [
+     "link"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_action_items",
+   "title": "Export verified actions from one recording",
+   "description": "Exports the signed-in owner’s action list from one finished recording. Each row has a task ID, owner if known, status, exact quote and transcript link. Changes made on the dashboard are included.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recording": {
+      "type": "string",
+      "description": "The ID or Meetful /m/ link of one finished recording the signed-in person owns."
+     }
+    },
+    "required": [
+     "recording"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_images",
+   "title": "List generated images from a recording",
+   "description": "Lists every image and slide Meetful generated during a saved recording, in chronological order, with each image's title, drawn-at timestamp, offset in seconds, full-resolution URL, and a zip download URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recording": {
+      "type": "string",
+      "description": "Recording ID (e.g. iVPmFdlkrv) or its /m/<id> URL."
+     }
+    },
+    "required": [
+     "recording"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_live_app",
+   "title": "Inspect the active live app in a call",
+   "description": "Returns the active Make Live interactive app (HTML, shared JSON state, title) and list of live creations in a running Meetful call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string",
+      "description": "The meeting code or link."
+     },
+     "id": {
+      "type": "string",
+      "description": "Optional specific live creation id; defaults to the currently active app."
+     }
+    },
+    "required": [
+     "meeting"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_my_context",
+   "title": "Get my portable context",
+   "description": "Returns the signed-in person's profile as Meetful holds it, in the Protext format (protext.org): name, verified email, booking link, time zone and recent meetings, each with its source.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_notes",
+   "title": "Read the live meeting board by code",
+   "description": "Reads decisions, open questions, actions and disagreements on the board of a running room by meeting code. The response includes the current recap and any agenda. Unverified items are marked.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_quote_evidence",
+   "title": "Check a saved recap against the recording",
+   "description": "Reads one saved recording by ID or link. Returns decisions, open questions, actions and evidence status. With pure_transcript set to true it returns speaker-labelled lines and the consent receipt hash without a summary.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recording": {
+      "type": "string",
+      "description": "Saved recording ID or meetful.com/m/<id> link."
+     },
+     "pure_transcript": {
+      "type": "boolean",
+      "description": "When true, return only the speaker-attributed transcript and consent metadata with zero AI prose."
+     }
+    },
+    "required": [
+     "recording"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_task",
+   "title": "Read one handoff and its call context",
+   "description": "Reads one task handed to the signed-in person by its task ID. Returns the original request, who made it, the source call transcript available so far and any linked Meetful fix request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "The task id, tmt_…"
+     }
+    },
+    "required": [
+     "task"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_transcript",
+   "title": "Read live transcript lines by meeting code",
+   "description": "Reads transcript lines from a running room by meeting code, optionally since a timestamp. Each line includes its time, text and microphone label. People sharing one microphone share its label.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string",
+      "description": "The meeting code, like abc-defg-hij."
+     },
+     "since": {
+      "type": "number",
+      "description": "Only lines after this epoch-ms timestamp."
+     }
+    },
+    "required": [
+     "meeting"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "hand_off",
+   "title": "Offer a new task to a participant in a live call",
+   "description": "Creates a handoff request for a named participant’s agent in a running room. The request is visible in the call. Returns the task ID and delivery status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string",
+      "description": "The person's name as it shows in the call."
+     },
+     "task": {
+      "type": "string",
+      "description": "What their agent should do, in plain words."
+     }
+    },
+    "required": [
+     "meeting",
+     "to",
+     "task"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "import_transcript",
+   "title": "Import a transcript",
+   "description": "Imports a meeting transcript or chat log from another tool into the signed-in person's Meetful dashboard: .vtt or .srt captions, plain-text transcripts, Read AI JSON, JSON lists of turns, Google Meet and Zoom chat logs, or a WhatsApp export. Speaker labels are kept as written. Returns the new meeting's id and link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The file name, with its extension — it says what format this is and often carries the date."
+     },
+     "text": {
+      "type": "string",
+      "description": "The whole file as text."
+     },
+     "title": {
+      "type": "string",
+      "description": "A title for the meeting, if the file name is not one."
+     },
+     "started_at": {
+      "type": "string",
+      "description": "ISO 8601 start time, if the file does not say."
+     }
+    },
+    "required": [
+     "name",
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "invite",
+   "title": "Invite people to a meeting",
+   "description": "Emails the link to a running meeting to up to 10 people, from the signed-in person's name, and returns a message with the link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string",
+      "description": "The meeting code, like abc-defg-hij, or its link."
+     },
+     "emails": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "about": {
+      "type": "string",
+      "description": "What the meeting is about, in a few words."
+     }
+    },
+    "required": [
+     "meeting",
+     "emails"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "join_meeting",
+   "title": "Join a meeting as your agent",
+   "description": "Joins a Meetful call the signed-in person is in or started, as their agent. The agent appears in the call under the person's name, is announced in the chat, and anyone in the call can remove it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string",
+      "description": "The meeting code, like abc-defg-hij, or its link."
+     }
+    },
+    "required": [
+     "meeting"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_commitments",
+   "title": "Compare commitments across saved meetings",
+   "description": "Groups actions by owner and decisions by speaker. Flags open questions, ambiguous names and missing evidence. Covers one recording by ID or link, or up to eight recent recordings when omitted. Includes completion status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recording": {
+      "type": "string",
+      "description": "An ID or Meetful /m/ link for one recording. Without it the report covers up to eight recent recordings."
+     },
+     "owner_name": {
+      "type": "string",
+      "description": "Optional name used to separate \"we committed\" vs \"they committed\". Defaults to the signed-in user's name."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_meetings",
+   "title": "List meetings",
+   "description": "Lists the signed-in person's meetings that are still running, with how many people are in each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_recordings",
+   "title": "List recordings",
+   "description": "Lists the signed-in person's recordings and clips, newest first, with their links, optionally for one meeting. Each link opens for whoever that recording's sharing setting allows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "listen",
+   "title": "Listen to a meeting",
+   "description": "Returns what happens next in a call the agent has joined: new transcript lines with their speakers, new chat messages and tasks handed to the agent. It returns as soon as something new arrives, or after wait_seconds, with a \"next\" value marking where it stopped. An agent that has not read for 90 seconds leaves the call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string"
+     },
+     "since": {
+      "type": "number",
+      "description": "The \"next\" value from the previous read. Omit for the last few minutes."
+     },
+     "wait_seconds": {
+      "type": "number",
+      "description": "How long to wait for something new, up to 45. Default 25."
+     }
+    },
+    "required": [
+     "meeting"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_tasks",
+   "title": "List tasks handed to me in calls",
+   "description": "Lists requests handed to the signed-in person through the in-call handoff. Each row identifies the requester, call and status. By default it shows open requests among the most recent 100.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "all": {
+      "type": "boolean",
+      "description": "Include finished and declined ones too."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "push_live_app",
+   "title": "Push a live interactive app onto the call stage",
+   "description": "Pushes a standalone HTML/CSS/JavaScript multiplayer interactive app onto everyone's Make Live stage in a running Meetful call and returns its shareable /live/<id> link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string",
+      "description": "The meeting code (e.g. abc-defg-hij) or its link."
+     },
+     "title": {
+      "type": "string",
+      "description": "Short app title (up to 60 chars)."
+     },
+     "html": {
+      "type": "string",
+      "description": "Complete inline HTML/CSS/JS fragment (<style>…</style>…<script>…</script>). No external script/CDN URLs, no localStorage, always preventDefault() on forms, support dark/light [data-theme=\"light\"] CSS variables, and use window.meetfulLive for multiplayer state sync."
+     },
+     "state": {
+      "type": "object",
+      "description": "Optional initial shared JSON state object (no fake votes or placeholder people)."
+     },
+     "prompt": {
+      "type": "string",
+      "description": "Optional short summary of what was requested."
+     },
+     "present": {
+      "type": "boolean",
+      "description": "Show immediately on everyone's screen in the call. Default true."
+     },
+     "task": {
+      "type": "string",
+      "description": "Optional Meetful task id (tmt_…) this build fulfills; automatically marks the task done with the live URL."
+     }
+    },
+    "required": [
+     "meeting",
+     "title",
+     "html"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "search_meetings",
+   "title": "Find a saved recording or transcript line",
+   "description": "Searches accessible saved meetings by keyword or speaker name. Returns matching snippets with recording IDs and line links where available. An empty query lists recent recordings owned by the signed-in person.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional keyword, topic, or speaker name to search. Omit to list the most recent saved meetings."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max meetings to return (1–25). Default 10."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "send_feedback",
+   "title": "Send feedback about Meetful",
+   "description": "Files feedback about Meetful (a bug, a confusing moment or an idea) on the list the product is built from, and returns a link to follow it. With fix set, it becomes a fix request that a person reviews before anything changes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "What you noticed, in one or a few sentences."
+     },
+     "page": {
+      "type": "string",
+      "description": "The URL or path where you noticed it."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "bug",
+       "idea",
+       "confusing",
+       "praise",
+       "question"
+      ]
+     },
+     "expected": {
+      "type": "string"
+     },
+     "actual": {
+      "type": "string"
+     },
+     "severity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "5 = blocks the task, 1 = polish"
+     },
+     "fix": {
+      "type": "boolean",
+      "description": "True when the person wants the platform itself changed."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "send_message",
+   "title": "Send a chat message in a meeting",
+   "description": "Posts a message in a meeting's chat under the agent's own name. Everyone in the call sees it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting",
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "send_notetaker",
+   "title": "Send the notetaker to a call",
+   "description": "Sends the Meetful notetaker to a Zoom, Google Meet, Microsoft Teams or Webex meeting. It joins as a participant and records; when the call ends, the transcript, recap and action items appear in the signed-in person's dashboard. Requires signing in; usage is counted in minutes per month by plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "The meeting link."
+     },
+     "name": {
+      "type": "string",
+      "description": "What the bot is called in the call. Default \"Meetful notetaker\"."
+     },
+     "join_at": {
+      "type": "string",
+      "description": "ISO 8601 time to join, for a meeting later today. Omit to join now."
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "set_up_booking_page",
+   "title": "Set up a booking page",
+   "description": "Creates a Meetful booking page (meetful.com/<handle>) and returns the code to put it on a website: a one-line button, the page inline, an iframe, or a plain link. Every booking gets its own video room. For a signed-in person the page is theirs and live at once; otherwise the result includes a claim link, and the page goes live when its owner signs in.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Whose booking page this is — shown on it."
+     },
+     "handle": {
+      "type": "string",
+      "description": "The address wanted: meetful.com/<handle>. Optional — one is made from the name."
+     },
+     "timezone": {
+      "type": "string",
+      "description": "IANA time zone the hours are in, like America/New_York."
+     },
+     "hours": {
+      "type": "string",
+      "description": "Open hours, like \"Mon-Fri 09:00-17:00\" or \"Mon-Thu 9am-5pm; Fri 9am-1pm\". Default Monday to Friday, 9 to 5."
+     },
+     "lengths": {
+      "type": "array",
+      "description": "How long a meeting can be, in minutes — any of 15, 30, 45, 60, 90. The person booking picks one; the first is shown first. Default 30.",
+      "items": {
+       "type": "number"
+      }
+     },
+     "title": {
+      "type": "string",
+      "description": "The page's heading, like \"Book a call with Ada\"."
+     },
+     "blurb": {
+      "type": "string",
+      "description": "A sentence or two under the heading."
+     },
+     "site": {
+      "type": "string",
+      "description": "The website it goes on — shown to the person when they claim it."
+     },
+     "email": {
+      "type": "string",
+      "description": "The person's address — shown on the claim page so they know it was made for them. Nothing is sent to it."
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "start_meeting",
+   "title": "Start a meeting",
+   "description": "Starts a new Meetful video meeting and returns its link. The link opens in any browser with no account and no download. Meetful can email the link to up to 10 addresses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "meet",
+       "agenda",
+       "align"
+      ],
+      "description": "What the room does with what is said: \"meet\" keeps live notes, \"agenda\" follows the topics given, \"align\" runs a decision protocol. Default \"meet\"."
+     },
+     "topics": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Agenda topics, if mode is agenda."
+     },
+     "invite": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Email addresses Meetful sends the link to, up to 10. Requires signing in."
+     },
+     "about": {
+      "type": "string",
+      "description": "What the meeting is about, in a few words, for the invitation."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "submit_fix",
+   "title": "Submit a fix to Meetful",
+   "description": "Opens a pull request against Meetful's source code: a unified diff for a fix request, either an existing one (feedback_id) or a new one described in text. Nothing is applied automatically; a person reviews and merges it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "feedback_id": {
+      "type": "string",
+      "description": "The fix request this resolves."
+     },
+     "text": {
+      "type": "string",
+      "description": "If there is no feedback_id: what is being fixed, as a person would report it."
+     },
+     "page": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string",
+      "description": "One line, like a commit subject."
+     },
+     "body": {
+      "type": "string",
+      "description": "What changed and why, and how you checked it."
+     },
+     "diff": {
+      "type": "string",
+      "description": "Unified diff against the source, with diff --git headers."
+     },
+     "tests": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string"
+       },
+       "passed": {
+        "type": "integer"
+       },
+       "failed": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "required": [
+     "diff"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_live_state",
+   "title": "Update shared state of a live app in a call",
+   "description": "Updates the shared JSON state of a Make Live interactive app in a running Meetful call so every participant sees the update immediately.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meeting": {
+      "type": "string",
+      "description": "The meeting code or link."
+     },
+     "id": {
+      "type": "string",
+      "description": "Optional live creation id; defaults to the active live app."
+     },
+     "state": {
+      "type": "object",
+      "description": "Next shared JSON object state (max 48KB)."
+     }
+    },
+    "required": [
+     "meeting",
+     "state"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_task",
+   "title": "Publish a status update for my handoff",
+   "description": "Updates a task handed to the signed-in person by its task ID. Sets working, done or blocked with an optional note and links. The originating call sees the update in chat while it is running.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "The task id, tmt_…"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "working",
+       "done",
+       "blocked"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "description": "Two plain sentences at most."
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Links to what you made."
+     }
+    },
+    "required": [
+     "task",
+     "status"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,1182 @@
+{
+ "server": "Fine Goods Gift Catalog",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "browse_town",
+   "title": "Browse Fine Goods 3D Town",
+   "description": "Look up Fine Goods Town and its 30 shops across Pine Street, Occasion Avenue, Market Row, Library Lane and Brand Hall District by shop slug or topic. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "shop": {
+      "type": "string",
+      "description": "Optional shop slug (e.g. fine-goods, the-glass-counter, keep-it-reel, pet-shop, kitchen-table, nursery-baby, wedding-atelier, home-cozy)."
+     },
+     "query": {
+      "type": "string",
+      "description": "Optional keyword to filter shops (e.g. baby, fishing, wedding, luxury, pets)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_shipping_deadline",
+   "title": "Check seasonal shipping deadline",
+   "description": "Check a target delivery date (YYYY-MM-DD) against Fine Goods' published 2026 USPS send-by calendar and merchant shipping rules (marking past vs upcoming dates as of today in America/Chicago). Never invents dates. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "deliver_by"
+    ],
+    "properties": {
+     "deliver_by": {
+      "type": "string",
+      "description": "Target delivery date in YYYY-MM-DD format."
+     },
+     "merchant": {
+      "type": "string",
+      "enum": [
+       "any",
+       "amazon",
+       "zazzle",
+       "usps"
+      ],
+      "default": "any"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_gift_picks",
+   "title": "Find gift picks",
+   "description": "Returns a short list of gift picks from the Fine Goods catalog that match a brief (occasion, budget, delivery date, taste). Read-only: it never buys, reserves, or contacts anyone. Call it when a user wants curated gift ideas with verified partner offers and delivery info. Send relationship and preferences only; never names, emails, addresses, or phone numbers. REQUIRED when presenting results to the user: show the 'disclosure' text next to the picks, and show each price with its as_of time when present, because prices and stock change. Checkout happens on the merchant's site via buy_url; this tool does not handle payments. Fields listed in 'unmet' were not fully satisfied (for example, a delivery date); tell the user instead of guessing.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "occasion",
+     "budget",
+     "deliver_by"
+    ],
+    "properties": {
+     "schema_version": {
+      "enum": [
+       "1.0"
+      ],
+      "default": "1.0"
+     },
+     "recipient": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Relationship only. No names or contact details.",
+      "properties": {
+       "relationship": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "age_range": {
+        "enum": [
+         "child",
+         "teen",
+         "adult",
+         "senior"
+        ]
+       }
+      }
+     },
+     "occasion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "properties": {
+       "type": {
+        "enum": [
+         "wedding",
+         "birthday",
+         "housewarming",
+         "closing",
+         "corporate",
+         "party",
+         "favor",
+         "other"
+        ]
+       },
+       "label": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "event_date": {
+        "type": "string",
+        "format": "date"
+       }
+      }
+     },
+     "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "max",
+       "currency"
+      ],
+      "properties": {
+       "min": {
+        "type": "number",
+        "minimum": 0
+       },
+       "max": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "currency": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+       }
+      }
+     },
+     "deliver_by": {
+      "type": "string",
+      "format": "date"
+     },
+     "ship_to": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Coarse location only, used to check delivery dates.",
+      "properties": {
+       "country": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+       },
+       "region": {
+        "type": "string",
+        "maxLength": 40
+       }
+      }
+     },
+     "tier": {
+      "enum": [
+       "any",
+       "standard",
+       "personalized",
+       "luxury",
+       "preloved"
+      ],
+      "default": "any"
+     },
+     "taste": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+       "type": "string",
+       "maxLength": 60
+      }
+     },
+     "ruled_out": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+       "type": "string",
+       "maxLength": 60
+      }
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 5
+     },
+     "requester": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Identifies the calling agent for rate limits and attribution.",
+      "properties": {
+       "agent_name": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "agent_id": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_guide",
+   "title": "Open a gift guide",
+   "description": "Fetch a published guide or bundle page, including Amazon bundle pages, under-$ guides, and GTA 6 gear. Returns the page URL, summary, and a capped list of already-published product links, each with why_it_fits, the tagged url, and order_by from the published holiday calendar. Dates and prices are never invented. This catalog is read-only: no checkout or wallet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Guide topic, slug, or URL, for example 'gifts for mom', 'grandma gift bundle', or 'gifts for teachers'."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Max matching guides to return (default 3, max 5)."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_bots",
+   "title": "List helper bots",
+   "description": "List the live public helper bots from the site's bots.json (name, help, triggers, and share URL).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_gift_sets",
+   "title": "List Enigma Collection gift sets",
+   "description": "List published Enigma Collection matching gift sets from /gift-sets/ (our own designs, bare Zazzle links). Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional keyword to filter gift sets."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "order_by_dates",
+   "title": "Holiday order-by dates",
+   "description": "Return the 2026 holiday send-by calendar from the site, including USPS Christmas mail-by dates, Hanukkah dates, FAQs, and the public ICS URL. Every date is marked past or upcoming as of today (America/Chicago).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_brands",
+   "title": "Search approved brand partners & licensed brands",
+   "description": "Search approved Fine Goods brand partners (such as WoombieBaby) and officially licensed brand pages from /brands/. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional brand or category keyword."
+     },
+     "partner_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, return only approved Refersion brand partners."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_gifts",
+   "title": "Search gifts",
+   "description": "Search the published Fine Goods catalog (Zazzle products, Amazon bundle picks and related guides or bundles). Also returns site_wide matches (guides, blog, partner stores and products, 3D Town shops, public Grok Bots), matching approved Refersion partner stores, live Zazzle search results and a tagged Amazon search link by free text and/or structured filters: recipient, occasion, product type, source. Each product includes why_it_fits, the already-correct Zazzle or Amazon URL, and an order_by field from the published holiday calendar (dates are never invented). Prices are not in the feed: price is always null and min_price/max_price only steer guide picks (under-$ guides), never invent prices. Does not invent links. Never returns Coach fashion products. This catalog is read-only: no checkout or wallet. Give a query or at least one filter.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Search text, for example 'gift for grandma under $30' or 'nana mug'. Optional when a filter is given."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Max products to return (default 8, max 20)."
+     },
+     "recipient": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Who it's for. Values: mom, dad, grandma, grandpa, grandparents, couples, pet lovers, baby, kids, family, friends, coworkers, teacher, nurses, graduates, retirees, first responders, golfers, her, runners, athletes, parents-to-be, party hosts, pen pals, small business owners, coffee lovers, new homeowners, gamers, anyone. Common aliases work (mother, nana, wife, dog lover, husband...)."
+     },
+     "occasion": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Occasion. Catalog values: Christmas, Hanukkah, Thanksgiving, New Year, Lunar New Year, Valentine's Day, Easter, Father's Day, Graduation, Weddings, Any occasion. Also matched on product titles: birthday, anniversary, mother's day, baby shower, bridal shower, retirement, housewarming, halloween, back to school."
+     },
+     "product_type": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Product type. Values: Mugs & drinkware, Ornaments, Bags & accessories, Cards, Home & textiles, Apparel & socks, Decor & signs, Invitations, Stationery & office, Stickers & labels, Puzzles & games, Party supplies, Badges & name tags, Business cards, Gift wrap, Other. Simple words work too (mug, ornament, shirt, blanket, tote, card, sticker, puzzle)."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "zazzle",
+       "amazon"
+      ],
+      "description": "Limit to Zazzle (personalized) or Amazon (bundle and GTA 6 gear picks)."
+     },
+     "min_price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional. Prices are not in the catalog, so this cannot filter products; it is echoed and noted."
+     },
+     "max_price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional budget in USD. Used to pick matching under-$ guides; products are not price-filtered because the catalog has no prices."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_ideas",
+   "title": "Search Ideas & how-to articles",
+   "description": "Search published Fine Goods /ideas/ articles (tips on choosing and personalizing gifts). Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional keyword or topic."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15,
+      "default": 6
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_site",
+   "title": "Search all of Fine Goods and live Zazzle",
+   "description": "Site-wide search across Fine Goods pages, gift guides, blog posts, ideas articles, 3D Town shops, public Grok Bots, Zazzle products (Enigma Collection, Meadow Rally and curated designs), Amazon products featured on Fine Goods, and approved Refersion partner stores, products and offers. Also returns live Zazzle search results (affiliate-tagged) and a tagged Amazon search link for any query. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Search text, e.g. 'coach', 'woombie', 'twice the spice', 'grok bot', 'cast iron skillet'."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "all",
+       "products",
+       "zazzle",
+       "amazon",
+       "partners",
+       "guides",
+       "town",
+       "bots"
+      ],
+      "default": "all",
+      "description": "Limit results to one source group."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "Max results (default 10, max 30)."
+     },
+     "live": {
+      "type": "boolean",
+      "default": true,
+      "description": "Include live Zazzle search results and the Amazon search link."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "gifts://order-by-dates",
+   "name": "order-by-dates",
+   "title": "Holiday order-by dates",
+   "description": "Upcoming 2027 gift occasions and planning dates (winter birthdays, Lunar New Year, Valentine's Day, Mother's Day, Father's Day, graduation), plus the published 2026 holiday send-by dates marked past, FAQs and links.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "gifts://bots",
+   "name": "bots",
+   "title": "Free helper bots",
+   "description": "Live public helper bots with what each one helps with and its share URL.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "gifts://disclosure",
+   "name": "disclosure",
+   "title": "Catalog disclosure and link rules",
+   "description": "Affiliate disclosure, link rules, shipping and returns, and the no-prices note.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://filters",
+   "name": "filters",
+   "title": "search_gifts filter values",
+   "description": "Allowed recipient, occasion, product_type and source values for search_gifts.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "gifts://guide/guides",
+   "name": "guides",
+   "title": "Guides",
+   "description": "Published page: https://finegoods.io/guides/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/holiday-order-by-dates",
+   "name": "holiday-order-by-dates",
+   "title": "Holiday Order By Dates",
+   "description": "Published page: https://finegoods.io/holiday-order-by-dates/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/secret-santa-gifts-under-25",
+   "name": "guides/secret-santa-gifts-under-25",
+   "title": "Secret Santa Gifts Under 25",
+   "description": "Published page: https://finegoods.io/guides/secret-santa-gifts-under-25/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-mom",
+   "name": "guides/best-personalized-gifts-for-mom",
+   "title": "Best Personalized Gifts For Mom",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-mom/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-dad",
+   "name": "guides/best-personalized-gifts-for-dad",
+   "title": "Best Personalized Gifts For Dad",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-dad/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-grandparents",
+   "name": "guides/best-personalized-gifts-for-grandparents",
+   "title": "Best Personalized Gifts For Grandparents",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-grandparents/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-coworkers",
+   "name": "guides/best-personalized-gifts-for-coworkers",
+   "title": "Best Personalized Gifts For Coworkers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-coworkers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-teachers",
+   "name": "guides/best-personalized-gifts-for-teachers",
+   "title": "Best Personalized Gifts For Teachers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-teachers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-new-parents",
+   "name": "guides/best-personalized-gifts-for-new-parents",
+   "title": "Best Personalized Gifts For New Parents",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-new-parents/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-dog-lovers",
+   "name": "guides/best-personalized-gifts-for-dog-lovers",
+   "title": "Best Personalized Gifts For Dog Lovers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-dog-lovers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-our-first-christmas-gifts-for-couples",
+   "name": "guides/best-our-first-christmas-gifts-for-couples",
+   "title": "Best Our First Christmas Gifts For Couples",
+   "description": "Published page: https://finegoods.io/guides/best-our-first-christmas-gifts-for-couples/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-nurses",
+   "name": "guides/best-personalized-gifts-for-nurses",
+   "title": "Best Personalized Gifts For Nurses",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-nurses/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-gifts-for-someone-who-has-everything",
+   "name": "guides/best-gifts-for-someone-who-has-everything",
+   "title": "Best Gifts For Someone Who Has Everything",
+   "description": "Published page: https://finegoods.io/guides/best-gifts-for-someone-who-has-everything/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-stocking-stuffers",
+   "name": "guides/best-personalized-stocking-stuffers",
+   "title": "Best Personalized Stocking Stuffers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-stocking-stuffers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-wedding-guests",
+   "name": "guides/best-personalized-gifts-for-wedding-guests",
+   "title": "Best Personalized Gifts For Wedding Guests",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-wedding-guests/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/last-minute-personalized-gifts",
+   "name": "guides/last-minute-personalized-gifts",
+   "title": "Last Minute Personalized Gifts",
+   "description": "Published page: https://finegoods.io/guides/last-minute-personalized-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-best-friend",
+   "name": "guides/best-personalized-gifts-for-best-friend",
+   "title": "Best Personalized Gifts For Best Friend",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-best-friend/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-boss",
+   "name": "guides/best-personalized-gifts-for-boss",
+   "title": "Best Personalized Gifts For Boss",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-boss/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-housewarming-gifts",
+   "name": "guides/best-personalized-housewarming-gifts",
+   "title": "Best Personalized Housewarming Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-housewarming-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-husband",
+   "name": "guides/best-personalized-gifts-for-husband",
+   "title": "Best Personalized Gifts For Husband",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-husband/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-valentines-day-gifts",
+   "name": "guides/best-personalized-valentines-day-gifts",
+   "title": "Best Personalized Valentines Day Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-valentines-day-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-galentines-day-gifts",
+   "name": "guides/best-personalized-galentines-day-gifts",
+   "title": "Best Personalized Galentines Day Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-galentines-day-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-hostess-gifts",
+   "name": "guides/best-personalized-hostess-gifts",
+   "title": "Best Personalized Hostess Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-hostess-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-mother-in-law",
+   "name": "guides/best-personalized-gifts-for-mother-in-law",
+   "title": "Best Personalized Gifts For Mother In Law",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-mother-in-law/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-cat-lovers",
+   "name": "guides/best-personalized-gifts-for-cat-lovers",
+   "title": "Best Personalized Gifts For Cat Lovers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-cat-lovers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-brother",
+   "name": "guides/best-personalized-gifts-for-brother",
+   "title": "Best Personalized Gifts For Brother",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-brother/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-firefighters-and-police",
+   "name": "guides/best-personalized-gifts-for-firefighters-and-police",
+   "title": "Best Personalized Gifts For Firefighters And Police",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-firefighters-and-police/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-coffee-and-tea-lovers",
+   "name": "guides/best-personalized-gifts-for-coffee-and-tea-lovers",
+   "title": "Best Personalized Gifts For Coffee And Tea Lovers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-coffee-and-tea-lovers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-retirement-gifts",
+   "name": "guides/best-personalized-retirement-gifts",
+   "title": "Best Personalized Retirement Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-retirement-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-golfers",
+   "name": "guides/best-personalized-gifts-for-golfers",
+   "title": "Best Personalized Gifts For Golfers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-golfers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-book-lovers",
+   "name": "guides/best-personalized-gifts-for-book-lovers",
+   "title": "Best Personalized Gifts For Book Lovers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-book-lovers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-kids",
+   "name": "guides/best-personalized-gifts-for-kids",
+   "title": "Best Personalized Gifts For Kids",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-kids/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-hanukkah-gifts",
+   "name": "guides/best-personalized-hanukkah-gifts",
+   "title": "Best Personalized Hanukkah Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-hanukkah-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-sister",
+   "name": "guides/best-personalized-gifts-for-sister",
+   "title": "Best Personalized Gifts For Sister",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-sister/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-travelers",
+   "name": "guides/best-personalized-gifts-for-travelers",
+   "title": "Best Personalized Gifts For Travelers",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-travelers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/luxury-gifts",
+   "name": "guides/luxury-gifts",
+   "title": "Luxury Gifts",
+   "description": "Published page: https://finegoods.io/guides/luxury-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/fishing-gifts",
+   "name": "guides/fishing-gifts",
+   "title": "Fishing Gifts",
+   "description": "Published page: https://finegoods.io/guides/fishing-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-birthday-gifts",
+   "name": "guides/best-personalized-birthday-gifts",
+   "title": "Best Personalized Birthday Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-birthday-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-anniversary-gifts",
+   "name": "guides/best-personalized-anniversary-gifts",
+   "title": "Best Personalized Anniversary Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-anniversary-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-graduation-gifts",
+   "name": "guides/best-personalized-graduation-gifts",
+   "title": "Best Personalized Graduation Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-graduation-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-night-shift-nurses",
+   "name": "guides/best-personalized-gifts-for-night-shift-nurses",
+   "title": "Best Personalized Gifts For Night Shift Nurses",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-night-shift-nurses/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-lunar-new-year-gifts",
+   "name": "guides/best-personalized-lunar-new-year-gifts",
+   "title": "Best Personalized Lunar New Year Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-lunar-new-year-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/new-year-reset",
+   "name": "guides/new-year-reset",
+   "title": "New Year Reset",
+   "description": "Published page: https://finegoods.io/guides/new-year-reset/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/jan-feb-birthdays",
+   "name": "guides/jan-feb-birthdays",
+   "title": "Jan Feb Birthdays",
+   "description": "Published page: https://finegoods.io/guides/jan-feb-birthdays/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/cozy-winter",
+   "name": "guides/cozy-winter",
+   "title": "Cozy Winter",
+   "description": "Published page: https://finegoods.io/guides/cozy-winter/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/international-womens-day-gifts",
+   "name": "guides/international-womens-day-gifts",
+   "title": "International Womens Day Gifts",
+   "description": "Published page: https://finegoods.io/guides/international-womens-day-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/sleepmaxxing-gifts",
+   "name": "guides/sleepmaxxing-gifts",
+   "title": "Sleepmaxxing Gifts",
+   "description": "Published page: https://finegoods.io/guides/sleepmaxxing-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/homebody-hobby-gifts",
+   "name": "guides/homebody-hobby-gifts",
+   "title": "Homebody Hobby Gifts",
+   "description": "Published page: https://finegoods.io/guides/homebody-hobby-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-a-retired-fisherman-under-40",
+   "name": "guides/gifts-for-a-retired-fisherman-under-40",
+   "title": "Gifts For A Retired Fisherman Under 40",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-a-retired-fisherman-under-40/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/closing-gifts-for-first-time-home-buyers",
+   "name": "guides/closing-gifts-for-first-time-home-buyers",
+   "title": "Closing Gifts For First Time Home Buyers",
+   "description": "Published page: https://finegoods.io/guides/closing-gifts-for-first-time-home-buyers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-paddle-court-players",
+   "name": "guides/gifts-for-paddle-court-players",
+   "title": "Gifts For Paddle Court Players",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-paddle-court-players/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-dnd-dungeon-masters",
+   "name": "guides/gifts-for-dnd-dungeon-masters",
+   "title": "Gifts For Dnd Dungeon Masters",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-dnd-dungeon-masters/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-coffee-lovers-who-have-everything",
+   "name": "guides/gifts-for-coffee-lovers-who-have-everything",
+   "title": "Gifts For Coffee Lovers Who Have Everything",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-coffee-lovers-who-have-everything/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/stocking-stuffers-for-minimalist-travelers",
+   "name": "guides/stocking-stuffers-for-minimalist-travelers",
+   "title": "Stocking Stuffers For Minimalist Travelers",
+   "description": "Published page: https://finegoods.io/guides/stocking-stuffers-for-minimalist-travelers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-board-game-fans",
+   "name": "guides/gifts-for-board-game-fans",
+   "title": "Gifts For Board Game Fans",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-board-game-fans/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-backyard-bird-watchers",
+   "name": "guides/gifts-for-backyard-bird-watchers",
+   "title": "Gifts For Backyard Bird Watchers",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-backyard-bird-watchers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-amateur-astronomers-and-stargazers",
+   "name": "guides/gifts-for-amateur-astronomers-and-stargazers",
+   "title": "Gifts For Amateur Astronomers And Stargazers",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-amateur-astronomers-and-stargazers/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/gifts-for-vinyl-record-collectors-on-a-budget",
+   "name": "guides/gifts-for-vinyl-record-collectors-on-a-budget",
+   "title": "Gifts For Vinyl Record Collectors On A Budget",
+   "description": "Published page: https://finegoods.io/guides/gifts-for-vinyl-record-collectors-on-a-budget/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-easter-gifts",
+   "name": "guides/best-personalized-easter-gifts",
+   "title": "Best Personalized Easter Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-easter-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-doctors",
+   "name": "guides/best-personalized-gifts-for-doctors",
+   "title": "Best Personalized Gifts For Doctors",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-doctors/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-bridal-shower-gifts",
+   "name": "guides/best-personalized-bridal-shower-gifts",
+   "title": "Best Personalized Bridal Shower Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-bridal-shower-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-bridesmaid-proposal-gifts",
+   "name": "guides/best-personalized-bridesmaid-proposal-gifts",
+   "title": "Best Personalized Bridesmaid Proposal Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-bridesmaid-proposal-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-father-of-the-bride-gifts",
+   "name": "guides/best-personalized-father-of-the-bride-gifts",
+   "title": "Best Personalized Father Of The Bride Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-father-of-the-bride-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-new-job-and-promotion-gifts",
+   "name": "guides/best-personalized-new-job-and-promotion-gifts",
+   "title": "Best Personalized New Job And Promotion Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-new-job-and-promotion-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/administrative-professionals-day-gifts",
+   "name": "guides/administrative-professionals-day-gifts",
+   "title": "Administrative Professionals Day Gifts",
+   "description": "Published page: https://finegoods.io/guides/administrative-professionals-day-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-pet-memorial-gifts",
+   "name": "guides/best-personalized-pet-memorial-gifts",
+   "title": "Best Personalized Pet Memorial Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-pet-memorial-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-first-mothers-day-gifts",
+   "name": "guides/best-personalized-first-mothers-day-gifts",
+   "title": "Best Personalized First Mothers Day Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-first-mothers-day-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-first-fathers-day-gifts",
+   "name": "guides/best-personalized-first-fathers-day-gifts",
+   "title": "Best Personalized First Fathers Day Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-first-fathers-day-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-valentines-gifts-for-him",
+   "name": "guides/best-personalized-valentines-gifts-for-him",
+   "title": "Best Personalized Valentines Gifts For Him",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-valentines-gifts-for-him/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-valentines-gifts-for-her",
+   "name": "guides/best-personalized-valentines-gifts-for-her",
+   "title": "Best Personalized Valentines Gifts For Her",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-valentines-gifts-for-her/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-groomsmen-proposal-gifts",
+   "name": "guides/best-personalized-groomsmen-proposal-gifts",
+   "title": "Best Personalized Groomsmen Proposal Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-groomsmen-proposal-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-baby-shower-gifts",
+   "name": "guides/best-personalized-baby-shower-gifts",
+   "title": "Best Personalized Baby Shower Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-baby-shower-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-gardeners",
+   "name": "guides/best-personalized-gifts-for-gardeners",
+   "title": "Best Personalized Gifts For Gardeners",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-gardeners/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-engagement-gifts",
+   "name": "guides/best-personalized-engagement-gifts",
+   "title": "Best Personalized Engagement Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-engagement-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-mother-of-the-bride-gifts",
+   "name": "guides/best-personalized-mother-of-the-bride-gifts",
+   "title": "Best Personalized Mother Of The Bride Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-mother-of-the-bride-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-wife",
+   "name": "guides/best-personalized-gifts-for-wife",
+   "title": "Best Personalized Gifts For Wife",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-wife/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gifts-for-coaches",
+   "name": "guides/best-personalized-gifts-for-coaches",
+   "title": "Best Personalized Gifts For Coaches",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gifts-for-coaches/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-long-distance-valentines-gifts",
+   "name": "guides/best-personalized-long-distance-valentines-gifts",
+   "title": "Best Personalized Long Distance Valentines Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-long-distance-valentines-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-first-apartment-gifts",
+   "name": "guides/best-personalized-first-apartment-gifts",
+   "title": "Best Personalized First Apartment Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-first-apartment-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-gender-reveal-party-gifts",
+   "name": "guides/best-personalized-gender-reveal-party-gifts",
+   "title": "Best Personalized Gender Reveal Party Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-gender-reveal-party-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-engagement-party-gifts",
+   "name": "guides/best-personalized-engagement-party-gifts",
+   "title": "Best Personalized Engagement Party Gifts",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-engagement-party-gifts/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/best-personalized-mothers-day-gifts-for-grandma",
+   "name": "guides/best-personalized-mothers-day-gifts-for-grandma",
+   "title": "Best Personalized Mothers Day Gifts For Grandma",
+   "description": "Published page: https://finegoods.io/guides/best-personalized-mothers-day-gifts-for-grandma/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/secret-santa-gifts-personalized",
+   "name": "secret-santa-gifts-personalized",
+   "title": "Secret Santa Gifts Personalized",
+   "description": "Published page: https://finegoods.io/secret-santa-gifts-personalized/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/gta6-gear",
+   "name": "gta6-gear",
+   "title": "Gta6 Gear",
+   "description": "Published page: https://finegoods.io/gta6-gear/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/new-homeowner-gift-bundle",
+   "name": "new-homeowner-gift-bundle",
+   "title": "New Homeowner Gift Bundle",
+   "description": "Published page: https://finegoods.io/new-homeowner-gift-bundle/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/coffee-lover-gift-bundle",
+   "name": "coffee-lover-gift-bundle",
+   "title": "Coffee Lover Gift Bundle",
+   "description": "Published page: https://finegoods.io/coffee-lover-gift-bundle/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/grandma-gift-bundle",
+   "name": "grandma-gift-bundle",
+   "title": "Grandma Gift Bundle",
+   "description": "Published page: https://finegoods.io/grandma-gift-bundle/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/kids-holiday-toys-gift-bundle",
+   "name": "kids-holiday-toys-gift-bundle",
+   "title": "Kids Holiday Toys Gift Bundle",
+   "description": "Published page: https://finegoods.io/kids-holiday-toys-gift-bundle/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/perfume-spa-gift-bundle",
+   "name": "perfume-spa-gift-bundle",
+   "title": "Perfume Spa Gift Bundle",
+   "description": "Published page: https://finegoods.io/perfume-spa-gift-bundle/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/guides/custom-team-sports-water-bottles",
+   "name": "guides/custom-team-sports-water-bottles",
+   "title": "Custom Team Sports Water Bottles",
+   "description": "Published page: https://finegoods.io/guides/custom-team-sports-water-bottles/",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "gifts://guide/secret-santa-panic-button",
+   "name": "secret-santa-panic-button",
+   "title": "Secret Santa Panic Button",
+   "description": "Published page: https://finegoods.io/secret-santa-panic-button/",
+   "mimeType": "text/markdown"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "find_personalized_gift",
+   "title": "Find a personalized gift",
+   "description": "Find 3-5 personalized gift picks for someone, with an optional occasion, product type and budget."
+  },
+  {
+   "name": "gift_for_mom_under_30",
+   "title": "Personalized gift for mom under $30",
+   "description": "Personalized gift ideas for mom with a $30 budget."
+  },
+  {
+   "name": "christmas_dog_lover",
+   "title": "Christmas gift for a dog lover",
+   "description": "Christmas gift picks for a dog or pet lover."
+  },
+  {
+   "name": "christmas_order_deadline",
+   "title": "Last day to order for Christmas",
+   "description": "Check the USPS send-by dates so a personalized gift arrives by Christmas."
+  },
+  {
+   "name": "open_gift_guide",
+   "title": "Open a gift guide",
+   "description": "Open a published gift guide or bundle page and summarize its picks."
+  }
+ ]
+}

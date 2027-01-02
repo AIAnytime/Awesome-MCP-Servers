@@ -1,0 +1,201 @@
+{
+ "server": "ScratchDB",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "compare_tools",
+   "title": "Compare tools side by side",
+   "description": "Compare 2 to 4 tools on pricing, free plan, license, GitHub stars and npm downloads. When ScratchDB has a written comparison for a pair, it adds the short answer, what each is best for and the main differences.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slugs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Tool slugs or names, for example [\"vercel\", \"netlify\"]."
+     }
+    },
+    "required": [
+     "slugs"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_alternatives",
+   "title": "Find alternatives to a tool",
+   "description": "Other live tools in the same category as the given tool, closest matches first where ScratchDB has ranked them, then most used (by GitHub stars and npm downloads). Tools from the same maker are left out. Filter to open source only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Tool slug or name, for example \"firebase\"."
+     },
+     "open_source": {
+      "type": "boolean",
+      "description": "Only open source alternatives."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 8
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_tool",
+   "title": "Get a tool's checked facts",
+   "description": "Everything ScratchDB knows about one tool: pricing and free plan (checked against the official pricing page on the facts_checked date; null means not checked yet), license, live GitHub stars and 30-day gain, npm downloads, latest release, repo activity, who it is a good fit for and not, main features, alternatives and comparisons, and the sources used.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Tool slug or name, for example \"supabase\" or \"Supabase\"."
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "new_launches",
+   "title": "New launches on ScratchDB",
+   "description": "What is new on ScratchDB: tools launched by their makers in a given week (weeks start on Monday; without a week, the latest week with launches), with each tool's pricing, licence and stars, plus tools our editors added (in that week when a week is given, otherwise the 10 most recent).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "week": {
+      "type": "string",
+      "description": "Any date in the week, YYYY-MM-DD."
+     },
+     "category": {
+      "type": "string",
+      "description": "Category name or slug."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_tools",
+   "title": "Search developer tools",
+   "description": "Find developer and AI tools on ScratchDB by need or name (for example \"postgres with auth\", \"email API\", \"Clerk\"). Tools matching every word come first, then tools matching some of them; ties go to live GitHub stars and npm downloads. Misspelled words are corrected when no tool matches. Filter by category, open source or free plan, or sort by price. Each result links to its ScratchDB page and carries a short summary of the tool's facts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What the tool should do, or its name. Leave out to list a category by usage."
+     },
+     "category": {
+      "type": "string",
+      "description": "Category name or slug: Databases, Auth, Hosting, UI Libraries, AI Coding Tools, AI Models, AI Platforms & APIs, LLM Frameworks, No-Code, Payments, Email, ORM, Marketing & SEO, Monitoring, Analytics, Background Jobs, Search, Testing, CMS, Storage, SMS. Setting it gives the most precise results."
+     },
+     "open_source": {
+      "type": "boolean",
+      "description": "Only open source tools."
+     },
+     "free_plan": {
+      "type": "boolean",
+      "description": "Only tools with a free plan or free to use."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "relevance",
+       "price"
+      ],
+      "default": "relevance",
+      "description": "\"price\": free-to-use tools first, then by paid_from_usd_month, cheapest first. Tools without a plain monthly price go in a separate unpriced list. Included volumes differ between plans."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "trending",
+   "title": "Trending tools",
+   "description": "Tools gaining the most GitHub stars over the last 7 or 30 days, from ScratchDB's daily snapshots of the public GitHub API. Optionally within one category.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "description": "Category name or slug."
+     },
+     "period": {
+      "type": "string",
+      "enum": [
+       "7d",
+       "30d"
+      ],
+      "default": "7d"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25,
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,453 @@
+{
+ "server": "esports-odds",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "find_matches",
+   "description": "[Keyless demo: the next few matches of 4 games] Find matches by game, team and start time, soonest first.\n\ncompetition is null when unknown. Times are UTC.\n\nReturns each match's id (for get_match_odds), teams, start time, status, the books\nlisting it and how many independent price sources quote it now. possible_live_bookmakers:\nthose of the books with live prices for this game in the last 7 days; they may publish some\nfor this match, which is not a promise. A source whose live collection has stopped stays\nlisted for up to 7 days; stale does not cover live collection. null: not worked out just\nnow. status is scheduled,\nlive or unknown (no live price for a while: an end is never inferred). On a Dev key, a match\nthat was live and has gone quiet reads scheduled until 3 hours after its start, or while a\npre-match price is open: last_live_at tells them apart.\nscheduled_at follows a new start time once most independent sources that listed it agree;\nrescheduled_from is then the first start time we had. Its absence does not guarantee\nthe match was not postponed: simulated sports and matches gone live never move, nor\ndoes a match without that majority or whose move would overlap a rematch.",
+   "inputSchema": {
+    "properties": {
+     "game": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Game slug from list_games, e.g. cs2, lol, dota2, valorant. Omit for every game.",
+      "title": "Game"
+     },
+     "team": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Part of a team name, any case (\"vitality\", \"T1\").",
+      "title": "Team"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Earliest start time, ISO 8601 (UTC if no offset). Default: 3 hours ago.",
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Latest start time, ISO 8601.",
+      "title": "Date To"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "enum": [
+         "scheduled",
+         "live",
+         "finished",
+         "cancelled",
+         "unknown"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only this status. unknown = no live price for a while; an end is never inferred.",
+      "title": "Status"
+     },
+     "limit": {
+      "default": 20,
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Offset",
+      "type": "integer"
+     },
+     "exclude_bookmakers": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Sources to leave out (slugs from list_bookmakers): best price, source lists and counts are worked out without them. An unknown slug is an error.",
+      "title": "Exclude Bookmakers"
+     },
+     "source_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "bookmaker",
+         "prediction_market"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only the bookmakers, or only the prediction markets. Omit for both.",
+      "title": "Source Type"
+     }
+    },
+    "type": "object",
+    "title": "find_matchesArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_live_matches",
+   "description": "[Not in the keyless demo: needs a key] Matches in play now with their live odds from every book (Dev: 15 s late; Pro: real time).\n\nupdated_at is when we last observed one of the prices shown (our clock).\n\nSame market format as get_match_odds. For a push feed, use the WebSocket API\n(wss://api.esports-odds.com/v1/live/ws).",
+   "inputSchema": {
+    "properties": {
+     "game": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Game slug from list_games, e.g. cs2, lol, dota2, valorant. Omit for every game.",
+      "title": "Game"
+     },
+     "limit": {
+      "default": 10,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "exclude_bookmakers": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Sources to leave out (slugs from list_bookmakers): best price, source lists and counts are worked out without them. An unknown slug is an error.",
+      "title": "Exclude Bookmakers"
+     },
+     "source_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "bookmaker",
+         "prediction_market"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only the bookmakers, or only the prediction markets. Omit for both.",
+      "title": "Source Type"
+     }
+    },
+    "type": "object",
+    "title": "get_live_matchesArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_match_odds",
+   "description": "[Keyless demo: matches listed by find_matches only, 6 markets at most, 10 minutes late] Current odds of one match across every book, with the best price per outcome.\n\nEach market: best = {outcome: [price, bookmaker]} over open, fresh prices (never a stale\nor suspended one); books = {bookmaker: {outcome: price}} (null = suspended); detail =\n{bookmaker: {outcome: {is_suspended, changed_at, last_seen_at, stale,\nstale_after_seconds}}}, as in the REST API. changed_at and last_seen_at are our own\nobservation times, not the book's. A price unseen for stale_after_seconds (45 min\npre-match, 3 min live) is stale: left out unless include_stale. No suspension reason is\ngiven. Outcomes: such as team1, team2, draw, over, under, odd, even, yes, no or a score\nlike \"2-1\". Pre-match and live markets of a match\nare separate (phase).",
+   "inputSchema": {
+    "properties": {
+     "match_id": {
+      "description": "Match id from find_matches.",
+      "title": "Match Id",
+      "type": "integer"
+     },
+     "market_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only this market: winner, handicap_maps, total_maps (or _goals, _points, _runs for simulated sports). Omit for all.",
+      "title": "Market Type"
+     },
+     "period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only this period: match, map1, map2... Omit for all.",
+      "title": "Period"
+     },
+     "phase": {
+      "default": "all",
+      "enum": [
+       "all",
+       "prematch",
+       "live"
+      ],
+      "title": "Phase",
+      "type": "string"
+     },
+     "include_stale": {
+      "default": false,
+      "description": "Also return prices not seen recently, flagged stale. Default false.",
+      "title": "Include Stale",
+      "type": "boolean"
+     },
+     "exclude_bookmakers": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Sources to leave out (slugs from list_bookmakers): best price, source lists and counts are worked out without them. An unknown slug is an error.",
+      "title": "Exclude Bookmakers"
+     },
+     "source_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "bookmaker",
+         "prediction_market"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only the bookmakers, or only the prediction markets. Omit for both.",
+      "title": "Source Type"
+     }
+    },
+    "required": [
+     "match_id"
+    ],
+    "type": "object",
+    "title": "get_match_oddsArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_odds_history",
+   "description": "[Not in the keyless demo: needs a key] The latest price changes of one market of a match (up to `limit`), oldest first.\n\nEach point: [time, bookmaker, outcome, price] (price null = suspended). truncated =\ntrue when older changes were left out: narrow with bookmaker, or raise limit. Use it to\nsee how the odds moved before the match or in play.",
+   "inputSchema": {
+    "properties": {
+     "match_id": {
+      "description": "Match id from find_matches.",
+      "title": "Match Id",
+      "type": "integer"
+     },
+     "market_type": {
+      "default": "winner",
+      "description": "winner, handicap_maps, total_maps...",
+      "title": "Market Type",
+      "type": "string"
+     },
+     "period": {
+      "default": "match",
+      "description": "match, map1, map2...",
+      "title": "Period",
+      "type": "string"
+     },
+     "line": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Handicap or total line, e.g. -1.5, 2.5. Required for lined markets.",
+      "title": "Line"
+     },
+     "bookmaker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only this book (slug from list_bookmakers); a source your plan does not include is refused.",
+      "title": "Bookmaker"
+     },
+     "phase": {
+      "default": "prematch",
+      "enum": [
+       "prematch",
+       "live"
+      ],
+      "title": "Phase",
+      "type": "string"
+     },
+     "limit": {
+      "default": 200,
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "exclude_bookmakers": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Sources to leave out (slugs from list_bookmakers): best price, source lists and counts are worked out without them. An unknown slug is an error.",
+      "title": "Exclude Bookmakers"
+     },
+     "source_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "bookmaker",
+         "prediction_market"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only the bookmakers, or only the prediction markets. Omit for both.",
+      "title": "Source Type"
+     }
+    },
+    "required": [
+     "match_id"
+    ],
+    "type": "object",
+    "title": "get_odds_historyArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_bookmakers",
+   "description": "[Keyless demo: sources are not named] List the sources collected, with their freshness: the bookmakers, and on a paid plan\n(Dev, Pro) or a beta key the prediction markets too.\n\nsource_type: bookmaker, or prediction_market (an exchange, its share prices converted\nto odds).\nprice_group: books sharing one price feed (white labels) count as one independent\nsource. stale: no pre-match collection returned prices in the last 45 minutes, or the\nsource is quarantined.\nquarantined: our checks do not trust its prices now, they are left out of every answer.\nopen_prices: open pre-match prices now, null on a delayed (Dev) key.\nlive_games: games for which we saw a live price from it in the last 7 days (not every\nmatch of them gets one). A source whose live collection has stopped stays listed for up to\n7 days; stale does not cover live collection. null: not worked out just now.",
+   "inputSchema": {
+    "properties": {},
+    "type": "object",
+    "title": "list_bookmakersArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_games",
+   "description": "[Keyless demo: 4 games] List the esports games covered, with the slug the other tools take.",
+   "inputSchema": {
+    "properties": {},
+    "type": "object",
+    "title": "list_gamesArguments"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [],
+ "prompts": []
+}

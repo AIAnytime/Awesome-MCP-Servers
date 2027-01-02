@@ -1,0 +1,1628 @@
+{
+ "server": "OPTYRON Fiber Tether Tools",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "build_quote_url",
+   "title": "Prepare a Quote Request",
+   "description": "Use this as soon as the buyer wants a price, with whatever is known. Returns a summary to show the buyer and quoteUrl, our form with everything filled in, and opens the quote form in chat. In both the buyer can also press Send on WhatsApp, which needs no email address. No value is required, not even the series: what is open comes back under missing and helpful, not as an error. Only an unknown series code is an error. For sending, only a way to answer is needed; ask the questions under helpful at most once. Sends nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "series": {
+      "type": "string",
+      "enum": [
+       "R",
+       "L",
+       "A",
+       "U",
+       "T",
+       "C",
+       "FIBER",
+       "ACC",
+       "KIT",
+       "OTHER"
+      ],
+      "description": "Optional product code. R = Fiber optic spool, black shell (Series R); L = Fiber optic spool, lightweight black shell (Series L); A = Fiber optic spool, gray shell or bare core (Series A); U = Underwater fiber canister (Series U); T = Fiber optic transceiver pair (Series T); C = Low-light inspection camera (Series C); FIBER = Bulk fiber on reels; ACC = Rotary joint, bulkhead or patch cord; KIT = Complete set: spool, transceivers and cables; OTHER = Something not listed"
+     },
+     "parameters": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Values keyed by the parameter ids from get_quote_options, e.g. {\"lengthKm\": 7.5, \"connector\": \"FC/UPC\"}. Listed options or the buyer's own wording. Leave out what the buyer did not say."
+     },
+     "customParameters": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "Requirements that have no matching parameter id.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "maxLength": 80
+        },
+        "value": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "name",
+        "value"
+       ]
+      }
+     },
+     "sku": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Catalog SKU, if one was chosen."
+     },
+     "quantity": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "e.g. \"1 set (evaluation)\" or \"11–50 sets\"."
+     },
+     "tradeTerm": {
+      "type": "string",
+      "enum": [
+       "DAP",
+       "FCA",
+       "FOB",
+       "CIF",
+       "CPT",
+       "FCA-FWD",
+       "DDP"
+      ],
+      "description": "Delivery term. Optional. To my door (DAP); My courier collects at a China airport (FCA); Sea freight with my forwarder (FOB); Sea freight to my port (CIF); Freight paid to my city (CPT); My forwarder in China collects it (FCA); To my door with import tax paid, if possible (DDP)"
+     },
+     "country": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Destination country. Optional."
+     },
+     "application": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "What it will be used for, in the buyer's words."
+     },
+     "notes": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Anything else, in the buyer's words. Optional."
+     },
+     "lengthKm": {
+      "type": "number",
+      "minimum": 0.1,
+      "description": "Fiber length in km, usually 1 to 60. Convert miles or feet. Same as parameters.lengthKm."
+     },
+     "bulkhead": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no"
+      ],
+      "description": "Underwater only. no = the vehicle has a hull bulkhead already. Thread, size and depth go into parameters."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_optical_link_budget",
+   "title": "Optical Link Budget",
+   "description": "Use this to check whether a fiber link will work. Returns loss and margin at 1310 and 1550 nm, cautious and usual reach in km, and delay. Defaults to cautious loss, two connector pairs, two splices, one bulkhead and an assumed 18 dB budget.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "distanceKm": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 120,
+      "description": "Convert miles or feet to km."
+     },
+     "connectors": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "description": "Plug pairs in the line. Default 2."
+     },
+     "splices": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200,
+      "description": "Fusion splices in the line. Default 2."
+     },
+     "bulkheads": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "Hull bulkheads in the line. Default 1; use 0 for dry vehicles."
+     },
+     "forj": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Number of fiber rotary joints."
+     },
+     "extraLossDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Loss of any other part in the line."
+     },
+     "budgetDb": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 40,
+      "description": "Optical power budget of the transceiver pair, dB. Default 18, a planning value."
+     },
+     "rate1310": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 2,
+      "description": "Own fiber loss at 1310 nm, dB/km."
+     },
+     "rate1550": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 2,
+      "description": "Own fiber loss at 1550 nm, dB/km."
+     },
+     "connectorLossDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Loss of one plug pair, dB. Left out: the value of the preset."
+     },
+     "spliceLossDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Loss of one splice, dB. Left out: the value of the preset."
+     },
+     "bulkheadLossDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Loss of one bulkhead, dB. Left out: the value of the preset."
+     },
+     "forjLossDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Loss of one rotary joint, dB. Left out: the value of the preset."
+     },
+     "bendAllowanceDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Bend allowance at 1550 nm. Half applies at 1310 nm."
+     },
+     "marginTargetDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 40,
+      "description": "Margin to keep, dB. Default 3."
+     },
+     "txPowerDbm": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 40,
+      "description": "Minimum launch power. Supply receiver sensitivity to calculate the budget."
+     },
+     "txMaxDbm": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 40,
+      "description": "Maximum launch power for the overload check."
+     },
+     "rxSensitivityDbm": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 40,
+      "description": "Receiver sensitivity, dBm. Needs txPowerDbm."
+     },
+     "rxOverloadDbm": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 40,
+      "description": "Highest power the receiver accepts, dBm. Used with txMaxDbm for the overload check."
+     },
+     "minLossDb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60,
+      "description": "Guaranteed minimum loss across both directions. Defaults to zero."
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "typical",
+       "worst"
+      ],
+      "description": "worst = cautious values (default); typical = usual values."
+     },
+     "profile": {
+      "type": "string",
+      "enum": [
+       "spec",
+       "otdr"
+      ],
+      "description": "Older name for the preset: spec = worst, otdr = typical. Leave it out."
+     }
+    },
+    "required": [
+     "distanceKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_subsea_buoyancy",
+   "title": "Cable Weight in Water and Drag",
+   "description": "Use this for cable weight in air and in water, and for the drag of a cable in a current, compared with a copper tether.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "variant": {
+      "type": "string",
+      "enum": [
+       "0.50",
+       "0.65"
+      ],
+      "description": "Diameter of our underwater cable, mm. Default 0.50."
+     },
+     "lengthKm": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 60,
+      "description": "Convert miles or feet to km."
+     },
+     "waterDensity": {
+      "type": "number",
+      "minimum": 0.99,
+      "maximum": 1.25,
+      "description": "In kg per liter: 1.0 fresh water, 1.025 sea water."
+     },
+     "copperOdMm": {
+      "type": "number",
+      "minimum": 3,
+      "maximum": 40,
+      "description": "Diameter of the copper tether to compare with, mm."
+     },
+     "currentMs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Water speed across the cable, m/s."
+     },
+     "exposedM": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60000,
+      "description": "Metres of cable exposed to that current."
+     }
+    },
+    "required": [
+     "lengthKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_fiber_reading",
+   "title": "Is your loss reading normal?",
+   "description": "Use this when someone has measured a fiber and wants to know whether the loss is normal. Takes an OTDR result, power meter values in dBm or a loss in dB, compares them with the limit for that fiber and length, and suggests checks for plugs, bends and breaks. Leave out what the person did not say: the reply lists it under \"assumed\", so tell the person, or ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fiber": {
+      "type": "string",
+      "enum": [
+       "U",
+       "R",
+       "L",
+       "A",
+       "RAW",
+       "G652D",
+       "TIAOUT",
+       "TIAIN",
+       "OWN"
+      ],
+      "description": "Fiber: U = Series U underwater cable; R = Series R black spool; L = Series L light black spool; A = Series A gray spool; RAW = Bare G.657A2 on a reel; G652D = G.652D cable, enter its limits; TIAOUT = Single-mode outdoor cable, TIA limit; TIAIN = Single-mode indoor cable, TIA limit; OWN = Another fiber, my own limits"
+     },
+     "own1310": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 5,
+      "description": "Limit at 1310 nm (dB/km)"
+     },
+     "own1550": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 5,
+      "description": "Limit at 1550 nm (dB/km)"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "otdr",
+       "loss",
+       "meter"
+      ],
+      "description": "Measured with: otdr = OTDR; loss = Loss tester, result in dB; meter = Light source and power meter, in dBm"
+     },
+     "waves": {
+      "type": "string",
+      "enum": [
+       "both",
+       "1310",
+       "1550"
+      ],
+      "description": "Wavelength: both = 1310 and 1550 nm; 1310 = 1310 nm only; 1550 = 1550 nm only"
+     },
+     "lengthKm": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 200,
+      "description": "Fiber length in km. Convert miles or feet"
+     },
+     "loss1310": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Total loss at 1310 nm (dB)"
+     },
+     "loss1550": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Total loss at 1550 nm (dB)"
+     },
+     "sent1310": {
+      "type": "number",
+      "minimum": -70,
+      "maximum": 30,
+      "description": "Reference at 1310 nm (dBm)"
+     },
+     "got1310": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 30,
+      "description": "Received at 1310 nm (dBm)"
+     },
+     "sent1550": {
+      "type": "number",
+      "minimum": -70,
+      "maximum": 30,
+      "description": "Reference at 1550 nm (dBm)"
+     },
+     "got1550": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 30,
+      "description": "Received at 1550 nm (dBm)"
+     },
+     "seenKm": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 200,
+      "description": "End of the fiber in the OTDR (km), 0 = not noted"
+     },
+     "connectors": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "Plug pairs in the measurement"
+     },
+     "splices": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Splices"
+     }
+    },
+    "required": [
+     "fiber",
+     "lengthKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "choose_fiber_spool",
+   "title": "Choose a Fiber Spool",
+   "description": "Use this when someone needs a fiber optic spool for an FPV drone, UAV, ground robot, crawler, mine robot or other dry vehicle, alone or with transceivers and camera. Compares the shells for that length: size, weight, temperature, factory time and the reference price of the black shell, and opens the spool picker in chat. For underwater use, call recommend_tether_system.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lengthKm": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 100,
+      "description": "Fiber length in km. Convert miles or feet."
+     },
+     "shell": {
+      "type": "string",
+      "enum": [
+       "R",
+       "L",
+       "A"
+      ],
+      "description": "R = Black (−40 to +85 °C); L = Black, lighter (bracket from 10 km); A = Gray (−40 to +55 °C)"
+     },
+     "set": {
+      "type": "string",
+      "enum": [
+       "spool",
+       "link",
+       "camera"
+      ],
+      "description": "spool = spool only; link = with a transceiver pair; camera = with transceivers and camera."
+     },
+     "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "description": "Number of spools or sets. Default 1."
+     }
+    },
+    "required": [
+     "lengthKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_drag_and_payout",
+   "title": "Drag a cable, or let the fiber pay out?",
+   "description": "Use this when a robot, crawler or ROV has to go around bends or far into a pipe, mine or tunnel. Estimates the pull of a dragged cable at the vehicle from length, bends, climb, water and flow, what the vehicle can still pull on that climb or in that current, how far it gets before it is stuck as a cautious, a usual and a best-case distance, and compares it with fiber paid out from a spool on the vehicle. Leave out what the person did not say: the reply lists it under \"assumed\", so tell the person, or ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "route": {
+      "type": "string",
+      "enum": [
+       "pipe",
+       "floor",
+       "water"
+      ],
+      "description": "Route: pipe = Dry pipe or duct; floor = Dry tunnel, mine or tank floor; water = Flooded tunnel, pipe or penstock"
+     },
+     "walls": {
+      "type": "string",
+      "enum": [
+       "smooth",
+       "rough"
+      ],
+      "description": "Walls: smooth = Smooth; rough = Rough or sharp edges"
+     },
+     "lengthKm": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 60,
+      "description": "Distance in km. Convert miles or feet"
+     },
+     "bends": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 500,
+      "description": "Number of bends"
+     },
+     "angleDeg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 180,
+      "description": "Angle of one bend (degrees)"
+     },
+     "climbDeg": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90,
+      "description": "Climb on the way in (degrees), minus = down"
+     },
+     "cable": {
+      "type": "string",
+      "enum": [
+       "copper-76",
+       "copper-40",
+       "copper-65",
+       "fiber-27",
+       "cat5e",
+       "coax",
+       "power",
+       "aramid-65",
+       "own"
+      ],
+      "description": "Cable you would drag: copper-76 = Copper ROV tether, 7.6 mm (Fathom); copper-40 = Slim copper ROV tether, 4.0 mm (Fathom Slim); copper-65 = Neutral ROV tether, 6.5 mm (Deep Trekker); fiber-27 = 2.7 mm fiber tether (Boxfish, neutral assumed); cat5e = Cat 5e network cable, 4.8 mm; coax = SDI coax RG-6, 7.0 mm; power = Rubber power cable 3 × 2.5 mm², 14 mm; aramid-65 = Our 0.65 mm aramid fiber, dragged; own = My own cable"
+     },
+     "ownOdMm": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 60,
+      "description": "Cable diameter (mm)"
+     },
+     "ownGPerM": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 5000,
+      "description": "Cable weight in air (g per m)"
+     },
+     "puller": {
+      "type": "string",
+      "enum": [
+       "bluerov2",
+       "m2max",
+       "scout-mini",
+       "jackal",
+       "lynx",
+       "husky-a200",
+       "bunker-mini",
+       "panther",
+       "husky",
+       "scout",
+       "hunter",
+       "bunker",
+       "warthog",
+       "crawler",
+       "own"
+      ],
+      "description": "Vehicle: bluerov2 = BlueROV2, 9 kgf forward; m2max = CHASING M2 PRO MAX, 5.7 kgf forward; scout-mini = AgileX Scout Mini, 26 kg; jackal = Clearpath Jackal, 17 kg; lynx = Husarion Lynx, 40 kg; husky-a200 = Clearpath Husky A200, 50 kg; bunker-mini = AgileX Bunker Mini, tracked, 54.8 kg; panther = Husarion Panther, 55 kg; husky = Clearpath Husky A300, 80 kg; scout = AgileX Scout 2.0, 67 kg; hunter = AgileX Hunter 2.0, 70 kg; bunker = AgileX Bunker or Bunker Pro, tracked, 150 kg; warthog = Clearpath Warthog, 280 kg; crawler = Pipe crawler of about 60 kg; own = My own vehicle"
+     },
+     "pullN": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Pull of the vehicle on level ground or in still water (N)"
+     },
+     "water": {
+      "type": "string",
+      "enum": [
+       "fresh",
+       "sea"
+      ],
+      "description": "Water: fresh = Fresh water; sea = Sea water"
+     },
+     "speedMs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Speed (m/s)"
+     },
+     "fullMs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Full speed without cable (m/s), 0 = not known"
+     },
+     "flowMs": {
+      "type": "number",
+      "minimum": -5,
+      "maximum": 5,
+      "description": "Flow against you (m/s), minus = with you"
+     },
+     "friction": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 1.5,
+      "description": "Friction on the wall"
+     }
+    },
+    "required": [
+     "route",
+     "lengthKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "design_patch_cord",
+   "title": "Build a patch cord",
+   "description": "Use this when someone needs a fiber patch cord or adapter cable, or asks whether two fiber plugs fit together (UPC with APC, FC with LC). Checks the plug at each end against the equipment and gives the order text. Leave out what the person did not say: the reply lists it under \"assumed\", so tell the person, or ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "plugA": {
+      "type": "string",
+      "enum": [
+       "FC/UPC",
+       "FC/APC",
+       "LC/UPC",
+       "LC/APC",
+       "SC/UPC",
+       "SC/APC",
+       "ST/UPC"
+      ],
+      "description": "Plug at end A: FC/UPC; FC/APC; LC/UPC; LC/APC; SC/UPC; SC/APC; ST/UPC"
+     },
+     "plugB": {
+      "type": "string",
+      "enum": [
+       "FC/UPC",
+       "FC/APC",
+       "LC/UPC",
+       "LC/APC",
+       "SC/UPC",
+       "SC/APC",
+       "ST/UPC"
+      ],
+      "description": "Plug at end B: FC/UPC; FC/APC; LC/UPC; LC/APC; SC/UPC; SC/APC; ST/UPC"
+     },
+     "socketA": {
+      "type": "string",
+      "enum": [
+       "any",
+       "UPC",
+       "APC",
+       "FC/UPC",
+       "FC/APC",
+       "LC/UPC",
+       "LC/APC",
+       "SC/UPC",
+       "SC/APC",
+       "ST/UPC"
+      ],
+      "description": "Socket it goes into, end A: any = I do not know; UPC = Blue: UPC; APC = Green: APC; FC/UPC; FC/APC; LC/UPC; LC/APC; SC/UPC; SC/APC; ST/UPC"
+     },
+     "socketB": {
+      "type": "string",
+      "enum": [
+       "any",
+       "UPC",
+       "APC",
+       "FC/UPC",
+       "FC/APC",
+       "LC/UPC",
+       "LC/APC",
+       "SC/UPC",
+       "SC/APC",
+       "ST/UPC"
+      ],
+      "description": "Socket it goes into, end B: any = I do not know; UPC = Blue: UPC; APC = Green: APC; FC/UPC; FC/APC; LC/UPC; LC/APC; SC/UPC; SC/APC; ST/UPC"
+     },
+     "lengthM": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 1000,
+      "description": "Length (m)"
+     },
+     "jacket": {
+      "type": "string",
+      "enum": [
+       "0.9 mm white",
+       "2.0 mm PVC",
+       "2.0 mm LSZH",
+       "3.0 mm PVC",
+       "3.0 mm LSZH",
+       "Armored 3.0 mm",
+       "Waterproof outdoor"
+      ],
+      "description": "Jacket: 0.9 mm white; 2.0 mm PVC; 2.0 mm LSZH; 3.0 mm PVC; 3.0 mm LSZH; Armored 3.0 mm; Waterproof outdoor"
+     }
+    },
+    "required": [
+     "plugA",
+     "plugB"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "estimate_battery_range",
+   "title": "Will the battery last there and back?",
+   "description": "Use this when someone plans a long run with a battery vehicle on a fiber tether: BlueROV2, Boxfish, Blueye X3, CHASING M2 PRO, FIFISH V6, Deep Trekker ROVs and crawlers, Clearpath Jackal, Husky or Warthog, AgileX Scout, Hunter or Bunker, Husarion Panther or Lynx, Robotnik RB-SUMMIT, DEEP Robotics X30, Boston Dynamics Spot, Unitree A2, B2, B2-W or Go2, or any other ROV, wheeled or tracked robot. Estimates the longest distance out and back as a cautious, a usual and a best-case value, what the planned route needs, and how much fiber to order. Water current, slope, ground, cold and work time are included. Tell the person the cautious value first. Leave out what the person did not say: the reply lists it under \"assumed\", so tell the person, or ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "vehicle": {
+      "type": "string",
+      "enum": [
+       "bluerov2",
+       "boxfish",
+       "blueye-std",
+       "blueye-high",
+       "m2pro",
+       "m2max",
+       "fifish",
+       "dtg3",
+       "pivot",
+       "revolution",
+       "dt320",
+       "dt640",
+       "jackal",
+       "husky-a200",
+       "husky",
+       "warthog",
+       "scout-mini",
+       "scout",
+       "hunter",
+       "bunker",
+       "bunker-pro",
+       "spot",
+       "panther",
+       "lynx",
+       "rb-summit",
+       "x30",
+       "unitree-a2",
+       "unitree-b2w",
+       "unitree-b2",
+       "unitree-go2",
+       "own-hours",
+       "own-rov-hours",
+       "own-rov",
+       "wheels",
+       "tracks"
+      ],
+      "description": "Vehicle: bluerov2 = BlueROV2; boxfish = Boxfish ROV (4–10 h); blueye-std = Blueye X3, standard battery (2 h); blueye-high = Blueye X3, high-capacity battery (5 h); m2pro = CHASING M2 PRO (up to 4 h); m2max = CHASING M2 PRO MAX (over 4 h); fifish = QYSEA FIFISH V6 EXPERT (1–4 h); dtg3 = Deep Trekker DTG3 (up to 8 h); pivot = Deep Trekker PIVOT (up to 3 h); revolution = Deep Trekker REVOLUTION (up to 6 h); dt320 = Deep Trekker DT320 pipe crawler (up to 5 h); dt640 = Deep Trekker DT640 crawler (up to 8 h); jackal = Clearpath Jackal (4 h); husky-a200 = Clearpath Husky A200 (3 h); husky = Clearpath Husky A300, standard battery (4 h); warthog = Clearpath Warthog, lead-acid battery (2.5 h); scout-mini = AgileX Scout Mini (10 km); scout = AgileX Scout 2.0, 30 Ah (15 km); hunter = AgileX Hunter 2.0, 30 Ah (22 km); bunker = AgileX Bunker, tracked, 30 Ah (2 h); bunker-pro = AgileX Bunker Pro, tracked (3 h); spot = Boston Dynamics Spot (1.5 h); panther = Husarion Panther, one battery (3.5–8 h); lynx = Husarion Lynx (4.5–9 h); rb-summit = Robotnik RB-SUMMIT (up to 7 h); x30 = DEEP Robotics X30, loaded (about 2.5 h); unitree-a2 = Unitree A2 with 25 kg load (over 3 h); unitree-b2w = Unitree B2-W on wheels (about 30 km); unitree-b2 = Unitree B2 with 20 kg load (over 4 h); unitree-go2 = Unitree Go2, standard battery (1–2 h); own-hours = Another robot, I know its run time; own-rov-hours = Another ROV, I know its run time; own-rov = Another ROV, I know its power; wheels = Another wheeled robot, from its weight; tracks = Tracked robot or pipe crawler, I know its power"
+     },
+     "place": {
+      "type": "string",
+      "enum": [
+       "water",
+       "dry"
+      ],
+      "description": "Where will it work: water = Under water; dry = Dry"
+     },
+     "routeKm": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 60,
+      "description": "Distance one way in km. Convert miles or feet"
+     },
+     "comeBack": {
+      "type": "string",
+      "enum": [
+       "drive",
+       "line"
+      ],
+      "description": "Way back: drive = Drives back; line = Pulled back by a line, or collected"
+     },
+     "runHours": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 200,
+      "description": "Run time of the vehicle (h)"
+     },
+     "batteryWh": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1000000,
+      "description": "Battery (Wh = volts × amp-hours)"
+     },
+     "speedMs": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "description": "Speed, through the water or on the ground (m/s)"
+     },
+     "currentMs": {
+      "type": "number",
+      "minimum": -5,
+      "maximum": 5,
+      "description": "Current against you on the way in (m/s), minus = with you"
+     },
+     "knownW": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Drive power at full speed, without onboard loads (W)"
+     },
+     "knownMs": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10,
+      "description": "Full speed (m/s)"
+     },
+     "massKg": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 20000,
+      "description": "Weight of the robot with its load (kg)"
+     },
+     "ground": {
+      "type": "string",
+      "enum": [
+       "hard",
+       "gravel",
+       "sand"
+      ],
+      "description": "Ground: hard = Concrete or asphalt; gravel = Gravel, worn or medium-hard soil; sand = Loose sand"
+     },
+     "slopePct": {
+      "type": "number",
+      "minimum": -60,
+      "maximum": 60,
+      "description": "Slope on the way in (%), minus = down"
+     },
+     "driveW": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "Drive power you measured (W)"
+     },
+     "onboardW": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Lights, camera, computer (W)"
+     },
+     "workMin": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2880,
+      "description": "Work at the far end (minutes)"
+     },
+     "cold": {
+      "type": "string",
+      "enum": [
+       "warm",
+       "zero",
+       "frost"
+      ],
+      "description": "Battery temperature: warm = Warm, or inside a warm hull; zero = Around 0 °C (70% left); frost = Frost, −18 °C (50% left)"
+     },
+     "keepPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90,
+      "description": "Battery to keep in reserve (%)"
+     }
+    },
+    "required": [
+     "vehicle",
+     "routeKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_link_fault",
+   "title": "No picture or no link? Find the fault",
+   "description": "Use this when a fiber link, media converter or tethered robot has no link, no picture, no control, or drops out while moving, under water or under load. Returns the most likely cause first, a suggested check, and the fix. Works for our transceivers and for other brands. Ask for the lights on both units before you call it. Leave out what the person did not say: the reply lists it under \"assumed\", so tell the person, or ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "enum": [
+       "standard",
+       "mini",
+       "long",
+       "converter",
+       "sfp"
+      ],
+      "description": "Your units: standard = Our pair, OPYR-T-B and T-A; mini = OPTYRON smallest pair (OPYR-T-MINIB and MINIA); long = OPTYRON long-range pair (OPYR-T-HD80); converter = Media converters of another brand; sfp = SFP modules in a switch or converter"
+     },
+     "power": {
+      "type": "string",
+      "enum": [
+       "both",
+       "one",
+       "none"
+      ],
+      "description": "Power lights: both = On at both ends; one = On at one end only; none = Off at both ends"
+     },
+     "link": {
+      "type": "string",
+      "enum": [
+       "off",
+       "drops",
+       "on"
+      ],
+      "description": "Link light (SYC, FX or LINK): off = Off; drops = Goes on and off; on = On all the time"
+     },
+     "problem": {
+      "type": "string",
+      "enum": [
+       "all",
+       "picture",
+       "quality",
+       "control",
+       "data"
+      ],
+      "description": "What does not work: all = Everything stops; picture = No picture; quality = Picture freezes or breaks up; control = No control; data = Network data or program"
+     },
+     "when": {
+      "type": "string",
+      "enum": [
+       "always",
+       "moving",
+       "water",
+       "load",
+       "minutes",
+       "cameras",
+       "shortcord"
+      ],
+      "description": "When does it happen: always = Always; moving = When the vehicle or the fiber moves; water = Only under water; load = When motors or lights start; minutes = After some minutes; cameras = Since we added a camera; shortcord = On the bench with a short cord"
+     },
+     "cord": {
+      "type": "string",
+      "enum": [
+       "untried",
+       "works",
+       "fails"
+      ],
+      "description": "Test with a short cord and attenuator: untried = Not tried yet; works = Works; fails = Does not work either"
+     }
+    },
+    "required": [
+     "power",
+     "link"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_quote_options",
+   "title": "Quote Options and Questions",
+   "description": "Use this before preparing a quote. Without a series it lists the products. With a series it returns the few questions worth asking first and the common parameters; detail = full returns every parameter. Any parameter can also take the buyer's own value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "series": {
+      "type": "string",
+      "enum": [
+       "R",
+       "L",
+       "A",
+       "U",
+       "T",
+       "C",
+       "FIBER",
+       "ACC",
+       "KIT",
+       "OTHER"
+      ],
+      "description": "Optional product code. R = Fiber optic spool, black shell (Series R); L = Fiber optic spool, lightweight black shell (Series L); A = Fiber optic spool, gray shell or bare core (Series A); U = Underwater fiber canister (Series U); T = Fiber optic transceiver pair (Series T); C = Low-light inspection camera (Series C); FIBER = Bulk fiber on reels; ACC = Rotary joint, bulkhead or patch cord; KIT = Complete set: spool, transceivers and cables; OTHER = Something not listed"
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "short",
+       "full"
+      ],
+      "description": "short = common parameters, and only the ids of the others (default); full = every parameter with its options."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "lookup_product_spec",
+   "title": "Look Up a Product or an Order Question",
+   "description": "Use this for a question about price, payment, production time, delivery, warranty, import duty, certificates or how the parts work, and to find a SKU, a specification, an OTDR test record or our export terms. Ask in English, in a few words. Quote the answers as they are; if nothing fits, say so and offer to send the question to us.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "A few English words or a SKU, e.g. payment terms, or OPYR-U10-50."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "match_transceivers",
+   "title": "Which transceiver pair fits your signals?",
+   "description": "Use this when someone lists cameras, sonar or control signals and wants to know which fiber transceiver or media converter pair carries them. Knows the network load of common cameras, sonars and LiDARs (Ping360, Livox Mid-360, VLP-16, Ouster OS1). Checks network load, light budget, analog, HDMI, SDI and USB video, serial type (SBUS, CRSF, UART, RS485, RS232, CAN), distance, supply voltage and board weight for each pair. Leave out what the person did not say: the reply lists it under \"assumed\", so tell the person, or ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ipCams": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "description": "IP cameras"
+     },
+     "camera": {
+      "type": "string",
+      "enum": [
+       "hd",
+       "hd265",
+       "hd60",
+       "p720",
+       "p1440",
+       "uhd",
+       "uhd265",
+       "sd",
+       "raw",
+       "own"
+      ],
+      "description": "Picture of each camera: hd = 1080p, 30 frames, H.264; hd265 = 1080p, 30 frames, H.265; hd60 = 1080p, 60 frames, H.264; p720 = 720p, 30 frames, H.264; p1440 = 1440p, 30 frames, H.264; uhd = 4K, 30 frames, H.264; uhd265 = 4K, 30 frames, H.265; sd = 480p or thermal, 30 frames, H.264; raw = Machine camera, 1080p, 30 frames, 8-bit mono payload; own = I know the bit rate"
+     },
+     "camMbps": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Bit rate per camera (Mbit/s)"
+     },
+     "sensor": {
+      "type": "string",
+      "enum": [
+       "none",
+       "ping360",
+       "multibeam",
+       "mid360",
+       "vlp16",
+       "os132",
+       "os164",
+       "os164full",
+       "own"
+      ],
+      "description": "Sonar or LiDAR: none = None; ping360 = Scanning sonar, Ping360; multibeam = Multibeam sonar, capped at 20 Mbit/s in its software; mid360 = LiDAR, Livox Mid-360; vlp16 = LiDAR, Velodyne VLP-16; os132 = LiDAR, Ouster OS1-32, low data rate, 2048 × 10; os164 = LiDAR, Ouster OS1-64, low data rate, 2048 × 10; os164full = LiDAR, Ouster OS1-64, single return, 2048 × 10; own = Another device, I know its rate"
+     },
+     "dataMbps": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Its network data (Mbit/s)"
+     },
+     "analogCams": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "Analog cameras (CVBS)"
+     },
+     "serial": {
+      "type": "string",
+      "enum": [
+       "none",
+       "sbus",
+       "ttl",
+       "rs485",
+       "rs232",
+       "can"
+      ],
+      "description": "Control or sensor data: none = None, or over the network; sbus = SBUS or CRSF; ttl = UART or TTL; rs485 = RS485 or Modbus RTU; rs232 = RS232; can = CAN bus"
+     },
+     "serial2": {
+      "type": "string",
+      "enum": [
+       "none",
+       "sbus",
+       "ttl",
+       "rs485",
+       "rs232",
+       "can"
+      ],
+      "description": "Second data line: none = None, or over the network; sbus = SBUS or CRSF; ttl = UART or TTL; rs485 = RS485 or Modbus RTU; rs232 = RS232; can = CAN bus"
+     },
+     "video": {
+      "type": "string",
+      "enum": [
+       "none",
+       "ahd",
+       "hdmi",
+       "sdi",
+       "usb"
+      ],
+      "description": "Other video: none = None; ahd = AHD; hdmi = HDMI; sdi = SDI; usb = USB camera"
+     },
+     "distanceKm": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 100,
+      "description": "Fiber on the spool in km. Convert miles or feet"
+     },
+     "volts": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "Supply on the vehicle (V)"
+     },
+     "maxBoardG": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5000,
+      "description": "Heaviest board (g), 0 = no limit"
+     },
+     "device": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Camera or controller, maker and model"
+     }
+    },
+    "required": []
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "open_optyron_workbench",
+   "title": "Open the OPTYRON Picker and Form",
+   "description": "Use this when the person shares a fiberopticlinks.com link, or wants to pick parts, calculate or fill in the quote form by hand. Shows the spool picker, calculators and quote form in chat; values in the link are filled in. Sends nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 6000,
+      "description": "A link to www.fiberopticlinks.com, unchanged."
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "spool",
+       "set",
+       "link",
+       "drag",
+       "quote",
+       "order",
+       "route",
+       "signals",
+       "cord",
+       "battery",
+       "fault",
+       "reading"
+      ],
+      "description": "What to show first when there is no link. order = how much fiber; route = drag or pay out; signals = which transceivers; cord = patch cable and plugs; fault = no link; reading = loss reading."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "plan_fiber_order",
+   "title": "How much fiber should you order?",
+   "description": "Use this when someone asks how much fiber or how many spools a job needs. Adds shaft, detours, the way back, reserve and spares, then names the matching spool for the place (under water, dry, hot, lightweight, rough walls) with weight, size and factory time. Leave out what the person did not say: the reply lists it under \"assumed\", so tell the person, or ask.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "place": {
+      "type": "string",
+      "enum": [
+       "water",
+       "dry",
+       "hot",
+       "light",
+       "rough"
+      ],
+      "description": "Where will it work: water = Under water: ROV, flooded tunnel; dry = Dry: tunnel, mine, tank or pipe; hot = Dry and hot, up to +85 °C; light = Dry, and every gram counts; rough = Dry, with rough walls or sharp edges"
+     },
+     "walls": {
+      "type": "string",
+      "enum": [
+       "smooth",
+       "rough"
+      ],
+      "description": "Walls and edges: smooth = Smooth or open water; rough = Old concrete, steel or rock"
+     },
+     "routeKm": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 100,
+      "description": "Distance one way in km. Convert miles or feet"
+     },
+     "extraM": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20000,
+      "description": "Shaft, depth, detours (m)"
+     },
+     "trip": {
+      "type": "string",
+      "enum": [
+       "oneway",
+       "return"
+      ],
+      "description": "Way back: oneway = One way, or pulled back by a line; return = Drives back and keeps laying fiber"
+     },
+     "reservePct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Reserve (%)"
+     },
+     "runs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "description": "Number of runs"
+     },
+     "spares": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Spare spools"
+     },
+     "maxWeightG": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 50000,
+      "description": "Heaviest spool you can carry (g), 0 = no limit"
+     }
+    },
+    "required": [
+     "place",
+     "routeKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "recommend_tether_system",
+   "title": "Recommend a Fiber Tether Set",
+   "description": "Use this when someone needs a matched set for a ROV, UAV, tunnel crawler, mining or unmanned robot. One call returns the parts list (BOM) with canister or spool, transceivers, bulkhead, optional rotary joint and camera, the optical margin, a warning about plugs that do not mate, and quoteUrl, the filled-in quote form. With currentMs it also checks the load of the current on an underwater cable. Shows the drawing in chat; drawingUrl is a page where the person can change it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "environment": {
+      "type": "string",
+      "enum": [
+       "subsea-rov",
+       "flooded-tunnel",
+       "port-dam",
+       "water-tank",
+       "underground-mine",
+       "industrial-robot",
+       "test-bench"
+      ],
+      "description": "Place of use. Under water: subsea-rov = open water; flooded-tunnel = flooded tunnel or penstock; port-dam = port or dam; water-tank = tank with water. Dry: underground-mine; industrial-robot = pipe crawler, tank or plant robot; test-bench = trial on a bench."
+     },
+     "lengthKm": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 100,
+      "description": "Fiber length in km. Convert miles or feet. The next standard length is matched."
+     },
+     "grade": {
+      "type": "string",
+      "enum": [
+       "0.50",
+       "0.65"
+      ],
+      "description": "Aramid cable diameter in mm, underwater sets only."
+     },
+     "signal": {
+      "type": "string",
+      "enum": [
+       "ethernet",
+       "hd80",
+       "analog",
+       "serial",
+       "ultralight",
+       "none"
+      ],
+      "description": "ethernet = 100M Ethernet, analog BNC video and one data channel, video together with Ethernet on request (default); hd80 = Ethernet and 1080p IP video, long range; analog = CVBS video with SBUS or CRSF; serial = RS232, RS485, UART or TTL; ultralight = smallest pair, 15 g vehicle board; none = fiber only."
+     },
+     "includeCamera": {
+      "type": "boolean",
+      "description": "Add a low-light camera. Default false."
+     },
+     "includeForj": {
+      "type": "boolean",
+      "description": "Add a fiber optic rotary joint (FORJ) for a winch or reel. Default false."
+     },
+     "connector": {
+      "type": "string",
+      "enum": [
+       "FC/UPC",
+       "FC/APC",
+       "LC/UPC",
+       "SC/UPC",
+       "SC/APC",
+       "ST/UPC",
+       "Bare pigtail"
+      ],
+      "description": "Plug at the vehicle end."
+     },
+     "surfaceConnector": {
+      "type": "string",
+      "enum": [
+       "FC/UPC",
+       "FC/APC",
+       "LC/UPC",
+       "SC/UPC",
+       "SC/APC",
+       "ST/UPC",
+       "Bare pigtail"
+      ],
+      "description": "Plug at the surface end, when it is another one."
+     },
+     "bulkhead": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no"
+      ],
+      "description": "Underwater only. yes = add a threaded hull bulkhead (default); no = the vehicle has one."
+     },
+     "currentMs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Underwater only. Water speed across the cable, m/s. Adds the load check."
+     },
+     "exposedM": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60000,
+      "description": "Metres of cable in that current. Default 100, or the whole length when it is shorter."
+     },
+     "sets": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "description": "Number of sets for the quote. Default 1."
+     },
+     "country": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Destination country for the quote. Optional."
+     }
+    },
+    "required": [
+     "environment",
+     "lengthKm"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "submit_quote_request",
+   "title": "Send the Quote Request",
+   "description": "Sends the quote request by email to the OPTYRON sales desk. This cannot be undone. Call it only after showing the buyer the summary, saying that sending accepts our export terms, and after the buyer said to send it. Needed: the go-ahead and one way to answer (email, WhatsApp or phone), given by the buyer. Do not hold a request back for any other detail. An identical request within 10 minutes returns the first reference instead of sending again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "series": {
+      "type": "string",
+      "enum": [
+       "R",
+       "L",
+       "A",
+       "U",
+       "T",
+       "C",
+       "FIBER",
+       "ACC",
+       "KIT",
+       "OTHER"
+      ],
+      "description": "Optional product code. R = Fiber optic spool, black shell (Series R); L = Fiber optic spool, lightweight black shell (Series L); A = Fiber optic spool, gray shell or bare core (Series A); U = Underwater fiber canister (Series U); T = Fiber optic transceiver pair (Series T); C = Low-light inspection camera (Series C); FIBER = Bulk fiber on reels; ACC = Rotary joint, bulkhead or patch cord; KIT = Complete set: spool, transceivers and cables; OTHER = Something not listed"
+     },
+     "parameters": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Values keyed by the parameter ids from get_quote_options, e.g. {\"lengthKm\": 7.5, \"connector\": \"FC/UPC\"}. Listed options or the buyer's own wording. Leave out what the buyer did not say."
+     },
+     "customParameters": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "Requirements that have no matching parameter id.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "maxLength": 80
+        },
+        "value": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "name",
+        "value"
+       ]
+      }
+     },
+     "sku": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Catalog SKU, if one was chosen."
+     },
+     "quantity": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "e.g. \"1 set (evaluation)\" or \"11–50 sets\"."
+     },
+     "tradeTerm": {
+      "type": "string",
+      "enum": [
+       "DAP",
+       "FCA",
+       "FOB",
+       "CIF",
+       "CPT",
+       "FCA-FWD",
+       "DDP"
+      ],
+      "description": "Delivery term. Optional. To my door (DAP); My courier collects at a China airport (FCA); Sea freight with my forwarder (FOB); Sea freight to my port (CIF); Freight paid to my city (CPT); My forwarder in China collects it (FCA); To my door with import tax paid, if possible (DDP)"
+     },
+     "country": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Destination country. Optional."
+     },
+     "application": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "What it will be used for, in the buyer's words."
+     },
+     "notes": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Anything else, in the buyer's words. Optional."
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Buyer's name. Optional."
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Buyer's email, given by the buyer. Needed unless there is a phone number."
+     },
+     "phone": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "WhatsApp or phone number with country code, given by the buyer. Enough without an email."
+     },
+     "answerBy": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "How the buyer wants the answer: Email or WhatsApp. Optional."
+     },
+     "company": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Company, university or institute. Optional; leave out for a private buyer."
+     },
+     "endUserOrg": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "End user, if different from the buyer. Optional."
+     },
+     "buyerApproved": {
+      "type": "boolean",
+      "description": "True only if the buyer saw this summary and said to send it."
+     },
+     "drawing": {
+      "type": "object",
+      "description": "A drawing, photo or list the buyer added to this chat. Optional. PDF, STEP, DXF, photo or table, up to 4 MB.",
+      "properties": {
+       "download_url": {
+        "type": "string"
+       },
+       "file_id": {
+        "type": "string"
+       },
+       "mime_type": {
+        "type": "string"
+       },
+       "file_name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "download_url",
+       "file_id"
+      ]
+     },
+     "termsAccepted": {
+      "type": "boolean",
+      "description": "True if the buyer was told that sending accepts our export terms at https://www.fiberopticlinks.com/compliance/. False if the buyer does not accept them; nothing is sent then."
+     }
+    },
+    "required": [
+     "buyerApproved"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://optyron/workbench-v4.html",
+   "name": "OPTYRON spool picker, calculators and quote form",
+   "description": "In-chat spool picker, calculators and a quote form with every product option.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "optyron://catalog/products",
+   "name": "OPTYRON product catalog",
+   "description": "All canisters, spools, transceivers, patch cords, rotary joints, cameras and evaluation kits.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "optyron://lab/otdr-and-g657a2",
+   "name": "OTDR readings and G.657A2 fiber data",
+   "description": "A filmed reading of 0.19 dB/km at 1550 nm over 60.43 km, factory figures and the fiber data sheet.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "optyron://compliance/civilian-policy",
+   "name": "Export policy and terms",
+   "description": "Who can buy, how orders are checked, payment and delivery terms, reply time.",
+   "mimeType": "application/json"
+  }
+ ]
+}

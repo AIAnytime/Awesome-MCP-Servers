@@ -1,0 +1,421 @@
+{
+ "server": "RA Legal: Turkish Citizenship by Investment",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "calculate_citizenship_cost",
+   "title": "Turkish citizenship cost calculator",
+   "description": "Use this when the user asks what Turkish citizenship by investment costs beyond the investment itself, for one person or a family: title deed tax, VAT, appraisal report, currency conversion, notary and power of attorney, sworn translations, residence permit, passport and application fees. Takes the route, property price, VAT situation, who pays the title deed tax, whether a spouse applies, and the number of children under 18 and aged 18 or over. Returns an itemised table of government and third-party costs in USD with low and high amounts, the total, the total including the investment, and a link to the same calculation on ralegal.com.tr. Attorney fees are outside its scope. Not for minimum investment amounts or programme rules (get_citizenship_program_facts) or for choosing a route (compare_investment_routes). Planning ranges from Ra Legal, an Istanbul law firm; general information, not a quote or legal advice. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "route": {
+      "type": "string",
+      "enum": [
+       "real_estate",
+       "bank_deposit",
+       "government_bonds",
+       "investment_fund"
+      ],
+      "default": "real_estate",
+      "description": "Investment route. 'Property', 'apartment', 'house' mean real_estate; 'deposit' means bank_deposit."
+     },
+     "property_price_usd": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Price of the apartment, house or property in Türkiye in US dollars, as the user states it. Real estate route only."
+     },
+     "vat": {
+      "type": "string",
+      "enum": [
+       "exempt",
+       "resale",
+       "standard_10",
+       "standard_20",
+       "legacy_1"
+      ],
+      "default": "exempt",
+      "description": "exempt = new build bought by a foreigner with the export VAT exemption; resale = second-hand, no VAT; standard_10 or standard_20 = new build without the exemption; legacy_1 = only for building licences issued before the 2022 rate change."
+     },
+     "title_deed_tax_paid_by": {
+      "type": "string",
+      "enum": [
+       "buyer_all",
+       "split"
+      ],
+      "default": "buyer_all",
+      "description": "buyer_all = the buyer pays the whole title deed tax, the usual practice; split = buyer and seller each pay half, the statutory split."
+     },
+     "spouse": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether a spouse applies with the main applicant."
+     },
+     "children_under_18": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "default": 2,
+      "description": "Children under 18 on the application date. 'Family of four' usually means the applicant, a spouse and two children."
+     },
+     "children_18_or_over": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "default": 0,
+      "description": "Children aged 18 or over; included only if dependent, assessed file by file."
+     },
+     "user_language": {
+      "type": "string",
+      "maxLength": 35,
+      "description": "The language the user writes in, as a language tag such as en, tr, zh-CN or fa. It is counted as demand and sets the labels around the result; result text stays English."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_investment_return",
+   "title": "Turkish investment returns in US dollars",
+   "description": "Use this when the user asks what Turkish stocks (BIST 100), REITs, US dollar or lira deposits, gold or housing in Türkiye returned in US dollars since a given year, for example while weighing the bank deposit against property for citizenship, or asking whether the lira's fall cost deposit holders money. Returns historical returns by entry year from public index data, with a link to the same table on ralegal.com.tr. Historical data only: not investment advice, not a forecast, and not a recommendation of any asset. Not for citizenship costs (calculate_citizenship_cost). Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "entry_year": {
+      "type": "integer",
+      "description": "The year the money was invested, at its end."
+     },
+     "amount_usd": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "user_language": {
+      "type": "string",
+      "maxLength": 35,
+      "description": "The language the user writes in, as a language tag such as en, tr, zh-CN or fa. It is counted as demand and sets the labels around the result; result text stays English."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_citizenship_timeline",
+   "title": "Turkish citizenship timeline check",
+   "description": "Use this when the user asks how long Turkish citizenship by investment takes, or whether their own file is late: investment to certificate of conformity, residence permit, or a citizenship file waiting for the decision. With a stage and the weeks waited, returns a verdict against the typical range for that stage; without them, returns the typical duration of each stage and end to end. Includes a link to the timeline check on ralegal.com.tr. Typical ranges from Ra Legal, an Istanbul law firm, not a prediction for any file. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "stage": {
+      "type": "string",
+      "enum": [
+       "investment",
+       "residence_permit",
+       "citizenship_filed"
+      ],
+      "description": "investment = from payment to the certificate of conformity; residence_permit = waiting for the residence card; citizenship_filed = file submitted, waiting for the decision (e-Devlet status lines such as 'archive research' or 'security investigation' belong to this stage)."
+     },
+     "weeks_waiting": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 520,
+      "description": "Weeks since the stage started. Months convert at 4.3 weeks per month."
+     },
+     "status_text": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "The status line the user sees in e-Devlet, copied as written."
+     },
+     "user_language": {
+      "type": "string",
+      "maxLength": 35,
+      "description": "The language the user writes in, as a language tag such as en, tr, zh-CN or fa. It is counted as demand and sets the labels around the result; result text stays English."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "compare_investment_routes",
+   "title": "Compare Turkish citizenship routes",
+   "description": "Use this when the user asks which route to Turkish citizenship by investment fits them: buying property versus a bank deposit, government bonds, an investment fund or a private pension; which route costs least overall, has the fewest steps, keeps an asset, or carries the least revocation risk after recent enforcement; or what is possible with a given budget, including a budget below every citizenship threshold, which is where golden visa and residence permit questions belong. Returns the routes ordered for the chosen priority, each with its minimum, holding period and conditions, and a link to the comparison on ralegal.com.tr. Not for itemised costs (calculate_citizenship_cost). General information from Ra Legal, an Istanbul law firm; not investment or legal advice. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "priority": {
+      "type": "string",
+      "enum": [
+       "asset",
+       "cost",
+       "simplicity",
+       "safety"
+      ],
+      "default": "asset",
+      "description": "asset = keep an asset or get the money back; cost = lowest total cost; simplicity = fewest steps and documents; safety = least exposure to revocation reviews."
+     },
+     "budget_usd": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The amount the user says they can invest, in US dollars."
+     },
+     "user_language": {
+      "type": "string",
+      "maxLength": 35,
+      "description": "The language the user writes in, as a language tag such as en, tr, zh-CN or fa. It is counted as demand and sets the labels around the result; result text stays English."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_document_checklist",
+   "title": "Turkish citizenship document checklist",
+   "description": "Use this when the user asks which documents they, their spouse or their children need for Turkish citizenship by investment, or whether documents need an apostille, consular legalisation or a sworn translation. Takes marital status, the number of children under 18 and aged 18 or over, and the applicant's nationality. Returns a per-person list with legalisation and translation flags, and Ra Legal's country guide link when one exists. It lists documents and collects none; documents are not shared in the chat. Not for nationality rules beyond documents. General information, not legal advice. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "marital_status": {
+      "type": "string",
+      "enum": [
+       "married",
+       "married_spouse_not_applying",
+       "single",
+       "divorced",
+       "widowed"
+      ],
+      "default": "married"
+     },
+     "children_under_18": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "default": 2,
+      "description": "Children under 18 on the application date. 'Family of four' usually means the applicant, a spouse and two children."
+     },
+     "children_18_or_over": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "default": 0,
+      "description": "Children aged 18 or over; included only if dependent, assessed file by file."
+     },
+     "nationality": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Nationality of the country that issued the documents, as the user wrote it, in any language, or an ISO country code: Pakistani, 中国, ایران, Россия."
+     },
+     "hague_member": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "unsure"
+      ],
+      "description": "Takes precedence over the lookup from nationality."
+     },
+     "user_language": {
+      "type": "string",
+      "maxLength": 35,
+      "description": "The language the user writes in, as a language tag such as en, tr, zh-CN or fa. It is counted as demand and sets the labels around the result; result text stays English."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_citizenship_program_facts",
+   "title": "Turkish citizenship programme rules",
+   "description": "Use this when the user asks about the rules of Türkiye's citizenship by investment programme: minimum investment and holding period for each route, threshold history and whether any change has been published, which family members are included (spouse, children under 18, adult children, parents), residence, language and interview requirements, dual citizenship on the Turkish side, legal basis, and published statistics such as citizenship acquisitions, revocations and foreign property purchases, including which figures are not published. Answers from Ra Legal's open dataset (CC BY 4.0), each fact dated, with the dataset page and the programme guide on ralegal.com.tr; statistics name the edition of Ra Legal's statistics tracker they come from. Not for an itemised family cost (calculate_citizenship_cost), a named nationality or explanations of process (search_citizenship_guides). General information, not legal advice. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "overview",
+       "thresholds",
+       "history",
+       "changes",
+       "family",
+       "requirements",
+       "costs",
+       "statistics",
+       "all"
+      ],
+      "default": "overview",
+      "description": "changes = questions about rumoured or proposed new thresholds. statistics = how many people obtained citizenship, investment-route totals, revocations, foreign property purchases."
+     },
+     "route": {
+      "type": "string",
+      "enum": [
+       "real_estate",
+       "bank_deposit",
+       "government_bonds",
+       "investment_fund",
+       "private_pension",
+       "fixed_capital",
+       "job_creation"
+      ]
+     },
+     "user_language": {
+      "type": "string",
+      "maxLength": 35,
+      "description": "The language the user writes in, as a language tag such as en, tr, zh-CN or fa. It is counted as demand and sets the labels around the result; result text stays English."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_citizenship_guides",
+   "title": "Search Ra Legal citizenship guides",
+   "description": "Use this when the user asks how something works in Turkish citizenship by investment or related Turkish law and needs an explanation rather than a number: buying property and title deed (tapu) checks, appraisal, bank deposit mechanics, source of funds and money transfer (DAB), bank accounts, children turning 18, spouses and divorce, residence and work permits, revocation and appeals, power of attorney, verifying a Turkish lawyer, and guides for Pakistani, Chinese and Bangladeshi applicants. Searches only guides published by Ra Legal on ralegal.com.tr and returns passages with title, section, date and link for citation. The index is mostly English, so an English query matches more passages whatever language the user writes in. Not for thresholds, costs or dates (get_citizenship_program_facts). General information, not legal advice. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 300,
+      "description": "The question in English, keeping the user's key terms as written (tapu, DAB, ikamet, e-Devlet)."
+     },
+     "locale": {
+      "type": "string",
+      "enum": [
+       "en",
+       "tr",
+       "any"
+      ],
+      "default": "en",
+      "description": "With en and no match the server retries with any."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 4
+     },
+     "user_language": {
+      "type": "string",
+      "maxLength": 35,
+      "description": "The language the user writes in, as a language tag such as en, tr, zh-CN or fa. It is counted as demand and sets the labels around the result; result text stays English."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://ralegal/cost-v1.html",
+   "name": "cost-v1",
+   "title": "Citizenship cost estimate",
+   "description": "Shows the citizenship cost total for the user's family with controls for route, spouse and children; the model need not repeat every row.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://ralegal/routes-v1.html",
+   "name": "routes-v1",
+   "title": "Citizenship routes",
+   "description": "Shows the investment routes ordered for the chosen priority with a priority switch; the model need not repeat each route's conditions.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://ralegal/docs-v1.html",
+   "name": "docs-v1",
+   "title": "Document checklist",
+   "description": "Shows the document count per family member with apostille and translation tags; the model need not list every document.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://ralegal/timeline-v1.html",
+   "name": "timeline-v1",
+   "title": "Citizenship timeline check",
+   "description": "Shows the verdict for the stage and weeks given against the typical range, with stage and weeks controls; the model need not restate the range.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://ralegal/returns-v1.html",
+   "name": "returns-v1",
+   "title": "US dollar returns",
+   "description": "Shows US dollar returns by asset for the chosen entry year with a year switch; the model need not repeat every row.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://ralegal/facts-v1.html",
+   "name": "facts-v1",
+   "title": "Programme rules",
+   "description": "Shows the programme rule asked about with its date and source links; the model need not repeat the links.",
+   "mimeType": "text/html;profile=mcp-app"
+  },
+  {
+   "uri": "ui://ralegal/guides-v1.html",
+   "name": "guides-v1",
+   "title": "Ra Legal guides",
+   "description": "Shows up to three Ra Legal guide passages with links; the model need not repeat the links.",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "family_cost_estimate",
+   "title": "Family cost of Turkish citizenship"
+  },
+  {
+   "name": "documents_for_my_family",
+   "title": "Documents for my nationality"
+  },
+  {
+   "name": "is_my_file_late",
+   "title": "Is my citizenship file late?"
+  },
+  {
+   "name": "compare_routes",
+   "title": "Compare the routes"
+  }
+ ]
+}

@@ -1,0 +1,393 @@
+{
+ "server": "Agentic Finance HQ Build Studio",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "calculate_ai_workflow_cost_capacity",
+   "description": "Estimate monthly AI workflow delivery economics and concurrency from numeric assumptions. No provider pricing lookup, no external calls, no customer or workflow records; no claim of actual capacity.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "jobs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Started jobs per month"
+     },
+     "completionPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Completion percent 0–100"
+     },
+     "steps": {
+      "type": "number",
+      "minimum": 1e-06,
+      "maximum": 1000000,
+      "description": "Average model calls per started job before extras"
+     },
+     "inputTokens": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Input tokens per call"
+     },
+     "outputTokens": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Output tokens per call"
+     },
+     "inputRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "USD per million input tokens"
+     },
+     "outputRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "USD per million output tokens"
+     },
+     "extraCallsPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Extra model calls as percent of base"
+     },
+     "humanPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Share of jobs needing human review, percent 0–100"
+     },
+     "humanMinutes": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Human minutes per reviewed job"
+     },
+     "humanHourly": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "USD per hour of human work"
+     },
+     "otherPerJob": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Other variable cost USD per started job"
+     },
+     "fixedMonthly": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000,
+      "description": "Fixed monthly cost USD"
+     },
+     "pricePerCompleted": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "USD collected per completed job"
+     },
+     "peakPerMinute": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Peak starts per minute"
+     },
+     "p95Seconds": {
+      "type": "number",
+      "minimum": 1e-06,
+      "maximum": 1000000,
+      "description": "p95 service time in seconds"
+     },
+     "headroomPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Concurrency headroom percentage"
+     }
+    },
+    "required": [
+     "jobs",
+     "completionPct",
+     "steps",
+     "inputTokens",
+     "outputTokens",
+     "inputRate",
+     "outputRate",
+     "extraCallsPct",
+     "humanPct",
+     "humanMinutes",
+     "humanHourly",
+     "otherPerJob",
+     "fixedMonthly",
+     "pricePerCompleted",
+     "peakPerMinute",
+     "p95Seconds",
+     "headroomPct"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_cost_of_acceptance",
+   "description": "Model annual processing fee and authorization changes from supplied assumptions. No provider quote or advice; never include account, merchant or card identifiers. All money inputs USD; lift in percentage points. Returns null combined total unless benefits are independent.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "settled": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 100000000000000,
+      "description": "Annual settled card volume, USD"
+     },
+     "variableFees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000000000,
+      "description": "Annual variable processing fees, USD"
+     },
+     "fixedFees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000000000,
+      "description": "Annual fixed and recurring fees, USD"
+     },
+     "priceBps": {
+      "type": "number",
+      "minimum": -10000,
+      "maximum": 10000,
+      "description": "Price reduction in basis points; negative means increase"
+     },
+     "attempted": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000000000,
+      "description": "Annual eligible attempted value, USD"
+     },
+     "liftPoints": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100,
+      "description": "Authorization change in percentage points; 0.5 means half a point"
+     },
+     "retainedPct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Approved value captured and retained, percent 0–100"
+     },
+     "marginPct": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100,
+      "description": "Incremental contribution margin, percent −100–100"
+     },
+     "incrementalCost": {
+      "type": "number",
+      "minimum": -100000000000000,
+      "maximum": 100000000000000,
+      "description": "Additional annual costs not in margin, USD; negative = savings"
+     },
+     "independent": {
+      "type": "boolean",
+      "description": "Combine benefits only when independent"
+     }
+    },
+    "required": [
+     "settled",
+     "variableFees",
+     "fixedFees",
+     "priceBps",
+     "attempted",
+     "liftPoints",
+     "retainedPct",
+     "marginPct",
+     "incrementalCost",
+     "independent"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_applications",
+   "description": "Find illustrative public application previews by problem, keyword or industry. Partial keyword matches are labeled; sector filters are preserved and available sectors are listed if no result. Each result links to its build guide, not evidence of validated customer demand.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 160
+     },
+     "sector": {
+      "type": "string",
+      "maxLength": 80
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_free_skill",
+   "description": "Return one original free starter SKILL.md. For member-only skills, open the authenticated Build Notes library.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string",
+      "enum": [
+       "feature-spec-to-build",
+       "webhook-event-audit",
+       "integration-cost-check"
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_project_kit",
+   "description": "Get a specific public project plan, prerequisites, architecture, implementation steps, related guide links, runnable demo and downloadable starter skill. Does not expose member backend files or execute anything.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_skill_metadata",
+   "description": "Retrieve an exact public skill record and web links by name.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_project_kits",
+   "description": "Search the public runnable project catalog by goal, industry or capability. Returns matched public starters, clearly labeled partial matches, or separate suggestions when there is no match. Use get_project_kit with a slug for runnable demo and implementation steps.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 160
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_skills",
+   "description": "Find public starter skills or member guide metadata by capability, keyword or business problem. Filter access to free or member; partial matches are labeled. No private member content is returned.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 160
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "access": {
+      "type": "string",
+      "enum": [
+       "all",
+       "free",
+       "member"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

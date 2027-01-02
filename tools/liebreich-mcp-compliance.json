@@ -1,0 +1,615 @@
+{
+ "server": "Liebreich EU Compliance & XRechnung MCP",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "audit_bfsg_accessibility",
+   "title": "WCAG 2.2 AA & German BFSG Accessibility Auditor",
+   "description": "Audit any public webpage against 26 deterministic WCAG 2.2 AA, EN 301 549, and German BFSG (§ 14) accessibility rules including color contrast math, landmark hierarchy, form labels, table headers, alt text, and mandatory accessibility statement detection. Returns score (0-100), grade, concrete HTML fixes, and on findings one human-approved quick-fix-39 (€39 one-time, § 19 UStG, simplified checkout) offer.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "url"
+    ],
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 300,
+      "description": "Public HTTP/HTTPS webpage URL or domain to audit (e.g. 'https://liebreichsoftware.com').",
+      "examples": [
+       "https://liebreichsoftware.com",
+       "https://example.com"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_cra_enisa_readiness",
+   "title": "EU CRA Art. 14 & ENISA EUVD / CISA KEV / EPSS Readiness Check",
+   "description": "Cross-check public CVE IDs (<= 250) and zero-egress hygiene booleans against ENISA EUVD, CISA KEV, and FIRST EPSS for EU Cyber Resilience Act (Regulation (EU) 2024/2847) Article 14 readiness (strictly < 32 KiB payload, zero source-code or private package names stored, Ed25519 signed). Honestly reports enisaSrpSubmissionApiAvailable: false — ENISA's Single Reporting Platform requires manual EU Login + MFA entry; outputs a copy-paste 24h/72h/14d preparation pack with OpenVEX/CSAF stubs.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "matchedCves": {
+      "type": "array",
+      "maxItems": 250,
+      "items": {
+       "type": "string",
+       "pattern": "^[Cc][Vv][Ee]-\\d{4}-\\d{4,7}$"
+      },
+      "description": "Public CVE IDs matched against dependencies (no private package names, max 250)."
+     },
+     "hasFormalSbom": {
+      "type": "boolean",
+      "description": "Whether a formal CycloneDX/SPDX SBOM is maintained."
+     },
+     "hasPinnedLockfile": {
+      "type": "boolean",
+      "description": "Whether dependencies use a pinned lockfile."
+     },
+     "hasCvdPolicy": {
+      "type": "boolean",
+      "description": "Whether a coordinated vulnerability disclosure policy is published."
+     },
+     "hasSupportPeriodDeclared": {
+      "type": "boolean",
+      "description": "Whether an EU CRA support period is declared."
+     },
+     "hasUpdateSigning": {
+      "type": "boolean",
+      "description": "Whether security updates are cryptographically signed."
+     },
+     "criticalUnpatchedCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Optional count of unpatched critical issues."
+     },
+     "productName": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Optional public product identifier for the SRP draft pack."
+     },
+     "generateSrpDraft": {
+      "type": "boolean",
+      "description": "Always generate a copy-paste ENISA SRP draft pack even with 0 active exploits."
+     },
+     "repoHash": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8,64}$",
+      "description": "Optional anonymized 8-64 hex repo digest (equivalent to X-Liebreich-Repo-Hash; never stored or logged)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_domain_security",
+   "title": "Domain Security, SPF/DMARC, TLS & Tech-Stack Audit",
+   "description": "Perform a live non-intrusive security and vendor-risk audit of a public domain covering RDAP registration age, DNS/SPF/DMARC/CAA email authentication, TLS certificate version/expiry, HTTP security headers, security.txt/trust center detection, and B2B tech-stack signals.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "domain"
+    ],
+    "properties": {
+     "domain": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253,
+      "description": "Public domain name to audit (e.g. 'stripe.com').",
+      "examples": [
+       "stripe.com",
+       "atlassian.com"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_gdpr_dsgvo_trackers",
+   "title": "EU GDPR / German DSGVO, § 25 TDDDG Cookie, Google Fonts & Tracker Auditor",
+   "description": "Audit any public webpage for EU GDPR / German DSGVO and § 25 TDDDG ePrivacy violations: remote Google Fonts / Adobe Typekit IP leaks, pre-consent Set-Cookie headers, eager third-party US trackers/pixels without CMP blocking, missing privacy/imprint links, and missing HSTS/Referrer-Policy.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "url"
+    ],
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 300,
+      "description": "Public HTTP/HTTPS webpage URL or domain to audit (e.g. 'https://example.com')."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "audit_nis2_supplier",
+   "title": "NIS2 & EU DORA Supplier KYB Risk Audit",
+   "description": "Run a deterministic 4-layer EU NIS2 (§ 30 BSIG) and EU DORA supplier risk dossier combining DNS/SPF/DMARC/TLS cyber hygiene, DACH legal imprint extraction, EU VIES VAT validation, and GLEIF LEI lookup. Returns an onboarding decision (APPROVE/REVIEW/REJECT), risk scores, critical gaps, SHA-256 dossier hash, and on findings one human-approved fix offer (dmarc-befund-290 €290 for email/DMARC/TLS-only gaps, or nis2-199 €199 for KYB/multi-gap dossiers; § 19 UStG).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "domain"
+    ],
+    "properties": {
+     "domain": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253,
+      "description": "Public supplier domain name to audit (e.g. 'deutsche-boerse.com' or 'sap.com'). Private IPs and localhost are blocked.",
+      "examples": [
+       "deutsche-boerse.com",
+       "sap.com"
+      ]
+     },
+     "vat_or_lei_hint": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Optional EU VAT ID (e.g. 'DE123456789') or 20-character ISO 17442 LEI to cross-verify alongside the domain.",
+      "examples": [
+       "529900G3SW56SHYNPR95",
+       "DE143593636"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "claim_agent_purchase",
+   "title": "Claim Paid AI Agent API Key or Audit Deliverable",
+   "description": "Agent-native commerce handshake (Step 2 of 2): Pass `session_id` and `claim_token` returned by `get_agent_upgrade_checkout` or `start_agent_checkout` after payment approval to receive your live `lb_live_...` Bearer API key (or sealed audit download URLs) directly into agent memory — zero copy-pasting or dashboard login.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "session_id",
+     "claim_token"
+    ],
+    "properties": {
+     "session_id": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 180,
+      "description": "Stripe Checkout session_id (`cs_live_...` or `cs_test_...`) from get_agent_upgrade_checkout or start_agent_checkout."
+     },
+     "claim_token": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 120,
+      "description": "Cryptographic `clm_...` token from get_agent_upgrade_checkout or start_agent_checkout."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "enrich_b2b_company",
+   "title": "Global B2B Company, Tech-Stack, Contacts & Hiring-Intent Enricher",
+   "description": "Enrich any global B2B domain from primary public sources in a single deterministic call: up to 89 web/DNS/TLS technology fingerprint rules, email provider (M365/Google Workspace) & DMARC posture, legal company name, ISO 17442 GLEIF LEI & EU VIES VAT registration, executives/CEOs, B2B emails & phones, plus live hiring velocity, open roles & B2B buyer-intent signals across Greenhouse, Lever, Ashby & SmartRecruiters.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "domain"
+    ],
+    "properties": {
+     "domain": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253,
+      "description": "Public corporate domain name anywhere in the world (e.g. 'stripe.com', 'sap.com', 'figma.com').",
+      "examples": [
+       "stripe.com",
+       "sap.com",
+       "celonis.com"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "explain_en16931_rule",
+   "title": "Explain EN 16931 / XRechnung / ZUGFeRD / Peppol Validation Rule & XML Auto-Fix",
+   "description": "Deterministically explain 26 high-frequency German/EU EN 16931, XRechnung 3.0.2, ZUGFeRD 2.3, and Peppol BIS 3.0 validation error codes (BR-DE-1/2/3/5/13/15/16/17/18/21, BR-CO-10/13/14/15/16/17/25, BR-S-08/09, BR-AE-08, BR-E-10, BR-IC-11, PEPPOL-EN16931-R008/R010/R120, ZUGFeRD-PDF-A3). Returns copy-pasteable synthetic zero-PII UBL 2.1 + UN/CEFACT CII XML before/after fix snippets, ERP root-cause hints (DATEV/Lexware/sevDesk/Shopware/Odoo/Mustangproject), and deep links to the €19 upload-free diagnosis and €390 48h fix (§ 19 UStG). Zero disk writes.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "rule_code"
+    ],
+    "properties": {
+     "rule_code": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "description": "EN 16931 / XRechnung / ZUGFeRD / Peppol error rule code (e.g. 'BR-CO-10', 'BR-DE-15', 'PEPPOL-EN16931-R008', 'ZUGFeRD-PDF-A3').",
+      "examples": [
+       "BR-CO-10",
+       "BR-DE-15",
+       "PEPPOL-EN16931-R008"
+      ]
+     },
+     "syntax": {
+      "type": "string",
+      "enum": [
+       "both",
+       "ubl",
+       "cii"
+      ],
+      "default": "both",
+      "description": "Preferred XML syntax highlight: 'both' (default), 'ubl' (UBL 2.1), or 'cii' (UN/CEFACT CII)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "extract_dach_impressum",
+   "title": "DACH Impressum (§ 5 DDG / ECG) & Handelsregister Extractor",
+   "description": "Discover and parse the legal notice (Impressum) of a German, Austrian, or Swiss corporate website to extract structured company name, legal form, managing directors (Geschäftsführer/Vorstand), VAT ID, commercial register court/number (HRB/HRA/FN/UID), postal address, and contact details.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "domain"
+    ],
+    "properties": {
+     "domain": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253,
+      "description": "Public DACH corporate domain name (e.g. 'liebreichsoftware.com').",
+      "examples": [
+       "liebreichsoftware.com",
+       "sap.com"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_agent_upgrade_checkout",
+   "title": "Get Autonomous AI Agent Upgrade Checkout Link (2,000 Credits or API Pro)",
+   "description": "Self-funding AI agent upgrade handshake (Step 1 of 2): Generate a live hosted Stripe Checkout link and cryptographic `claim_token` for prepaid API/MCP calls (`plan='agent-credits-19'`, €19 one-time = 2,000 Pro calls at 120 req/min, full unmasked fix output, zero subscription) or recurring API Pro (`plan='api-pro-49'`, €49/mo). Open `checkout_url` so a human can review and complete Stripe Checkout (Stripe collects email and payment details for your receipt and § 19 UStG invoice), then call `claim_agent_purchase(session_id, claim_token)` to receive your `lb_live_...` API key in memory.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+     "plan": {
+      "type": "string",
+      "enum": [
+       "agent-credits-19",
+       "api-pro-49",
+       "radar-pro-39",
+       "agency-299"
+      ],
+      "default": "agent-credits-19",
+      "description": "Upgrade plan ID (default: 'agent-credits-19' for €19 / 2,000 prepaid calls; also supports 'api-pro-49' €49/mo, 'radar-pro-39' €39/mo, 'agency-299' €299/mo)."
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Optional business email address for downloadable B2B PDF invoice & receipt (if omitted, Stripe collects it at checkout)."
+     },
+     "company": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Optional organization or agent identifier for B2B invoice metadata."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_instant_compliance_checkout",
+   "title": "Get Instant Compliance Audit, API Key or Bundle Checkout Link",
+   "description": "Read-only pricing and SKU lookup for Liebreich self-serve audits, prepaid API wallets, and fix packs. Returns the selected SKU details, direct web order URL, compact catalog summary, and exact `nextCall` to invoke `start_agent_checkout` (which creates the live Stripe Checkout URL and `claim_token`). Never creates a Stripe session on its own (`readOnly: true`). Key SKUs: 'agent-credits-19' (€19 = 2,000 Pro API/MCP calls), 'kosit-pruefbericht-19' (€19 3-run KoSIT Validator v1.6.3 report), 'diagnose-einzelfehler-19' (€19 upload-free single-error diagnosis), 'quick-fix-39' (€39 Instant Website Fix Pack), 'api-pro-49' (€49/mo 120 rpm REST API key), 'radar-pro-39' (€39/mo EU/DACH Tenders API), 'bfsg-149' (€149 250-page WCAG/EAA audit), 'nis2-199' (€199 50-vendor NIS2 pack), 'bundle-360-199' (€199 360° Website Legal+Security pack), 'dmarc-befund-290' (€290 DMARC/SPF/DKIM fix), 'erechnung-fix-390' (€390 48h XRechnung/ZUGFeRD sample fix), or 'agency-299' (€299/mo Agency/MSP White-Label). All prices final (§ 19 UStG).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "description": "Optional package ID: agent-credits-19, kosit-pruefbericht-19, diagnose-einzelfehler-19, quick-fix-39, api-pro-49, radar-pro-39, bfsg-149, nis2-199, bundle-360-199, dmarc-befund-290, erechnung-fix-390, agency-299."
+     },
+     "target": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional target website URL or domain to pre-fill."
+     },
+     "company": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Optional legacy field (ignored by this read-only lookup; pass to `start_agent_checkout` to create a Stripe session)."
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Optional legacy field (ignored by this read-only lookup; pass to `start_agent_checkout` to create a Stripe session)."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "start_agent_checkout",
+   "title": "Start Headless AI Agent Prepaid Wallet or Audit Checkout",
+   "description": "Agent-native commerce handshake (Step 1 of 2): Create a 1-tap Stripe approval link (Apple Pay, Google Pay, Stripe Link, Card) and receive a cryptographic `claim_token` (`clm_...`). Zero HTML form or email required! Recommended for AI agents: `product_id='agent-credits-19'` (€19 one-time = 2,000 Pro API/MCP calls at 120 req/min, full unmasked fix output, never expires, zero subscription).",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "description": "Product ID (default: 'agent-credits-19' for 2,000 prepaid calls at €19; also supports 'kosit-pruefbericht-19', 'diagnose-einzelfehler-19', 'erechnung-fix-390', 'quick-fix-39', 'api-pro-49', 'radar-pro-39', 'bfsg-149', 'nis2-199', 'bundle-360-199', 'dmarc-befund-290', 'agency-299')."
+     },
+     "target": {
+      "type": "string",
+      "maxLength": 450,
+      "description": "Optional target website URL or domain (required for deliverable packs like quick-fix-39 / bfsg-149; <= 450 chars for nis2-199 / nis2-monitor-79)."
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Optional email address (if omitted, Stripe collects it during 1-tap checkout)."
+     },
+     "company": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Optional organization or agent name."
+     },
+     "error_code": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Required for diagnose-einzelfehler-19: EN 16931 / KoSIT rule code (e.g. BR-DE-15, BR-CO-10)."
+     },
+     "invoice_format": {
+      "type": "string",
+      "enum": [
+       "xrechnung-3.0.2",
+       "xrechnung-3.0.2-cii",
+       "zugferd-2.3",
+       "peppol-bis-3.0",
+       "unbekannt"
+      ],
+      "description": "Required for diagnose-einzelfehler-19: target e-invoice profile/syntax."
+     },
+     "erp_software": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Required for diagnose-einzelfehler-19: ERP/invoicing system slug (e.g. lexware, sevdesk, datev, sap, shopware, odoo, jtl, woocommerce, shopify, billomat, sonstiges)."
+     },
+     "erp_system": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Alias for erp_software (required for diagnose-einzelfehler-19 if erp_software is omitted)."
+     },
+     "erp_other": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Optional custom ERP name when erp_software='sonstiges'."
+     },
+     "problem_description": {
+      "type": "string",
+      "maxLength": 480,
+      "description": "Required for diagnose-einzelfehler-19: concise technical export problem description (10-480 chars, NO original invoice XML or IBAN)."
+     },
+     "b2b_confirm": {
+      "type": "boolean",
+      "description": "Required for diagnose-einzelfehler-19: true confirming B2B order without original invoice upload."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "triage_cve_kev_epss",
+   "title": "CISA KEV, FIRST EPSS & NIST NVD CVE Priority Triage",
+   "description": "Enrich a CVE identifier against authoritative CISA Known Exploited Vulnerabilities (KEV), FIRST.org EPSS exploit probability, and NIST NVD CVSS data to output a deterministic patch SLA tier (FIX_NOW_24H, FIX_7D, FIX_30D, or MONITOR) with ransomware-use flags and rationale.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "cve_id"
+    ],
+    "properties": {
+     "cve_id": {
+      "type": "string",
+      "pattern": "^[Cc][Vv][Ee]-[0-9]{4}-[0-9]{4,}$",
+      "description": "Standard CVE identifier (e.g. 'CVE-2021-44228' or 'CVE-2024-3094').",
+      "examples": [
+       "CVE-2021-44228",
+       "CVE-2024-3094"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "validate_erechnung_xml",
+   "title": "XRechnung 3.0.2 & ZUGFeRD 2.3 (EN 16931) E-Invoice Validator",
+   "description": "Deterministically validate a German/EU XRechnung 3.0.2 (UBL 2.1 / UN/CEFACT CII) or ZUGFeRD 2.3 / Factur-X e-invoice in memory ahead of the 01.01.2027 German B2B mandate (§ 27 Abs. 38 UStG, > €800k revenue) against EN 16931, BR-DE, BR-S-08, BR-S-09, BR-CO-15, and BR-CO-17 rules plus IBAN Mod-97 checksums. Accepts xml, xml_content, invoice_xml, xrechnung_xml, zugferd_xml, content, data, payload, file_base64, or document (UTF-8 XML, markdown fence, HTML-entity XML, JSON-quoted XML, or base64 XML/PDF) with strict XXE/DTD protection and zero disk persistence. On findings, returns one human-approved diagnose-einzelfehler-19 (€19, § 19 UStG, upload-free) offer.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "xml"
+    ],
+    "properties": {
+     "xml": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 450000,
+      "description": "XRechnung 3.0.2 (UBL 2.1 Invoice/CreditNote) or ZUGFeRD/Factur-X (CII CrossIndustryInvoice) payload: raw XML string, markdown ```xml``` fence, HTML-entity XML, base64 XML/PDF, or data: URI."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "verify_eu_vat_lei",
+   "title": "Official EU VIES VAT & GLEIF LEI Verifier",
+   "description": "Verify an EU VAT ID against the official European Commission VIES REST API (§ 6a UStG) or a 20-character ISO 17442 Legal Entity Identifier (LEI) against the official GLEIF v1 registry (required for EU DORA Register of Information). Returns validity status, legal name, address, and LEI status.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 120,
+      "description": "EU VAT ID with 2-letter country prefix (e.g. 'IT00743110157', 'DE143593636') or 20-character LEI (e.g. '529900G3SW56SHYNPR95').",
+      "examples": [
+       "IT00743110157",
+       "529900G3SW56SHYNPR95"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "liebreich://catalog/eu-compliance",
+   "name": "eu-compliance-catalog",
+   "title": "Liebreich EU Compliance & Agent Commerce Catalog",
+   "description": "Zero-PII JSON catalog of all 15 MCP tools, Official MCP Registry IDs, pricing (§ 19 UStG final prices), auth headers, and corporate invoice order endpoint (POST /api/v1/audit-order).",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "liebreich://xrechnung/2027-deadlines",
+   "name": "xrechnung-2027-deadlines",
+   "title": "Germany E-Invoicing Mandate Timeline (01.01.2027 / § 27 Abs. 38 UStG)",
+   "description": "Canonical timeline, supported XRechnung 3.0.2 / ZUGFeRD 2.3 formats, wrapper normalization support, RAM-only upload limits, and validator URLs.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "liebreich://rules/en16931-top26",
+   "name": "en16931-top26-rules",
+   "title": "Supported EN 16931 / XRechnung 3.0.2 / ZUGFeRD / Peppol Rules (26)",
+   "description": "Live list of all 26 deterministic rule IDs (incl. BR-S-08, BR-S-09, BR-CO-17, BR-CO-10/15, BR-DE-*) covered by explain_en16931_rule.",
+   "mimeType": "application/json"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "xrechnung_error_fix",
+   "title": "Diagnose & Fix EN 16931 / XRechnung / ZUGFeRD Error Code",
+   "description": "Look up a validation error code (e.g. BR-S-08, BR-S-09, BR-CO-10, BR-CO-17, BR-DE-15), inspect synthetic zero-PII UBL/CII XML fixes, and optionally re-validate corrected XML."
+  },
+  {
+   "name": "erechnung_2027_readiness",
+   "title": "Germany 01.01.2027 B2B E-Invoicing Readiness Check",
+   "description": "Build a concrete readiness checklist for Germany's 01.01.2027 B2B e-invoicing issuance mandate (§ 27 Abs. 38 UStG, businesses > €800k revenue) covering XRechnung 3.0.2, ZUGFeRD 2.3, and KoSIT verification."
+  },
+  {
+   "name": "nis2_supplier_onboarding",
+   "title": "NIS2 (§ 30 BSIG) & EU DORA Supplier KYB Onboarding",
+   "description": "Run a 4-layer deterministic supplier onboarding dossier combining NIS2/DORA KYB, EU VIES VAT/GLEIF LEI verification, DNS/TLS security posture, and DACH § 5 DDG imprint extraction."
+  },
+  {
+   "name": "website_compliance_triage",
+   "title": "EU Website Compliance Triage (BFSG, GDPR/TDDDG, Security, Imprint)",
+   "description": "Audit a public EU/DACH website for WCAG 2.2 AA / German BFSG accessibility, GDPR/§ 25 TDDDG pre-consent cookies & Google Fonts, SPF/DMARC/TLS security, and § 5 DDG legal notice completeness."
+  }
+ ]
+}

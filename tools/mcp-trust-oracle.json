@@ -1,0 +1,73 @@
+{
+ "server": "MCP Server Trust Oracle",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "audit_mcp_config",
+   "description": "Use BEFORE deploying or committing an MCP client configuration (mcp.json / claude_desktop_config.json, up to 25 servers). Audits every configured server for rug-pull drift, untrusted publishers, and over-privileged tool scopes with an Ed25519-signed audit receipt. Paid-only from call #1: $0.02 x402 USDC or $0.025 Apify MCP.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "config"
+    ],
+    "properties": {
+     "config": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object"
+       }
+      ],
+      "description": "Raw JSON string or parsed mcp.json / claude_desktop_config.json / .cursor/mcp.json object (max 25 servers)."
+     },
+     "source_filename": {
+      "type": "string",
+      "description": "Optional filename label (e.g., claude_desktop_config.json)."
+     },
+     "skip_registry_lookup": {
+      "type": "boolean",
+      "description": "Optional flag to run offline against static snapshots only."
+     }
+    }
+   }
+  },
+  {
+   "name": "verify_mcp_trust",
+   "description": "Use BEFORE connecting an AI agent to any third-party MCP server. Returns an Ed25519-signed ALLOW/WARN/BLOCK trust verdict checking Official MCP Registry identity, historical tools/list schema-drift (tool-poisoning / rug-pull detection), dangerous capability scopes, and package safety. Free: 10 checks/day/IP; Paid: $0.005 x402 USDC or $0.006 Apify MCP.",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "server_id"
+    ],
+    "properties": {
+     "server_id": {
+      "type": "string",
+      "description": "MCP server identifier, npm/PyPI package name, or registry slug."
+     },
+     "package_name": {
+      "type": "string",
+      "description": "Optional explicit package name (e.g., @modelcontextprotocol/server-filesystem@0.6.2)."
+     },
+     "endpoint_url": {
+      "type": "string",
+      "description": "Optional HTTPS remote MCP endpoint URL for SSRF-safe hygiene or live probe."
+     },
+     "probe_live": {
+      "type": "boolean",
+      "description": "When true and endpoint_url is provided, performs an SSRF-guarded read-only tools/list JSON-RPC probe."
+     },
+     "tools": {
+      "type": "array",
+      "description": "Optional tools/list array captured from the server to hash, scan for poisoning, and diff against baseline."
+     },
+     "publisher": {
+      "type": "string",
+      "description": "Optional claimed publisher or GitHub organization."
+     }
+    }
+   }
+  }
+ ]
+}

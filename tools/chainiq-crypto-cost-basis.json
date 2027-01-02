@@ -1,0 +1,485 @@
+{
+ "server": "ChainIQ Crypto Cost Basis",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "check_annual_ingestion_coverage",
+   "description": "Find how ChainIQ collects history for a wallet network or exchange, its limits, and the owner’s next step. Start a free private review. Earlier purchase and fee statements can complete the record.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "description": "Source slug, for example kraken, bitcoin or ethereum.",
+      "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+     },
+     "transaction": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+     },
+     "network": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+     },
+     "asset": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+     },
+     "year": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 9999
+     }
+    },
+    "required": [
+     "source"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_crypto_cost_basis_example",
+   "description": "Inspect a fictional request and its matching real CSV or PDF before purchasing. Returns the input, output link and the exact route to purchase a workpaper for your own trades.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": [
+       "csv",
+       "2025-pdf",
+       "form-8949",
+       "form-8949-2026-draft",
+       "schedule-d",
+       "schedule-d-2026-draft",
+       "realized-profit-loss",
+       "closing-holdings-rollforward",
+       "method-comparison-4way",
+       "form-8949-exception2-summary",
+       "form-1099da-reconciliation",
+       "staking-ordinary-income"
+      ]
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_crypto_tax_reports",
+   "description": "Check which crypto reports you can order through x402, their pricing and eligibility. Includes Form 8949, Form 8949 Exception 2 (>1,000-row summary + TurboTax CSV/.TXF), Schedule D, Realized P&L, Year-End Closing Holdings & Rollforward, 4-Method Comparison, Form 1099-DA Reconciliation, Staking/Ordinary Income Schedule 1 Line 8v, workpaper CSVs and the 2025 gain/loss PDF. A report in development has no payable offer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "report": {
+      "type": "string",
+      "enum": [
+       "workpaper-csv",
+       "gain-loss-2025",
+       "form-8949",
+       "form-8949-2026-draft",
+       "schedule-d",
+       "schedule-d-2026-draft",
+       "realized-profit-loss",
+       "closing-holdings-rollforward",
+       "method-comparison-4way",
+       "form-8949-exception2-summary",
+       "form-1099da-reconciliation",
+       "staking-ordinary-income"
+      ]
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "lookup_crypto_asset",
+   "description": "Browse ChainIQ tokens by network, find an exact checkout ID or check an unlisted fungible instrument. Each match includes its asset-specific ingestion evidence. Choose the correct network and ID when tickers repeat.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "description": "Network slug or EVM chain ID, e.g. ethereum, solana or eip155:8453.",
+      "pattern": "^[A-Za-z0-9:-]{1,64}$"
+     },
+     "asset": {
+      "type": "string",
+      "description": "Coin name, ticker, token contract, case-sensitive mint or full checkout ID.",
+      "pattern": "^[^<>\\x00-\\x1f\\x7f]{1,192}$"
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999999
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "prepare_crypto_cost_basis_order",
+   "description": "Validate 1–128 caller-authorized USD spot trades directly (taxYear 2020–2099, FIFO/LIFO/HIFO/OPTIMIZED_HIFO Tax-Min/SPEC_ID/LTFO/LOFO/non-US CSV-only ACB & UK_S104, BTC/ETH/SOL or declared asset IDs) and fetch the live x402 v2 402 payment requirements and checkout URL from the merchant without local CLI scripts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "authorized": {
+      "type": "boolean",
+      "description": "Set true after confirming caller authority to submit these spot trades."
+     },
+     "taxYear": {
+      "type": "integer",
+      "minimum": 2020,
+      "maximum": 2099
+     },
+     "openingAsOf": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$",
+      "description": "UTC timestamp before all submitted trades, e.g. 2025-01-01T00:00:00Z."
+     },
+     "openings": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+       "type": "object",
+       "properties": {
+        "asset": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+         "description": "Asset ticker (BTC, ETH, SOL in v1, or any label in v2)."
+        },
+        "quantity": {
+         "type": "string",
+         "pattern": "^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$",
+         "description": "Opening quantity as an unsigned decimal string (\"0\" for zero opening holdings)."
+        },
+        "basisUSD": {
+         "type": "string",
+         "pattern": "^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$",
+         "description": "Total USD cost basis of the opening lot (\"0\" when quantity is \"0\")."
+        },
+        "acquired": {
+         "type": "string",
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "description": "Acquisition date (YYYY-MM-DD) on or before openingAsOf."
+        },
+        "assetID": {
+         "type": "string",
+         "pattern": "^[^<>\\x00-\\x1f\\x7f]{3,160}$",
+         "description": "Required for non-BTC/ETH/SOL or declared-asset books: venue:exchange:CODE, eip155:CHAIN/erc20:0x..., solana:.../token:..., or network/slip44:..."
+        }
+       },
+       "required": [
+        "asset",
+        "quantity",
+        "basisUSD",
+        "acquired"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "trades": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+         "description": "Unique fill identifier."
+        },
+        "side": {
+         "type": "string",
+         "enum": [
+          "buy",
+          "sell"
+         ]
+        },
+        "asset": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+         "description": "Traded asset matching one entry in openings."
+        },
+        "time": {
+         "type": "string",
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$",
+         "description": "Execution timestamp in UTC within taxYear and after openingAsOf."
+        },
+        "quantity": {
+         "type": "string",
+         "pattern": "^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$",
+         "description": "Positive base-asset quantity."
+        },
+        "priceUSD": {
+         "type": "string",
+         "pattern": "^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$",
+         "description": "Positive USD price per unit."
+        },
+        "feeUSD": {
+         "type": "string",
+         "pattern": "^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$",
+         "description": "Total USD fee for this fill (\"0\" if fee-free)."
+        }
+       },
+       "required": [
+        "id",
+        "side",
+        "asset",
+        "time",
+        "quantity",
+        "priceUSD",
+        "feeUSD"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "FIFO",
+       "LIFO",
+       "HIFO",
+       "OPTIMIZED_HIFO",
+       "SPEC_ID",
+       "LTFO",
+       "LOFO",
+       "ACB",
+       "UK_S104"
+      ]
+     },
+     "jurisdiction": {
+      "type": "string",
+      "enum": [
+       "US",
+       "CA",
+       "UK",
+       "NON_US"
+      ],
+      "description": "Jurisdiction tag (required for non-US CSV-only methods: CA or NON_US for ACB; UK for UK_S104)."
+     },
+     "standingInstruction": {
+      "type": "string",
+      "enum": [
+       "FIFO",
+       "LIFO",
+       "HIFO",
+       "OPTIMIZED_HIFO",
+       "LTFO",
+       "LOFO"
+      ],
+      "description": "Optional pre-sale standing instruction for SPEC_ID disposals without explicit lotIdentifications."
+     },
+     "standingInstructionAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$",
+      "description": "UTC timestamp when standingInstruction took effect (on or before covered sales)."
+     },
+     "lotIdentifications": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+       "type": "object",
+       "properties": {
+        "disposalID": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+         "description": "Sell trade ID being specifically identified."
+        },
+        "identifiedAt": {
+         "type": "string",
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$",
+         "description": "Contemporaneous identification timestamp on or before the sale timestamp."
+        },
+        "allocations": {
+         "type": "array",
+         "minItems": 1,
+         "maxItems": 128,
+         "items": {
+          "type": "object",
+          "properties": {
+           "lotID": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9./:_-]{0,191}$"
+           },
+           "quantity": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$"
+           }
+          },
+          "required": [
+           "lotID",
+           "quantity"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "disposalID",
+        "identifiedAt",
+        "allocations"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Explicit lot-ID allocations per sell trade when method is SPEC_ID."
+     },
+     "schema": {
+      "type": "string",
+      "enum": [
+       "chainiq.fifo-trades.v1",
+       "chainiq.spot-trades.v2"
+      ]
+     },
+     "inventoryRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+      "description": "Inventory label for chainiq.spot-trades.v2 (defaults to agent-spot-inventory when assetID is used)."
+     },
+     "brokerReporting": {
+      "type": "string",
+      "enum": [
+       "no-broker-form"
+      ]
+     },
+     "sameTimeOrder": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "minItems": 2,
+       "maxItems": 128,
+       "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$"
+       }
+      }
+     },
+     "paymentID": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,128}$",
+      "description": "Optional client payment identifier (16–128 chars). Standard x402 v2 one-shot submissions may omit it."
+     },
+     "resultKeySHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Optional SHA-256 hex digest of 32 random recovery bytes."
+     }
+    },
+    "required": [
+     "authorized",
+     "taxYear",
+     "openingAsOf",
+     "openings",
+     "trades"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quote_crypto_cost_basis",
+   "description": "Get the exact price and purchase steps for supplied spot trades from any venue (1–250,000 fills). OPTIMIZED_HIFO is holding-period-aware Tax-Min (ST Loss -> LT Loss -> LT Gain -> ST Gain). SPEC_ID supports specific lot ID; ACB & UK_S104 are jurisdiction-gated non-US CSV-only methods (never US Form 8949). Give the buyer the orderGuide link for their selection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fills": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 250000
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "FIFO",
+       "LIFO",
+       "HIFO",
+       "OPTIMIZED_HIFO",
+       "SPEC_ID",
+       "LTFO",
+       "LOFO",
+       "ACB",
+       "UK_S104"
+      ]
+     },
+     "assetScope": {
+      "type": "string",
+      "enum": [
+       "btc-eth-sol",
+       "declared-assets"
+      ]
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "csv",
+       "2025-pdf",
+       "form-8949",
+       "form-8949-2026-draft",
+       "schedule-d",
+       "schedule-d-2026-draft",
+       "realized-profit-loss",
+       "closing-holdings-rollforward",
+       "method-comparison-4way",
+       "form-8949-exception2-summary",
+       "form-1099da-reconciliation",
+       "staking-ordinary-income"
+      ]
+     },
+     "delivery": {
+      "type": "string",
+      "enum": [
+       "upload"
+      ],
+      "description": "Use staged upload for JSON over 64 KiB or to prepare a small file with the Python client."
+     }
+    },
+    "required": [
+     "fills",
+     "method",
+     "assetScope"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

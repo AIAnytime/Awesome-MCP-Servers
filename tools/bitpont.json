@@ -1,0 +1,1775 @@
+{
+ "server": "Bitpont",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "bitpont_callTool",
+   "title": "Run an original operation",
+   "description": "Invoke one original tool by exact name and arguments. Reads and writes share this gateway. Inspect permissions first. A write requires explicit authorization. Never include a private key, silently sign or repeat a submission.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Exact tool name returned by bitpont_findTools, such as bitpont_networks."
+     },
+     "arguments": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Input for the selected tool. Check its inputSchema first. Never send private keys.",
+      "properties": {
+       "network": {
+        "description": "Optional network when required by this tool."
+       },
+       "wallet": {
+        "description": "Public wallet if required. See the selected schema."
+       }
+      }
+     },
+     "response": {
+      "type": "object",
+      "properties": {
+       "responseMode": {
+        "type": "string",
+        "enum": [
+         "minimal",
+         "compact",
+         "standard",
+         "full",
+         "raw"
+        ],
+        "description": "Response detail level. Overrides detail."
+       },
+       "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Maximum results for this page."
+       },
+       "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000,
+        "description": "Zero-based start. Use nextOffset to continue."
+       },
+       "maxBytes": {
+        "type": "integer",
+        "minimum": 512,
+        "maximum": 1000000,
+        "description": "Target response size in bytes."
+       },
+       "maxTokens": {
+        "type": "integer",
+        "minimum": 128,
+        "maximum": 250000,
+        "description": "Approximate token budget."
+       },
+       "snapshot": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 130,
+        "description": "Previous page fingerprint, required to continue."
+       },
+       "includeRawProviderData": {
+        "type": "boolean",
+        "description": "Keep optional raw provider data."
+       },
+       "includeMetadata": {
+        "type": "boolean",
+        "description": "Include optional metadata."
+       },
+       "fields": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 130
+        },
+        "maxItems": 40,
+        "description": "Requested fields where supported."
+       }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "description": "Optional output controls for eligible reads. Tickets retain full details."
+     }
+    },
+    "required": [
+     "name",
+     "arguments"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bitpont_checkPlan",
+   "title": "Check ordered transaction inputs",
+   "description": "Validate one to twelve ordered actions against the live preparation schemas. Returns corrections without preparing transactions. Get action names with executionRoutes through callTool.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "action": {
+         "type": "string",
+         "pattern": "^[a-zA-Z0-9_./-]{1,130}$",
+         "maxLength": 130,
+         "description": "Preparation adapter name from executionRoutes for this proposed step."
+        },
+        "input": {
+         "type": "object",
+         "additionalProperties": true,
+         "maxProperties": 40,
+         "description": "JSON arguments for the selected action. Use its published input schema."
+        }
+       },
+       "required": [
+        "action",
+        "input"
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 12,
+      "description": "Ordered actions and inputs in the proposed plan."
+     }
+    },
+    "required": [
+     "steps"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_compareSwapRoutes",
+   "title": "Compare executable swap options",
+   "description": "Quote an EVM swap in integer base units. Ranks routes eligible for preparation by minimum output. Exclude a failed venue or require a minimum. Read warnings and gas completeness. No ticket, approval or broadcast.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "network",
+     "from",
+     "to",
+     "amount",
+     "wallet",
+     "slippageBps"
+    ],
+    "properties": {
+     "network": {
+      "type": "string",
+      "enum": [
+       "ethereum",
+       "base",
+       "arbitrum",
+       "optimism",
+       "polygon",
+       "bnb",
+       "avalanche",
+       "etherlink",
+       "megaeth",
+       "robinhood",
+       "hyperevm",
+       "monad",
+       "linea",
+       "sonic",
+       "unichain",
+       "berachain",
+       "sei",
+       "plasma",
+       "cronos",
+       "arc"
+      ],
+      "description": "Network identifier used to resolve the asset, market or account."
+     },
+     "from": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^0x[0-9a-fA-F]{40}$",
+      "description": "Source token identity on the sending network."
+     },
+     "to": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^0x[0-9a-fA-F]{40}$",
+      "description": "Destination token identity on the receiving network."
+     },
+     "amount": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^(?:[1-9][0-9]{0,76}|1(?:[0-0][0-9]{76}|1(?:[0-4][0-9]{75}|5(?:[0-6][0-9]{74}|7(?:[0-8][0-9]{73}|9(?:[0-1][0-9]{72}|20(?:[0-7][0-9]{70}|8(?:[0-8][0-9]{69}|9(?:[0-1][0-9]{68}|2(?:[0-2][0-9]{67}|3(?:[0-6][0-9]{66}|7(?:[0-2][0-9]{65}|3(?:[0-0][0-9]{64}|1(?:[0-5][0-9]{63}|6(?:[0-0][0-9]{62}|1(?:[0-8][0-9]{61}|9(?:[0-4][0-9]{60}|5(?:[0-3][0-9]{59}|4(?:[0-1][0-9]{58}|2(?:[0-2][0-9]{57}|3(?:[0-4][0-9]{56}|5(?:[0-6][0-9]{55}|70(?:[0-8][0-9]{53}|9(?:[0-7][0-9]{52}|8(?:[0-4][0-9]{51}|500(?:[0-7][0-9]{48}|8(?:[0-5][0-9]{47}|6(?:[0-7][0-9]{46}|8(?:[0-6][0-9]{45}|7(?:[0-8][0-9]{44}|90(?:[0-6][0-9]{42}|7(?:[0-7][0-9]{41}|8(?:[0-4][0-9]{40}|5(?:[0-2][0-9]{39}|3(?:[0-1][0-9]{38}|2(?:[0-5][0-9]{37}|6(?:[0-8][0-9]{36}|9(?:[0-8][0-9]{35}|9(?:[0-7][0-9]{34}|8(?:[0-3][0-9]{33}|4(?:[0-5][0-9]{32}|6(?:[0-5][0-9]{31}|6(?:[0-4][0-9]{30}|5(?:[0-5][0-9]{29}|6(?:[0-3][0-9]{28}|40(?:[0-4][0-9]{26}|5(?:[0-5][0-9]{25}|6(?:[0-3][0-9]{24}|40(?:[0-2][0-9]{22}|3(?:[0-8][0-9]{21}|9(?:[0-3][0-9]{20}|4(?:[0-4][0-9]{19}|5(?:[0-6][0-9]{18}|7(?:[0-4][0-9]{17}|5(?:[0-7][0-9]{16}|8(?:[0-3][0-9]{15}|400(?:[0-6][0-9]{12}|7(?:[0-8][0-9]{11}|9(?:[0-0][0-9]{10}|1(?:[0-2][0-9]{9}|3(?:[0-0][0-9]{8}|1(?:[0-1][0-9]{7}|2(?:[0-8][0-9]{6}|9(?:[0-5][0-9]{5}|6(?:[0-2][0-9]{4}|3(?:[0-8][0-9]{3}|9(?:[0-8][0-9]{2}|9(?:[0-2][0-9]{1}|3(?:[0-4][0-9]{0}|5)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))$",
+      "description": "Quantity of the selected asset in integer base units, encoded as a decimal string."
+     },
+     "wallet": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^0x(?!0{40}$)[0-9a-fA-F]{40}$",
+      "description": "Public wallet address on the selected network."
+     },
+     "slippageBps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300,
+      "description": "Maximum price slippage in basis points (100 = 1%)."
+     },
+     "excludeProviders": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[a-z0-9_-]{1,48}$"
+      },
+      "maxItems": 16,
+      "uniqueItems": true,
+      "description": "Provider IDs to omit from recommendations only. Previous responses remain visible for audit."
+     },
+     "minOutFloor": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,77}$",
+      "maxLength": 78,
+      "description": "Optional lower bound on the quoted minimum, in output token base units."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bitpont_discoverTools",
+   "title": "Search by task",
+   "description": "Search 1,253 operations by intent or name across 13 products. Use limit 1 and detail full for the top schema and permissions. Use resolveIntent for multiple tasks.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "liveOnly": {
+      "type": "boolean",
+      "description": "Require recent observations for network and asset filters."
+     },
+     "deduplicate": {
+      "type": "boolean",
+      "description": "Group equivalent operations."
+     },
+     "includeDeprecated": {
+      "type": "boolean",
+      "description": "Include retired tools in search."
+     },
+     "onlyResponding": {
+      "type": "boolean",
+      "description": "Require a recent successful observation."
+     },
+     "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 320,
+      "description": "Describe the task or give an exact tool name."
+     },
+     "product": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Product key from listCapabilities."
+     },
+     "sourceNetwork": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Origin network ID from bitpont_networks."
+     },
+     "destinationNetwork": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Receiving network ID."
+     },
+     "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Token symbol or registered asset identifier."
+     },
+     "access": {
+      "type": "string",
+      "enum": [
+       "read-only",
+       "prepare",
+       "simulate",
+       "execute",
+       "other"
+      ],
+      "description": "Limit results by operation permission."
+     },
+     "walletRequired": {
+      "type": "boolean",
+      "description": "Filter by known wallet requirement."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Maximum results for this page."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Zero-based start. Use nextOffset to continue."
+     },
+     "responseMode": {
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "standard",
+       "full"
+      ],
+      "description": "Response detail level. Overrides detail."
+     },
+     "includeMetadata": {
+      "type": "boolean",
+      "description": "Include optional metadata."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "standard",
+       "full"
+      ],
+      "description": "Match detail, compact by default."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_getToolExamples",
+   "title": "Get safe input examples",
+   "description": "Read schema examples and required fields. Examples can contain synthetic inputs. Validate them and replace placeholders before use.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Exact tool name returned by bitpont_findTools, such as bitpont_networks."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_getToolPermissions",
+   "title": "Inspect access and wallet requirements",
+   "description": "Read public access, scope and required public wallet fields for one operation. Grants no permissions. Use getToolSchema for the full input contract.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Exact tool name returned by bitpont_findTools, such as bitpont_networks."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_getToolSchema",
+   "title": "Inspect one operation",
+   "description": "Read one exact operation name from discoverTools. Returns the current input schema, permissions, route and schema hash. Use getToolSchemas for several candidates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Exact tool name returned by bitpont_findTools, such as bitpont_networks."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_getToolSchemas",
+   "title": "Inspect multiple operations",
+   "description": "Compare one to five distinct operation names in order. One unknown name rejects the batch. Use getToolSchema for a single operation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "names": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 130
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "description": "One to five distinct names from bitpont_findTools, in result order.",
+      "examples": [
+       [
+        "bitpont_networks",
+        "bitpont_executionPreflight"
+       ]
+      ]
+     }
+    },
+    "required": [
+     "names"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_getToolStatus",
+   "title": "Check tool availability",
+   "description": "Read registration, recent observations and related alternatives. Set probe only for supported discovery reads. For a transaction outcome use resumeExecution.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Exact tool name returned by bitpont_findTools, such as bitpont_networks."
+     },
+     "probe": {
+      "type": "boolean",
+      "description": "Request a fresh read for a supported discovery tool."
+     },
+     "arguments": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Input for the selected tool. Check its inputSchema first. Never send private keys.",
+      "properties": {
+       "network": {
+        "description": "Optional network when required by this tool."
+       },
+       "wallet": {
+        "description": "Public wallet if required. See the selected schema."
+       }
+      }
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bitpont_getWorkflow",
+   "title": "Plan a workflow",
+   "description": "Get ordered tasks, compare supplied routes with the same assets and amount, or resume a plan checkpoint. Use checkPlan to validate concrete inputs and resumeExecution for an existing ticket.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 320,
+      "description": "Describe the task or give an exact tool name."
+     },
+     "product": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Product key from listCapabilities."
+     },
+     "sourceNetwork": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Origin network ID from bitpont_networks."
+     },
+     "destinationNetwork": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Receiving network ID."
+     },
+     "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Token symbol or registered asset identifier."
+     },
+     "resume": {
+      "type": "object",
+      "properties": {
+       "planId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 130,
+        "description": "Plan identifier from a prior response."
+       },
+       "next": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Next step index."
+       }
+      },
+      "required": [
+       "planId",
+       "next"
+      ],
+      "additionalProperties": false,
+      "description": "Checkpoint for the identical plan."
+     },
+     "routes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 130,
+         "description": "Distinct quote identifier."
+        },
+        "source": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 130,
+         "description": "Origin network."
+        },
+        "destination": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 130,
+         "description": "Destination network."
+        },
+        "inputAsset": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 130,
+         "description": "Input asset ID."
+        },
+        "outputAsset": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 130,
+         "description": "Output asset ID."
+        },
+        "inputAtomic": {
+         "type": "string",
+         "pattern": "^[0-9]{1,78}$",
+         "description": "Input amount in base units."
+        },
+        "minimumAtomic": {
+         "type": "string",
+         "pattern": "^[0-9]{1,78}$",
+         "description": "Minimum output in base units."
+        },
+        "extraCostInOutputAtomic": {
+         "type": "string",
+         "pattern": "^[0-9]{1,78}$",
+         "description": "Extra costs converted to output base units."
+        },
+        "expiresAt": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 9007199254740991,
+         "description": "Quote expiry in Unix milliseconds."
+        }
+       },
+       "required": [
+        "id",
+        "source",
+        "destination",
+        "inputAsset",
+        "outputAsset",
+        "inputAtomic",
+        "minimumAtomic",
+        "extraCostInOutputAtomic",
+        "expiresAt"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 12,
+      "description": "Comparable unexpired quotes for the same input."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_listCapabilities",
+   "title": "Browse supported products",
+   "description": "See all 13 products, 1,253 operations, 12 specialist MCP addresses and agent permission setup. Stay connected here and use discoverTools for a task.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_resolveIntent",
+   "title": "Break a goal into tasks",
+   "description": "Parse a multi-step goal into intents, matching tools and a proposed order. Reads no wallet and sends no transactions. Use getWorkflow for route comparison or a checkpoint.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "liveOnly": {
+      "type": "boolean",
+      "description": "Require recent observations for network and asset filters."
+     },
+     "deduplicate": {
+      "type": "boolean",
+      "description": "Group equivalent operations."
+     },
+     "includeDeprecated": {
+      "type": "boolean",
+      "description": "Include retired tools in search."
+     },
+     "onlyResponding": {
+      "type": "boolean",
+      "description": "Require a recent successful observation."
+     },
+     "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 320,
+      "description": "Describe the task or give an exact tool name."
+     },
+     "product": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Product key from listCapabilities."
+     },
+     "sourceNetwork": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Origin network ID from bitpont_networks."
+     },
+     "destinationNetwork": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Receiving network ID."
+     },
+     "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Token symbol or registered asset identifier."
+     },
+     "access": {
+      "type": "string",
+      "enum": [
+       "read-only",
+       "prepare",
+       "simulate",
+       "execute",
+       "other"
+      ],
+      "description": "Limit results by operation permission."
+     },
+     "walletRequired": {
+      "type": "boolean",
+      "description": "Filter by known wallet requirement."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Maximum results for this page."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Zero-based start. Use nextOffset to continue."
+     },
+     "responseMode": {
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "standard",
+       "full"
+      ],
+      "description": "Response detail level. Overrides detail."
+     },
+     "includeMetadata": {
+      "type": "boolean",
+      "description": "Include optional metadata."
+     },
+     "detail": {
+      "type": "string",
+      "enum": [
+       "minimal",
+       "compact",
+       "standard",
+       "full"
+      ],
+      "description": "Match detail, compact by default."
+     }
+    },
+    "required": [
+     "q"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bitpont_resumeExecution",
+   "title": "Recover a transaction",
+   "description": "Look up a request or ticket in the original private workspace. Pass exactly one ID. Read the next step, source status and destination evidence. Pending, partial or reported delivery is not final. Never resubmit on timeout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "executionId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 36,
+      "description": "Execution ticket ID returned by preparation in the original workspace."
+     },
+     "requestId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 36,
+      "description": "Original request UUID. Reuse the same UUID and inputs for retries or recovery."
+     },
+     "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Private workspace from openWorkspace. Omit when the client already sends the workspace header."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bitpont_simulateTool",
+   "title": "Simulate an unsigned ticket",
+   "description": "Preflight an existing supported EVM ticket in its original workspace. Inspect blockers and gas before wallet review. No submission. Use resumeExecution to recover the ticket.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "executionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 36,
+      "description": "Unsigned EVM ticket ID from executionPrepare in this workspace. Use executionLookup if lost."
+     },
+     "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Original workspace reference. Prefer the X-Bitpont-Workspace header."
+     }
+    },
+    "required": [
+     "executionId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "bitpont_validateArguments",
+   "title": "Validate one tool request",
+   "description": "Check proposed arguments against one registry schema. Returns valid and field issues. Does not check balances, expiry or protocol state.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 130,
+      "description": "Exact tool name returned by bitpont_findTools, such as bitpont_networks."
+     },
+     "arguments": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Input for the selected tool. Check its inputSchema first. Never send private keys.",
+      "properties": {
+       "network": {
+        "description": "Optional network when required by this tool."
+       },
+       "wallet": {
+        "description": "Public wallet if required. See the selected schema."
+       }
+      }
+     }
+    },
+    "required": [
+     "name",
+     "arguments"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "https://www.bitpont.com/agents/workflows.json",
+   "name": "Bitpont workflow library",
+   "description": "100 review-first tasks with exact tool names and example prompts.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/swap",
+   "name": "Swap and limit orders",
+   "description": "CoW order and cancellation signatures are submitted to their native endpoint. Market swaps return wallet transactions.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/bridge",
+   "name": "Bridge",
+   "description": "The source transaction and destination delivery have separate confirmations.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/earn",
+   "name": "Earn and borrowing",
+   "description": "Review token permissions, then request a fresh preparation for the economic action.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/perps",
+   "name": "Perpetuals and rates",
+   "description": "Solana uses a wallet-signed native request. Hyperliquid orders use venue signing. GMX, Ostium and Boros rates use wallet transaction tickets. Submit with executionSubmit or the local walletExecute tool.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/liquidity",
+   "name": "Liquidity pools and positions",
+   "description": "Use the exact pool identity, fee tier and token order. Solana pool transactions use the native liquidity API.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/portfolio",
+   "name": "Portfolio",
+   "description": "Plan reads for selected wallets. Follow cursors and retain partially available positions.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/treasury",
+   "name": "Treasury",
+   "description": "Safe owners collect approvals for one exact hash before execution. Solana payment batches require a separate wallet signature.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/operations",
+   "name": "Operations",
+   "description": "Choose a supported route or compose up to twelve steps. Wallet approvals and settlement are tracked per step.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/options",
+   "name": "Options",
+   "description": "Read live contracts for a listed underlying. Use the local Options MCP from the agent kit for authenticated account reads, single-leg orders and two-to-four-leg volatility RFQs with your own wallet. The web workspace also supports venue login and signing.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/hyperliquid",
+   "name": "Hyperliquid spot and perpetuals",
+   "description": "Inspect the exact protocol market, review live depth, then open the unsigned draft in the trading terminal.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/business",
+   "name": "Business integrations",
+   "description": "Choose a partner integration, estimate peak request units and send the workload brief to support@bitpont.com.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/discovery",
+   "name": "Search, markets and help",
+   "description": "Use exact asset addresses and paginate results.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://products/referrals",
+   "name": "Referral programme",
+   "description": "Sign the exact referral intent with your Solana wallet to use invitations, receipts and payout requests.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://guides/quote-a-swap-by-network",
+   "name": "Request a swap quote on a specific network",
+   "description": "Build a quote request from exact token addresses and a decimal sell amount. Check the public wallet requirement and find the tools to prepare the swap and verify its receipt.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/browse-directional-swap-markets",
+   "name": "Find a swap pair by network and token address",
+   "description": "Page through Bitpont swap markets with REST or MCP, open the matching trading workspace and request a live quote for that exact direction.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/connect-bitpont-mcp",
+   "name": "Connect an AI agent to Bitpont with MCP",
+   "description": "Connect a remote or local MCP client, load the tools for one product, and test the connection with a public request before adding a wallet.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/check-trade-readiness-and-receipts",
+   "name": "Check a trading wallet before signing and verify its receipt",
+   "description": "Check gas, allowance, minimum output and borrowing capacity, then follow a Bitpont execution across Portfolio, REST and MCP.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/execute-with-agent-wallet",
+   "name": "Execute a DeFi trade from an agent wallet",
+   "description": "Sign and send a swap, bridge, lending transaction, perpetual order or rates trade using local MCP. Follow a Derive options order or volatility RFQ to its venue result.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/wallet-signing-and-order-recovery",
+   "name": "Sign wallet actions and recover an agent order",
+   "description": "Keep one private workspace across restarts, authorize agent or customer funds, and recover a submitted trade when an HTTP response goes missing.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/swaps-and-limit-orders",
+   "name": "Quote token swaps and manage limit orders with an AI agent",
+   "description": "Compare EVM, Solana, TRON, Sui and Aptos swap routes, inspect minimum output and fee collection, then follow a wallet-signed swap or a resting limit order.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/swap-direction-and-recovery",
+   "name": "Resolve a swap market and recover an interrupted trade",
+   "description": "Find the exact sell and buy tokens, choose the matching signer and recover a submitted trade from its original identifier.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/sonic-svm-sega-swaps",
+   "name": "Swap supported SEGA pairs on Sonic SVM with an agent wallet",
+   "description": "Use the SEGA market on Sonic SVM to quote a swap, review its fee, sign locally and verify settlement from the original signature.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/eclipse-orca-swaps",
+   "name": "Trade Orca pools on Eclipse with an agent wallet",
+   "description": "Find the Eclipse Orca pair, check the fee and minimum output, sign locally, and track the original swap through settlement.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/aptos-swaps",
+   "name": "Check an Aptos wallet and quote APT or USDC swaps",
+   "description": "Read same-ledger APT and USDC balances, request a Panora mainnet quote, review the Bitpont fee and follow the original Aptos transaction.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/tron-sun-market-swaps",
+   "name": "Swap TRX and TRC20 tokens with an agent wallet on TRON",
+   "description": "Discover TRON pairs, quote SUN swaps, check router allowances, sign with your own wallet and verify the Bitpont fee in the confirmed receipt.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/cross-chain-bridge",
+   "name": "Quote a cross-chain bridge and verify destination delivery",
+   "description": "Resolve a token on both chains, prepare a direct deBridge transfer and use the order ID to distinguish source confirmation from destination delivery.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/lending-vaults-and-staking",
+   "name": "Find lending markets, vaults and staking actions for an agent",
+   "description": "Read Earn opportunities by network, confirm the underlying asset and exit conditions, and prepare a supported deposit, withdrawal or claim.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/liquidity-pool-positions",
+   "name": "Find a liquidity pool and manage its position",
+   "description": "Find Solana pools by mint pair, identify an EVM concentrated-liquidity pool, and track the position created by a liquidity operation.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/perpetuals-and-funding-rates",
+   "name": "Trade perpetuals and inspect funding-rate markets",
+   "description": "Find Hyperliquid, Solana, GMX and Ostium markets, select the correct account and signing flow, and track orders, fills and funding exposure.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/options-limit-orders",
+   "name": "Read the options chain and place Derive limit orders",
+   "description": "Find a Derive contract, fund its eligible subaccount with Ethereum USDC, and follow a signed option order through partial fills, cancellation or settlement.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/gmx-arbitrum-perpetual-orders",
+   "name": "Trade GMX V2 perpetuals on Arbitrum with an agent",
+   "description": "Find a GMX market, review USDC collateral and keeper fees, prepare an increase or decrease, and match the order key to the wallet’s position.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/ostium-trade-and-settlement",
+   "name": "Open, manage and reconcile an Ostium trade",
+   "description": "Select an Ostium pair on Arbitrum, review leverage and USDC collateral, protect the position and verify settlement using the original request hash.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/boros-funding-rate-trades",
+   "name": "Trade and settle Boros funding rates on Arbitrum",
+   "description": "Choose a Boros rate market by collateral and maturity, inspect cross or isolated margin, and track orders, settlement and staged withdrawals.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/treasury-payments-and-operations",
+   "name": "Plan Treasury payments and multi-step Operations",
+   "description": "Choose a Safe or Solana Treasury workflow, verify payment recipients, collect the right approvals and recover each payment or operation by its own receipt.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/portfolio-position-reads",
+   "name": "Build an agent portfolio view across wallets and positions",
+   "description": "Plan EVM and Solana wallet reads, follow resource cursors, and preserve partial results without double-counting receipt tokens or collateral.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/fees-and-api-limits",
+   "name": "Verify trading fees and manage an agent’s API limits",
+   "description": "Check free API usage, prove a supported Bitpont fee was received, and recover quota access without replaying a trade or emailing for a standard key.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/referral-receipts-and-payouts",
+   "name": "Track referral earnings and request payouts through the API",
+   "description": "Prepare and sign a Solana referral invitation, read qualifying fee receipts by source and request a reviewed payout from an available token balance.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/validate-agent-workflows",
+   "name": "Validate a multi-tool DeFi workflow before execution",
+   "description": "Check up to twelve proposed tool calls together, identify field errors and signing requirements, and decide which steps your agent can run.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/customer-trading-sessions",
+   "name": "Approve and revoke a customer trading session",
+   "description": "Let a customer approve specific trading tickets, give an agent access to only those actions, and preserve a wallet-signed path to revoke unused tickets.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/hyperliquid-spot-and-perpetual-orders",
+   "name": "Build Hyperliquid spot and perpetual orders for the right market",
+   "description": "Resolve an exact Hyperliquid instrument, inspect its order book, review the intended spot or perpetual order, and reconcile fills with account activity.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/agent-permissions",
+   "name": "Agent permissions and MCP directory",
+   "description": "All specialist connection URLs, limits and local execution requirements.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://guides/solana-perps-account-and-order-recovery",
+   "name": "Initialize a Solana perps account and recover an order",
+   "description": "Select a Solana perpetual market and subaccount, sign the native order intent, and handle a required initialization, an empty cancellation or a missing receipt.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/borrow-and-repay",
+   "name": "Borrow against collateral and repay a DeFi loan",
+   "description": "Select the lending market for your collateral and debt assets, check the wallet’s borrowing capacity, then reconcile repayment and collateral release.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/multiply-positions",
+   "name": "Open and unwind a Solana Multiply position",
+   "description": "Check Jupiter Lend vault eligibility, size collateral and debt for a leveraged entry, and review the minimum swap proceeds needed to unwind.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/defi-protocol-discovery",
+   "name": "Compare DeFi liquidity protocols and plan a position exit",
+   "description": "Find the right liquidity adapter, compare the pool identities and live exit terms, and match a withdrawal to its position NFT or LP receipt.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/verified-swap-receipts",
+   "name": "Verify the tokens and fees from an agent swap",
+   "description": "Read one Jupiter or KyberSwap receipt from Portfolio or MCP. Check the transaction, the amount that reached the wallet and the fee Bitpont received.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/resumable-portfolio-tasks",
+   "name": "Resume a swap, vault or bridge task from Portfolio or MCP",
+   "description": "Plan a swap and vault deposit, preserve a gas reserve and resume the unfinished step after a browser close, agent restart or partial bridge delivery.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/reconcile-settlements",
+   "name": "Reconcile partner swap fees and settlement events",
+   "description": "Match monthly workspace activity to transaction IDs, read fee evidence and reconcile referral payouts against the signed member ledger.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/find-swap-and-bridge-quotes",
+   "name": "Find a trading pair and build an exact swap or bridge quote request",
+   "description": "Resolve token symbols on both networks, convert a display amount to base units and take the resulting request to a live quote provider.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/batch-agent-reads",
+   "name": "Batch dependent DeFi reads through the API or MCP",
+   "description": "Resolve a token and reuse its address in an amount conversion. Validate the calls, run the batch and handle an ambiguous or missing result.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/preflight-evm-transactions",
+   "name": "Check an EVM execution ticket before the wallet signs",
+   "description": "Read the wallet’s native and ERC-20 balances, verify token allowances and simulate the exact prepared ticket before submitting a transaction.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/compare-earn-yield-and-costs",
+   "name": "Compare Earn opportunities after costs for a chosen holding period",
+   "description": "Match an opportunity to its underlying token, compare provider-reported yield components and model a 90-day return with entry and exit costs.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/rehearse-a-position-exit",
+   "name": "Rehearse a position exit with Portfolio, REST or MCP",
+   "description": "Check a wallet-specific exit from lending, liquidity, derivatives, swaps, a bridge or a Safe. Save the plan, review signer requirements and recover its settlement evidence.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/check-lending-withdrawal-capacity",
+   "name": "Check how much USDC a wallet can withdraw from lending",
+   "description": "Inspect the wallet’s fixed Aave and Morpho USDC positions on Base and Ethereum, then check an exact withdrawal amount before preparing it.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/resume-workspace-task-inbox",
+   "name": "Recover unfinished financial tasks after an agent restart",
+   "description": "Find outstanding tasks in the original workspace, refresh an individual task and resume a remaining step without repeating a settled transfer.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/investigate-settlement-exceptions",
+   "name": "Investigate a missing fee or settlement receipt",
+   "description": "Look up a workspace receipt by transaction ID, trace its recorded evidence and close a month using verified fees grouped by network and token.",
+   "mimeType": "text/markdown"
+  },
+  {
+   "uri": "bitpont://guides/adaptive-start",
+   "name": "Connect with fewer tools using Bitpont Adaptive",
+   "description": "Endpoint selection, setup and a read-only bridge search.",
+   "mimeType": "application/json"
+  },
+  {
+   "uri": "bitpont://guides/agent-permissions",
+   "name": "Agent permissions and MCP directory",
+   "description": "All specialist connection URLs, limits and local execution requirements.",
+   "mimeType": "application/json"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "derivatives-venue-workflow",
+   "title": "Find the correct trading and signing workflow",
+   "description": "Select a venue and task, fetch live market context, then check a named ticket before signing."
+  },
+  {
+   "name": "research-swap-pair",
+   "title": "Find USDC and ETH swap pairs on Base",
+   "description": "Locate the exact token addresses, then resolve the amount and request a live quote."
+  },
+  {
+   "name": "budget-earn-costs",
+   "title": "Estimate yield after entry and exit costs",
+   "description": "Compare a supplied effective annual yield with a round-trip cost in the underlying asset."
+  },
+  {
+   "name": "discover-multiply",
+   "title": "Browse Solana Multiply offerings",
+   "description": "Find installed Jupiter Multiply workspaces by asset and inspect the supported risk and action tools."
+  },
+  {
+   "name": "inspect-rate-markets",
+   "title": "Find funding-rate markets",
+   "description": "Find a saved market identity and inspect its venue before requesting current order data."
+  },
+  {
+   "name": "check-batch-inputs",
+   "title": "Validate a dependent API read",
+   "description": "Validate two steps that search for and open a field guide using its returned slug."
+  },
+  {
+   "name": "validate-actions",
+   "title": "Check a sequence before requesting signatures",
+   "description": "Inspect the supported actions, validate the inputs and prepare each reviewed step."
+  },
+  {
+   "name": "solana-perps-collateral",
+   "title": "Fund or withdraw from a Solana perpetual subaccount",
+   "description": "Look up a wallet and its collateral, then prepare the precise venue authorization."
+  },
+  {
+   "name": "solana-wallet-positions",
+   "title": "Find a Solana wallet’s positions",
+   "description": "Discover the subaccounts and read lending, yield and staking positions."
+  },
+  {
+   "name": "evm-swap-balances",
+   "title": "Check token balances and maker orders",
+   "description": "Select the wallet and EVM network before preparing a swap or limit order."
+  },
+  {
+   "name": "hyperliquid-spot",
+   "title": "Review a spot market",
+   "description": "Find WOW, take the market key from the exact row and inspect its book, history and order controls."
+  },
+  {
+   "name": "hyperliquid-account",
+   "title": "Reconcile orders and fills",
+   "description": "Inspect the required account inputs and read history, fill and order state."
+  },
+  {
+   "name": "solana-lp",
+   "title": "Manage a Solana liquidity position",
+   "description": "Inspect the pool search and then open the matching provider-specific position."
+  },
+  {
+   "name": "evm-limit",
+   "title": "Review an EVM limit order",
+   "description": "Look up typed preparation and read active orders for the exact maker."
+  },
+  {
+   "name": "integration-inventory",
+   "title": "Check integration coverage",
+   "description": "Inspect the deployment manifest before choosing the tools for a partner project."
+  },
+  {
+   "name": "swap-review",
+   "title": "Review a token swap",
+   "description": "Resolve both assets, convert the input amount, compare routes and review the minimum output and fee."
+  },
+  {
+   "name": "bridge-usdc",
+   "title": "Bridge USDC from Ethereum to Base",
+   "description": "Resolve the network pair, compare the quote and follow destination delivery."
+  },
+  {
+   "name": "earn-compare",
+   "title": "Compare lending opportunities",
+   "description": "Discover markets on one network and inspect the selected reserve before reviewing a deposit."
+  },
+  {
+   "name": "perp-review",
+   "title": "Review a perpetual market",
+   "description": "Find the venue market and examine current market data before preparing an order."
+  },
+  {
+   "name": "liquidity-position",
+   "title": "Manage a liquidity position",
+   "description": "Find a position read for the chosen network, then review its exact pool and fee configuration."
+  },
+  {
+   "name": "portfolio-inspect",
+   "title": "Inspect a multichain portfolio",
+   "description": "Prepare reads for selected wallets and networks. Batch compatible position reads and follow their cursors."
+  },
+  {
+   "name": "safe-payments",
+   "title": "Plan Safe payments",
+   "description": "Identify the Safe, plan unique recipients, and prepare its next unpaid batch."
+  },
+  {
+   "name": "solana-payments",
+   "title": "Plan a SOL or SPL payment run",
+   "description": "Inspect the mint and plan a run with one exact amount per recipient."
+  },
+  {
+   "name": "operations-move",
+   "title": "Move USDC between products",
+   "description": "Draft an Aave-to-Morpho operation and inspect the steps and workspace handoff."
+  },
+  {
+   "name": "options-chain",
+   "title": "Explore an options chain",
+   "description": "Read active ETH options and inspect one exact listed contract."
+  },
+  {
+   "name": "bridge-asset-coverage",
+   "title": "Compare bridge assets on two networks",
+   "description": "Look up USDC on both chains in one metered request."
+  },
+  {
+   "name": "market-desk",
+   "title": "Build a market-data dashboard",
+   "description": "Read the first page from three perpetual venues and preserve provider-specific results."
+  },
+  {
+   "name": "integration-capacity",
+   "title": "Size an integration workload",
+   "description": "Estimate the peak request units for an AI platform and open its matching partner guide."
+  },
+  {
+   "name": "site-search",
+   "title": "Search Bitpont",
+   "description": "Find workspaces and guides, then inspect their product tools."
+  },
+  {
+   "name": "bitpont_check_funding",
+   "title": "Check wallet funding",
+   "description": "Check the receiving network and native USDC identity before funding."
+  },
+  {
+   "name": "bitpont_compare_costs",
+   "title": "Compare transaction costs",
+   "description": "Review the minimum received, gas and disclosed fees on comparable quotes."
+  },
+  {
+   "name": "bitpont_payment_readiness",
+   "title": "Check payment readiness",
+   "description": "Identify missing USDC or native gas before a payment."
+  },
+  {
+   "name": "bitpont_transaction_recovery",
+   "title": "Review an incomplete transaction",
+   "description": "Reconcile an existing attempt before another action."
+  },
+  {
+   "name": "bp-networks",
+   "title": "Which networks support my product?",
+   "description": "Find a market · Review inputs for bitpont_networks. No signing or submission."
+  },
+  {
+   "name": "bp-network-availability",
+   "title": "Check whether this chain is available now",
+   "description": "Find a market · Review inputs for bitpont_networkAvailability. No signing or submission."
+  },
+  {
+   "name": "bp-find-assets",
+   "title": "Disambiguate two tokens with the same symbol",
+   "description": "Find a market · Review inputs for bitpont_findAssets. No signing or submission."
+  },
+  {
+   "name": "bp-resolve-pair",
+   "title": "Verify both sides of my trading pair",
+   "description": "Find a market · Review inputs for bitpont_resolvePair. No signing or submission."
+  },
+  {
+   "name": "bp-spot-pair-search",
+   "title": "Find Base pairs for USDC",
+   "description": "Find a market · Review inputs for bitpont_spotPairSearch. No signing or submission."
+  },
+  {
+   "name": "bp-swap-market-coverage",
+   "title": "Check support for my exact swap market",
+   "description": "Find a market · Review inputs for bitpont_swapMarketCoverage. No signing or submission."
+  },
+  {
+   "name": "bp-swap-pool-lookup",
+   "title": "Locate pools for my two contracts",
+   "description": "Find a market · Review inputs for bitpont_swapPoolLookup. No signing or submission."
+  },
+  {
+   "name": "bp-liquidity-pair-search",
+   "title": "Find liquidity venues for a pair",
+   "description": "Find a market · Review inputs for bitpont_liquidityPairSearch. No signing or submission."
+  },
+  {
+   "name": "bp-network-pools",
+   "title": "Browse pools on one network",
+   "description": "Find a market · Review inputs for bitpont_networkPools. No signing or submission."
+  },
+  {
+   "name": "bp-protocols",
+   "title": "Map the protocols available to my app",
+   "description": "Find a market · Review inputs for bitpont_protocols. No signing or submission."
+  },
+  {
+   "name": "bp-swap-quote",
+   "title": "Compare EVM providers using base units",
+   "description": "Compare swaps · Review inputs for bitpont_swapQuote. No signing or submission."
+  },
+  {
+   "name": "bp-swap-network-quote",
+   "title": "Get a swap quote using decimal input",
+   "description": "Compare swaps · Review inputs for bitpont_swapNetworkQuote. No signing or submission."
+  },
+  {
+   "name": "bp-convert-amount",
+   "title": "Convert my amount without rounding",
+   "description": "Compare swaps · Review inputs for bitpont_convertAmount. No signing or submission."
+  },
+  {
+   "name": "bp-market-quote-plan",
+   "title": "Plan a price comparison for two routes",
+   "description": "Compare swaps · Review inputs for bitpont_marketQuotePlan. No signing or submission."
+  },
+  {
+   "name": "bp-swap-route-observations",
+   "title": "Check recent evidence for a swap route",
+   "description": "Compare swaps · Review inputs for bitpont_swapRouteObservations. No signing or submission."
+  },
+  {
+   "name": "bp-sol-quote",
+   "title": "Compare a Solana token swap",
+   "description": "Compare swaps · Review inputs for bitpont_solQuote. No signing or submission."
+  },
+  {
+   "name": "bp-tron-quote",
+   "title": "Estimate a TRON swap",
+   "description": "Compare swaps · Review inputs for bitpont_tronQuote. No signing or submission."
+  },
+  {
+   "name": "bp-sui-quote",
+   "title": "Review a Sui quote",
+   "description": "Compare swaps · Review inputs for bitpont_suiQuote. No signing or submission."
+  },
+  {
+   "name": "bp-aptos-quote",
+   "title": "Price an Aptos swap",
+   "description": "Compare swaps · Review inputs for bitpont_aptosQuote. No signing or submission."
+  },
+  {
+   "name": "bp-cow-quote",
+   "title": "Check a CoW order quote",
+   "description": "Compare swaps · Review inputs for bitpont_cowQuote. No signing or submission."
+  },
+  {
+   "name": "bp-bridge-route-search",
+   "title": "Find supported routes from Ethereum to Base",
+   "description": "Bridge and track · Review inputs for bitpont_bridgeRouteSearch. No signing or submission."
+  },
+  {
+   "name": "bp-bridge-quote",
+   "title": "Estimate a direct deBridge transfer",
+   "description": "Bridge and track · Review inputs for bitpont_bridgeQuote. No signing or submission."
+  },
+  {
+   "name": "bp-across-quote",
+   "title": "Compare an Across quote for my transfer",
+   "description": "Bridge and track · Review inputs for bitpont_acrossQuote. No signing or submission."
+  },
+  {
+   "name": "bp-thor-quote",
+   "title": "Check a THORChain quote",
+   "description": "Bridge and track · Review inputs for bitpont_thorQuote. No signing or submission."
+  },
+  {
+   "name": "bp-bridge-fee-policy",
+   "title": "Explain which bridge fees apply",
+   "description": "Bridge and track · Review inputs for bitpont_bridgeFeePolicy. No signing or submission."
+  },
+  {
+   "name": "bp-bridge-status",
+   "title": "Track a pending deBridge order",
+   "description": "Bridge and track · Review inputs for bitpont_bridgeStatus. No signing or submission."
+  },
+  {
+   "name": "bp-circle-status",
+   "title": "Check the attestation state of a CCTP transfer",
+   "description": "Bridge and track · Review inputs for bitpont_circleStatus. No signing or submission."
+  },
+  {
+   "name": "bp-venue-deposit-status",
+   "title": "Check the status of my venue deposit",
+   "description": "Bridge and track · Review inputs for bitpont_venueDepositStatus. No signing or submission."
+  },
+  {
+   "name": "bp-bridge-fee-receipt",
+   "title": "Verify a bridge fee receipt",
+   "description": "Bridge and track · Review inputs for bitpont_bridgeFeeReceipt. No signing or submission."
+  },
+  {
+   "name": "bp-bridge-fee-orders",
+   "title": "Reconcile my bridge fee orders",
+   "description": "Bridge and track · Review inputs for bitpont_bridgeFeeOrders. No signing or submission."
+  },
+  {
+   "name": "bp-earn-offering-search",
+   "title": "Find USDC lending markets by network",
+   "description": "Earn and borrow · Review inputs for bitpont_earnOfferingSearch. No signing or submission."
+  },
+  {
+   "name": "bp-earn-compare-opportunities",
+   "title": "Compare yields across supported networks",
+   "description": "Earn and borrow · Review inputs for bitpont_earnCompareOpportunities. No signing or submission."
+  },
+  {
+   "name": "bp-earn-vault-capacity",
+   "title": "Check room for a planned vault deposit",
+   "description": "Earn and borrow · Review inputs for bitpont_earnVaultCapacity. No signing or submission."
+  },
+  {
+   "name": "bp-earn-wallet-exposure",
+   "title": "Break down my Earn exposure",
+   "description": "Earn and borrow · Review inputs for bitpont_earnWalletExposure. No signing or submission."
+  },
+  {
+   "name": "bp-earn-yield-scenario",
+   "title": "Model a yield change over my holding period",
+   "description": "Earn and borrow · Review inputs for bitpont_earnYieldScenario. No signing or submission."
+  },
+  {
+   "name": "bp-earn-credit-coverage",
+   "title": "Identify supported borrowing markets",
+   "description": "Earn and borrow · Review inputs for bitpont_earnCreditCoverage. No signing or submission."
+  },
+  {
+   "name": "bp-lending-returns",
+   "title": "Estimate my lending returns",
+   "description": "Earn and borrow · Review inputs for bitpont_lendingReturns. No signing or submission."
+  },
+  {
+   "name": "bp-evaluate-yield-goal",
+   "title": "Check my target against available yield data",
+   "description": "Earn and borrow · Review inputs for bitpont_evaluateYieldGoal. No signing or submission."
+  },
+  {
+   "name": "bp-earn-paths",
+   "title": "Trace supported Earn actions",
+   "description": "Earn and borrow · Review inputs for bitpont_earnPaths. No signing or submission."
+  },
+  {
+   "name": "bp-earn-path-tools",
+   "title": "Identify the tools for one Earn path",
+   "description": "Earn and borrow · Review inputs for bitpont_earnPathTools. No signing or submission."
+  },
+  {
+   "name": "bp-perp-markets",
+   "title": "Discover perpetual markets",
+   "description": "Positions and risk · Review inputs for bitpont_perpMarkets. No signing or submission."
+  },
+  {
+   "name": "bp-derivative-market-search",
+   "title": "Match a perpetual symbol to a venue",
+   "description": "Positions and risk · Review inputs for bitpont_derivativeMarketSearch. No signing or submission."
+  },
+  {
+   "name": "bp-derivative-snapshot",
+   "title": "Review current funding and market conditions",
+   "description": "Positions and risk · Review inputs for bitpont_derivativeSnapshot. No signing or submission."
+  },
+  {
+   "name": "bp-derivative-read-plan",
+   "title": "Identify the reads needed to monitor my position",
+   "description": "Positions and risk · Review inputs for bitpont_derivativeReadPlan. No signing or submission."
+  },
+  {
+   "name": "bp-derivative-workflow",
+   "title": "Map a derivatives trade to its signing steps",
+   "description": "Positions and risk · Review inputs for bitpont_derivativeWorkflow. No signing or submission."
+  },
+  {
+   "name": "bp-derivative-action-check",
+   "title": "Check prerequisites for a position change",
+   "description": "Positions and risk · Review inputs for bitpont_derivativeActionCheck. No signing or submission."
+  },
+  {
+   "name": "bp-pretrade-risk-scenario",
+   "title": "Stress test my proposed trade",
+   "description": "Positions and risk · Review inputs for bitpont_pretradeRiskScenario. No signing or submission."
+  },
+  {
+   "name": "bp-protocol-risk-observations",
+   "title": "Review available risk observations",
+   "description": "Positions and risk · Review inputs for bitpont_protocolRiskObservations. No signing or submission."
+  },
+  {
+   "name": "bp-evaluate-position-guard",
+   "title": "Check my Aave health factor threshold",
+   "description": "Positions and risk · Review inputs for bitpont_evaluatePositionGuard. No signing or submission."
+  },
+  {
+   "name": "bp-trade-readiness",
+   "title": "Check EVM swap or Morpho borrowing readiness",
+   "description": "Positions and risk · Review inputs for bitpont_tradeReadiness. No signing or submission."
+  },
+  {
+   "name": "bp-wallet-token-balances",
+   "title": "Read token balances for a wallet",
+   "description": "Wallet monitoring · Review inputs for bitpont_walletTokenBalances. No signing or submission."
+  },
+  {
+   "name": "bp-wallet-allowances",
+   "title": "Audit token spending approvals",
+   "description": "Wallet monitoring · Review inputs for bitpont_walletAllowances. No signing or submission."
+  },
+  {
+   "name": "bp-tron-balances",
+   "title": "Check TRON holdings",
+   "description": "Wallet monitoring · Review inputs for bitpont_tronBalances. No signing or submission."
+  },
+  {
+   "name": "bp-tron-allowance",
+   "title": "Check TRON token approval",
+   "description": "Wallet monitoring · Review inputs for bitpont_tronAllowance. No signing or submission."
+  },
+  {
+   "name": "bp-sui-balances",
+   "title": "Check Sui holdings",
+   "description": "Wallet monitoring · Review inputs for bitpont_suiBalances. No signing or submission."
+  },
+  {
+   "name": "bp-sui-orders",
+   "title": "Review Sui orders",
+   "description": "Wallet monitoring · Review inputs for bitpont_suiOrders. No signing or submission."
+  },
+  {
+   "name": "bp-swap-receipt",
+   "title": "Verify a completed swap",
+   "description": "Wallet monitoring · Review inputs for bitpont_swapReceipt. No signing or submission."
+  },
+  {
+   "name": "bp-tron-receipt",
+   "title": "Find my TRON swap receipt",
+   "description": "Wallet monitoring · Review inputs for bitpont_tronReceipt. No signing or submission."
+  },
+  {
+   "name": "bp-aptos-receipt",
+   "title": "Check an Aptos transaction receipt",
+   "description": "Wallet monitoring · Review inputs for bitpont_aptosReceipt. No signing or submission."
+  },
+  {
+   "name": "bp-sui-receipt",
+   "title": "Confirm a Sui transaction",
+   "description": "Wallet monitoring · Review inputs for bitpont_suiReceipt. No signing or submission."
+  },
+  {
+   "name": "bp-plan-treasury-payments",
+   "title": "Prepare a Safe payroll batch for review",
+   "description": "Treasury payments · Review inputs for bitpont_planTreasuryPayments. No signing or submission."
+  },
+  {
+   "name": "bp-treasury-invoice-batches",
+   "title": "Group invoices into payment runs",
+   "description": "Treasury payments · Review inputs for bitpont_treasuryInvoiceBatches. No signing or submission."
+  },
+  {
+   "name": "bp-treasury-payables-aging",
+   "title": "Separate overdue and upcoming invoices",
+   "description": "Treasury payments · Review inputs for bitpont_treasuryPayablesAging. No signing or submission."
+  },
+  {
+   "name": "bp-treasury-cash-calendar",
+   "title": "Project daily cash needs",
+   "description": "Treasury payments · Review inputs for bitpont_treasuryCashCalendar. No signing or submission."
+  },
+  {
+   "name": "bp-treasury-funding-gap",
+   "title": "Calculate the funding gap before payroll",
+   "description": "Treasury payments · Review inputs for bitpont_treasuryFundingGap. No signing or submission."
+  },
+  {
+   "name": "bp-treasury-reserve-sweep",
+   "title": "Estimate the amount above my reserve",
+   "description": "Treasury payments · Review inputs for bitpont_treasuryReserveSweep. No signing or submission."
+  },
+  {
+   "name": "bp-treasury-weighted-payout",
+   "title": "Split a contributor pool by weight",
+   "description": "Treasury payments · Review inputs for bitpont_treasuryWeightedPayout. No signing or submission."
+  }
+ ]
+}

@@ -1,0 +1,297 @@
+{
+ "server": "firmy.ai",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "get_account",
+   "title": "Tryb i konto",
+   "description": "Mówi, ile wywołań zostało dzisiaj i w tym miesiącu, a z kluczem API: ile zostało w pakiecie i do kiedy. Podaje też tryb połączenia i warunki wywołań ponad limit. Samo nie zmniejsza limitu. Remaining calls and connection mode. Przykład: {}.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_company",
+   "title": "Profil firmy",
+   "description": "Zwraca profil polskiej firmy po numerze KRS, NIP albo REGON: spółki, fundacji lub innego podmiotu z KRS albo jednoosobowej działalności z CEIDG. Sekcje wybiera \"include\": dane rejestrowe, zarząd, właściciele, finanse ze sprawozdań, VAT, upadłości, sankcje, ostrzeżenia KNF, przetargi, pomoc publiczna, opinie i inne. \"last_entry_date\" to dzień ostatniego wpisu firmy w KRS, a nie dzień pobrania danych: zmiany w KRS serwis czyta co noc. Mapa \"available\" mówi, co jeszcze jest zapisane. Stan \"missing\" znaczy, że sekcji nie sprawdzono, a nie że nic w niej nie ma. Polish company profile: register data, board, owners, financials, VAT, insolvency, sanctions. Przykład: {\"id\": \"0000006865\", \"include\": [\"financials\", \"vat\"]}.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "KRS (10 cyfr), NIP (także z myślnikami), REGON (9 albo 14 cyfr) lub adres strony firmy na firmy.ai (/firma/…-krs-…, /firma/…-nip-…, także dawne /KRS/…, /NIP/…). Serwer sam rozpoznaje typ."
+     },
+     "id_type": {
+      "description": "Wymusza typ identyfikatora, gdy wiesz lepiej: krs, nip, regon albo person. Zwykle zbędne: serwer rozpoznaje typ sam.",
+      "type": "string",
+      "enum": [
+       "krs",
+       "nip",
+       "regon",
+       "person"
+      ]
+     },
+     "include": {
+      "description": "Lista sekcji do zwrócenia: profile, people, ownership, subsidiaries, group_structure, sole_proprietor, financials, documents, beneficial_owners, vat, bankruptcy, sanctions, knf_warnings, tenders, public_aid, domain, ai_scores, description, job_offers, foundation_spending, reviews, similar (profile jest zawsze dołączane; bez podania zwraca zestaw domyślny: profile, people, ownership, ai_scores, description).",
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_person",
+   "title": "Profil osoby",
+   "description": "Zwraca profil osoby z KRS po identyfikatorze \"p-…\" albo adresie /osoba/…: obecne i dawne funkcje, udziały, osoby z tych samych zarządów, wynik sprawdzenia list sankcyjnych i biogram napisany przez AI. Sekcje wybiera \"include\". Nie zwraca PESEL, daty urodzenia ani danych kontaktowych; dla osoby, która wniosła sprzeciw RODO, odpowiada GONE. Polish board member profile: current and past roles, shareholdings, co-directors, sanctions. Przykład: {\"id\": \"p-0123456789abcdef0123456789abcdef\", \"include\": [\"shareholdings\"]}.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "Identyfikator osoby \"p-…\", podawany w wynikach wyszukiwania osób i w składzie zarządu firmy, albo adres strony /osoba/… na firmy.ai."
+     },
+     "id_type": {
+      "description": "Wymusza typ identyfikatora, gdy wiesz lepiej: krs, nip, regon albo person. Zwykle zbędne: serwer rozpoznaje typ sam.",
+      "type": "string",
+      "enum": [
+       "krs",
+       "nip",
+       "regon",
+       "person"
+      ]
+     },
+     "include": {
+      "description": "Lista sekcji do zwrócenia: profile, shareholdings, co_managers, beneficial_owner_in, sanctions, bio, namesakes (profile jest zawsze dołączane; bez podania zwraca zestaw domyślny: profile, shareholdings, co_managers, sanctions, bio).",
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_companies",
+   "title": "Lista firm",
+   "description": "Zwraca listę polskich firm z jednego miasta, działu PKD (dwie cyfry) lub formy prawnej, po 100 na stronie. Pierwsza litera nazwy zawęża tylko listę miasta. Każda pozycja ma numer KRS (id), nazwę, NIP, miasto, status i adres strony firmy. Browse Polish companies by city, industry (PKD division) or legal form. Przykład: {\"pkd_division\": \"62\", \"city\": \"Kraków\", \"page\": 2}.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "city": {
+      "description": "Miasto z katalogu serwisu, np. \"Kraków\" (z polskimi znakami albo bez).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "pkd_division": {
+      "description": "Dwucyfrowy dział PKD, np. \"62\" dla oprogramowania.",
+      "type": "string",
+      "pattern": "^\\d{2}$"
+     },
+     "legal_form": {
+      "description": "Forma prawna spółki lub podmiotu, np. \"Spółka z o.o.\" albo \"Fundacja\".",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "letter": {
+      "description": "Pierwsza litera lub cyfra nazwy firmy; działa wyłącznie razem z parametrem \"city\".",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$"
+     },
+     "page": {
+      "description": "Numer strony katalogu od 1 (każda strona zawiera do 100 firm).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "rank_companies",
+   "title": "Ranking firm",
+   "description": "Zwraca ranking polskich spółek według przychodów, zysku netto, wzrostu przychodów, marży netto, wskaźnika Altmana albo wyceny AI, w całym kraju lub w jednym mieście. Obejmuje spółki, których sprawozdania finansowe są zapisane w serwisie; pozycja ma wartość miary i jednostkę. Largest, most profitable or fastest-growing Polish companies. Przykład: {\"metric\": \"revenue\", \"city\": \"Gdańsk\", \"limit\": 10}.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "metric": {
+      "type": "string",
+      "enum": [
+       "revenue",
+       "profit",
+       "growth",
+       "margin",
+       "altman",
+       "valuation"
+      ],
+      "description": "Miara rankingu: revenue (przychody), profit (zysk netto), growth (wzrost r/r), margin (marża netto), altman (Z-score), valuation (wycena AI)."
+     },
+     "city": {
+      "description": "Opcjonalne miasto z listy serwisu, np. \"Gdańsk\"; bez tego parametru zwraca ranking ogólnopolski.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "limit": {
+      "description": "Liczba firm w rankingu (domyślnie 20, maksymalnie 100).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "metric"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_companies",
+   "title": "Szukaj firm",
+   "description": "Wyszukuje polskie spółki i inne podmioty z KRS po nazwie, numerze NIP, KRS albo REGON; wyniki po nazwie można zawęzić do miasta. Zwraca listę: numer KRS (id), nazwa, NIP, REGON, miasto, forma prawna, status i adres strony firmy. Polish company search in the KRS register by name, NIP, KRS or REGON number. Przykład: {\"query\": \"CD Projekt\", \"city\": \"Warszawa\"}.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Nazwa firmy, NIP, numer KRS albo REGON (cyfry mogą być oddzielone spacjami albo myślnikami)."
+     },
+     "city": {
+      "description": "Miasto siedziby, np. \"Gdańsk\"; zawęża wyszukiwanie po nazwie.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "limit": {
+      "description": "Liczba wyników na stronie (domyślnie 20, maksymalnie 100).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "page": {
+      "description": "Numer strony wyników (indeksowany od 1).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_persons",
+   "title": "Szukaj osób",
+   "description": "Wyszukuje po imieniu i nazwisku osoby, które pełnią albo pełniły funkcje w podmiotach z KRS: członków zarządu i rady nadzorczej, prokurentów, wspólników. Zwraca listę: identyfikator \"p-…\", imiona, nazwisko, liczba powiązań z firmami i adres strony osoby. Nie szuka po PESEL ani po dacie urodzenia. Polish board member and shareholder search by name. Przykład: {\"query\": \"Jan Kowalski\"}.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Imię i nazwisko osoby z KRS, np. \"Jan Kowalski\"."
+     },
+     "limit": {
+      "description": "Liczba wyników na stronie (domyślnie 20, maksymalnie 100).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "page": {
+      "description": "Numer strony wyników (indeksowany od 1).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "prompts": [
+  {
+   "name": "check_counterparty",
+   "title": "Sprawdź kontrahenta",
+   "description": "Gotowy przebieg sprawdzenia kontrahenta: profil firmy z sekcjami ryzyka, sankcje członków zarządu i podsumowanie w stałym układzie."
+  },
+  {
+   "name": "person_background",
+   "title": "Tło osoby",
+   "description": "Gotowy przebieg zbadania osoby: funkcje, udziały, powiązania, sankcje i spółki, w których pełni funkcje, z podsumowaniem w stałym układzie."
+  }
+ ]
+}

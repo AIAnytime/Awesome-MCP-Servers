@@ -1,0 +1,255 @@
+{
+ "server": "Twistavo",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "get_model",
+   "title": "Settings of one model",
+   "description": "Read the full schema of one model, tool or workflow from list_models: every setting with its values and default, media inputs and accepted file types, prompt rule and from-price in credits.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "A model id from list_models."
+     }
+    },
+    "required": [
+     "model"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_capabilities",
+   "title": "What Twistavo makes, with prices",
+   "description": "List what Twistavo makes (images, videos, replacing a person in a video with Scene Recast) with from-prices in credits and a link to start in the studio. Public prices only; starts nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "replace_person"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_models",
+   "title": "Models and tools of the studio",
+   "description": "List every model, editing tool and workflow the Twistavo studio can run: image, video, audio and 3D. Each entry has its id, type, settings, media inputs (roles, counts, accepted file types) and from-price in Twistavo credits. The full list is long: pass type to get one kind, then get_model for one entry. For a short summary of what Twistavo does, use list_capabilities. Free to call, starts nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "audio",
+       "3d",
+       "tools",
+       "workflows"
+      ]
+     },
+     "surface": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "audio",
+       "3d"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_presets",
+   "title": "Presets and scene templates",
+   "description": "Without family: the preset families open on this site (preset galleries, scene templates). With family: one page of its presets with their inputs, options, price in credits and preview media (thumbnail image and preview video URLs, null when the preset has none). Search with query, filter with category.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "family": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "A preset family id from list_presets."
+     },
+     "category": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "query": {
+      "type": "string",
+      "maxLength": 80
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quote_image",
+   "title": "Starting price of an AI image model",
+   "description": "Look up the public from-price of one image model by id (ids come from list_capabilities). Calling this tool is free: it needs no account, spends no credits and starts nothing. It returns the lowest price in credits, the amount held during a run, the cheapest monthly plan that covers it and a link to the studio, where the user sees the exact price for the chosen settings before confirming.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     }
+    },
+    "required": [
+     "model"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quote_preset",
+   "title": "Price of a preset",
+   "description": "Price in credits of one preset run with the chosen options, the gallery's own quote, with the preset's preview media (thumbnail, preview). Spends nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "family": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "A preset family id from list_presets."
+     },
+     "presetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "A preset id."
+     },
+     "options": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "family",
+     "presetId"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quote_replace_person",
+   "title": "Price of replacing a person in a video",
+   "description": "Look up the public price list for Replace a person in a video (Scene Recast). Calling this tool is free: it needs no account, spends no credits and starts nothing. For a clip length in seconds it returns the credits per second, the price of the clip, the amount held during a run, the cheapest monthly plan that covers it and a link to the studio, where the user sees the exact price before confirming. Use quote_video to price a video made from a prompt or an image.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+     },
+     "quality": {
+      "type": "string",
+      "enum": [
+       "lite",
+       "max"
+      ]
+     },
+     "resolution": {
+      "type": "string",
+      "enum": [
+       "480p",
+       "720p",
+       "1080p"
+      ]
+     }
+    },
+    "required": [
+     "seconds"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "quote_video",
+   "title": "Starting price of an AI video model",
+   "description": "Look up the public from-price of one video model by id (ids come from list_capabilities). Calling this tool is free: it needs no account, spends no credits and starts nothing. It returns the lowest price in credits, the amount held during a run, the cheapest monthly plan that covers it and a link to the studio, where the user sees the exact price for the chosen settings before confirming.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     }
+    },
+    "required": [
+     "model"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

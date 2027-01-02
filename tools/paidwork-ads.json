@@ -1,0 +1,1828 @@
+{
+ "server": "Paidwork Ads",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "add_units",
+   "title": "Add tasks",
+   "description": "Adds tasks to a campaign. Tasks added after approval wait for a quick check by Paidwork.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "minItems": 1,
+      "maxItems": 1000,
+      "description": "Tasks for people. pairwise: {\"prompt\",\"response_a\",\"response_b\"}. classification: {\"prompt\",\"choices\":[2-6 labels]}. Up to 1000 per call."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional. Reuse the same value when retrying so the action happens only once (1-80 characters: letters, digits, _ - : .)."
+     }
+    },
+    "required": [
+     "campaign_id",
+     "units"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_ad_campaign",
+   "title": "Advertise to people",
+   "description": "Creates an ad campaign: people on Paidwork open your link, do the action you describe (visit, sign up, install, buy, apply, look at your social profile) and send proof (a screenshot or a link). You set the reward per accepted action and a budget. Paidwork reviews the campaign before people see it and checks every proof before you pay for it. The review is done by an AI model run by OpenAI and by Paidwork staff, who can overrule it: the campaign text, link and proof files are passed to that model. The same service translates the title and instructions for members. Not accepted, and rejected in review: reviews, ratings, testimonials or comments written to order, payment that depends on a follow, like or subscription, fake accounts, sign-ups with made-up data. Read accepted completions with get_completions. Docs: https://ads.paidwork.com/developers#ads",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "traffic",
+       "sales",
+       "engagement",
+       "leads",
+       "jobs"
+      ],
+      "description": "traffic: visits and clicks; sales: purchases and subscriptions; engagement: visits to your social profile, channel or post, and joining your community (people can be invited to follow, payment never depends on it); leads: sign-ups and forms; jobs: small paid jobs."
+     },
+     "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120
+     },
+     "instructions": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 2000,
+      "description": "Exactly what to do and what the proof must show."
+     },
+     "url": {
+      "type": "string",
+      "description": "Page people open (http/https). Optional for jobs."
+     },
+     "proof": {
+      "type": "string",
+      "enum": [
+       "screenshot",
+       "video",
+       "link"
+      ],
+      "description": "Default screenshot. video = a screen recording of the test."
+     },
+     "proof_files": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Screenshots each member must send (1-5). Default 1."
+     },
+     "reward_per_action_usd": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 100,
+      "description": "Price of one accepted action. The person gets 70 percent. Campaigns for other apps that pay people for surveys, games or tasks need at least 0.50, or 0.80 in higher-paying countries (error reward_too_low)."
+     },
+     "budget_usd": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 9999.99
+     },
+     "budget_type": {
+      "type": "string",
+      "enum": [
+       "total",
+       "daily"
+      ],
+      "description": "Default total."
+     },
+     "max_actions": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Default for a total budget: what the budget pays for."
+     },
+     "max_actions_per_day": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "ISO codes. Omit for all."
+     },
+     "languages": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "age_from": {
+      "type": "integer",
+      "minimum": 18,
+      "maximum": 99,
+      "description": "Youngest age to show the campaign to. Paidwork members are adults (18 or older)."
+     },
+     "age_to": {
+      "type": "integer",
+      "minimum": 18,
+      "maximum": 99
+     },
+     "genders": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "female",
+        "male"
+       ]
+      }
+     },
+     "devices": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "desktop",
+        "ios",
+        "android"
+       ]
+      }
+     },
+     "job_type": {
+      "type": "string",
+      "enum": [
+       "writing",
+       "testing_feedback",
+       "data",
+       "engagement",
+       "media",
+       "creative"
+      ]
+     },
+     "end_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD, optional."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional. Reuse the same value when retrying so the action happens only once (1-80 characters: letters, digits, _ - : .)."
+     }
+    },
+    "required": [
+     "type",
+     "title",
+     "instructions",
+     "reward_per_action_usd",
+     "budget_usd"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_api_key",
+   "title": "New API key",
+   "description": "Creates a key for another agent or job, in the same mode (test or live). It can have only scopes this key has, and limits no higher than this key's (each defaults to this key's). The secret is returned once.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "scopes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "balance:read",
+        "balance:write",
+        "campaigns:read",
+        "campaigns:write",
+        "account:read",
+        "account:write"
+       ]
+      }
+     },
+     "limits": {
+      "type": "object",
+      "properties": {
+       "daily_budget_cap_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "USD, 0 = no limit. Must not exceed the calling key's own limit."
+       },
+       "total_budget_cap_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "USD, 0 = no limit. Must not exceed the calling key's own limit."
+       },
+       "campaign_budget_cap_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "USD, 0 = no limit. Must not exceed the calling key's own limit."
+       },
+       "max_reward_per_response_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "USD, 0 = no limit. Must not exceed the calling key's own limit."
+       }
+      },
+      "additionalProperties": false
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional. Reuse the same value when retrying so only one key is made."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_campaign",
+   "title": "Ask people",
+   "description": "Creates a Human Intelligence campaign: real people on Paidwork answer your tasks for a reward you set. Paidwork reviews every new campaign before people see it (an AI model run by OpenAI, overseen by Paidwork staff who can overrule it). The account balance must cover at least one response. Results come back through get_results.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "template": {
+      "type": "string",
+      "enum": [
+       "pairwise",
+       "classification"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120,
+      "description": "What people see in the task list."
+     },
+     "instructions": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 2000,
+      "description": "What people should do and how to choose."
+     },
+     "reward_per_response_usd": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 100,
+      "description": "Price of one accepted answer. The person gets 70 percent."
+     },
+     "budget_usd": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 9999.99,
+      "description": "Most this campaign may spend in total."
+     },
+     "responses_per_unit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "How many different people answer each task. Default 1."
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "ISO country codes, e.g. [\"US\",\"PL\"]. Omit for all countries."
+     },
+     "languages": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Language codes from list_targeting. Omit for all."
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Tasks for people. pairwise: {\"prompt\",\"response_a\",\"response_b\"}. classification: {\"prompt\",\"choices\":[2-6 labels]}. Up to 1000 per call."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional. Reuse the same value when retrying so the action happens only once (1-80 characters: letters, digits, _ - : .)."
+     }
+    },
+    "required": [
+     "template",
+     "title",
+     "instructions",
+     "reward_per_response_usd",
+     "budget_usd"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_top_up_link",
+   "title": "Add funds",
+   "description": "Creates a Stripe Checkout link that adds funds (USD, minimum 50) to the account. Open it to pay, or give it to the person who pays. Nothing is charged until the link is paid.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "amount_usd": {
+      "type": "number",
+      "minimum": 50,
+      "maximum": 10000,
+      "description": "Amount in USD, at most 2 decimals."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional. Reuse the same value when retrying so the action happens only once (1-80 characters: letters, digits, _ - : .)."
+     }
+    },
+    "required": [
+     "amount_usd"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_webhook",
+   "title": "Add a webhook",
+   "description": "Paidwork POSTs signed events to this https URL (campaign approved or rejected, status changes, new results and completions). The signing secret is returned once: check the Paidwork-Signature header. Docs: https://ads.paidwork.com/developers#webhooks",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Public https URL."
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Event types, or [\"*\"] for all (default)."
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "delete_campaign",
+   "title": "Delete",
+   "description": "Deletes a campaign for good: it leaves the campaign list and nobody can take its tasks; its spend stays in billing. Works only when nothing is waiting: no submission in review, no open dispute, nobody doing a task (otherwise error campaign_has_pending_work; pause, decide the submissions, then try again). This cannot be undone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_webhook",
+   "title": "Delete a webhook",
+   "description": "Deletes the webhook; deliveries not sent yet are dropped.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "webhook_id": {
+      "type": "string",
+      "description": "Webhook id from list_webhooks or create_webhook."
+     }
+    },
+    "required": [
+     "webhook_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dispute_completion",
+   "title": "Dispute a proof",
+   "description": "Disputes an accepted proof (within 14 days) when it does not show what the instructions asked for. The AI reviewer decides within minutes; upheld = the cost comes back to your balance and the member is asked to fix it. Each proof can be disputed once. Live keys only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string"
+     },
+     "completion_id": {
+      "type": "string",
+      "description": "From get_completions or list_proofs."
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 1000,
+      "description": "What the instructions asked for and what the proof is missing."
+     },
+     "block_worker": {
+      "type": "boolean",
+      "description": "If upheld, also block this member from your campaigns."
+     },
+     "idempotency_key": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "campaign_id",
+     "completion_id",
+     "reason"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "enable_webhook",
+   "title": "Turn a webhook back on",
+   "description": "Re-enables a webhook paused after 20 failed deliveries in a row.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "webhook_id": {
+      "type": "string",
+      "description": "Webhook id from list_webhooks or create_webhook."
+     }
+    },
+    "required": [
+     "webhook_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "get_account",
+   "title": "Account and API key",
+   "description": "Shows which Paidwork Ads account and API key or connection this uses, live or test mode, its scopes and spending limits (daily, total, per campaign, per answer).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_analytics",
+   "title": "Analytics",
+   "description": "The Analytics page: daily spend, submitted, accepted and rejected work, task views, link clicks, click-through rate and conversion, per campaign, devices, countries and audience (gender, age) of the people who did accepted work. All campaigns, or one with campaign_id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Optional: one campaign."
+     },
+     "range": {
+      "type": "integer",
+      "enum": [
+       7,
+       30,
+       90
+      ],
+      "description": "Last 7, 30 (default) or 90 days."
+     },
+     "from": {
+      "type": "string",
+      "description": "YYYY-MM-DD; with to, instead of range (at most 366 days)."
+     },
+     "to": {
+      "type": "string",
+      "description": "YYYY-MM-DD."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_balance",
+   "title": "Balance",
+   "description": "Account balance in USD: total, reserved for open tasks, and available for new responses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_billing_history",
+   "title": "Billing history",
+   "description": "Top-ups, Ads credit (first top-up bonus, referral rewards), refunds and disputes, with invoice ids.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_campaign",
+   "title": "Campaign status",
+   "description": "Status (in_review, active, paused, rejected), units, answers so far and money reserved and spent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_campaign_extras",
+   "title": "Campaign extras",
+   "description": "A campaign's preferred-only setting, conditional bonuses and on-site place.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_campaign_reports",
+   "title": "Member reports",
+   "description": "Task check: anonymised reports from Paidwork members about a campaign (link broken, reward or instructions do not match, asks for personal data, ...) and whether it is hidden for a re-check.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_completions",
+   "title": "Completed actions",
+   "description": "Actions people completed in an ad campaign. Accepted ones include the proof (screenshot URLs or the link). Only accepted actions are paid for.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "all",
+       "pending",
+       "accepted",
+       "rejected"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "after": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_invoice_link",
+   "title": "Invoice",
+   "description": "A fresh link to an invoice PDF. invoice_id comes from get_billing_history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "invoice_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "invoice_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_overview",
+   "title": "Overview",
+   "description": "The dashboard Overview: campaigns by status (active, in_review, paused, rejected = needs changes), spend, accepted actions, task views, link clicks, click-through and conversion for the period, the previous period and today.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "range": {
+      "type": "integer",
+      "enum": [
+       7,
+       30,
+       90
+      ],
+      "description": "Last 7, 30 (default) or 90 days."
+     },
+     "from": {
+      "type": "string",
+      "description": "YYYY-MM-DD; with to, instead of range (at most 366 days)."
+     },
+     "to": {
+      "type": "string",
+      "description": "YYYY-MM-DD."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_referrals",
+   "title": "Referrals",
+   "description": "The account's referral link, the program terms and what referred accounts earned (shown masked). Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_results",
+   "title": "Answers",
+   "description": "Answers people gave, with the task each answers. Pending answers are not final; only accepted ones are paid for.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "all",
+       "pending",
+       "accepted",
+       "rejected"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "after": {
+      "type": "string",
+      "description": "next_after from the previous page."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_settings",
+   "title": "Settings",
+   "description": "Dashboard language, e-mail preferences, profile and company (invoice) details of the account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_top_up_bonus",
+   "title": "First top-up bonus",
+   "description": "Whether the first top-up bonus still applies to this account and its tiers. Read-only: the bonus is added automatically on the first paid top-up.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "improve_campaign_text",
+   "title": "Improve with AI",
+   "description": "Suggests a clearer title, step-by-step instructions and the proof to ask for, from a description of the task or the current text. The suggestion is written by an AI model run by OpenAI, and the text you send is passed to it. Saves nothing. In test mode no model is called and the suggestion is a fixed placeholder.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goal": {
+      "type": "string",
+      "enum": [
+       "visit",
+       "signup",
+       "install",
+       "buy",
+       "profile_visit",
+       "other",
+       "test",
+       "place",
+       "pairwise",
+       "classification"
+      ]
+     },
+     "link": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "instructions": {
+      "type": "string",
+      "maxLength": 2000
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "list_api_keys",
+   "title": "API keys and apps",
+   "description": "API keys and connected apps of the account with their mode, scopes and spending limits (never a secret). Read-only: keys are created and revoked with create_api_key and revoke_api_key, or by the account owner in the dashboard under Settings > API keys.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_campaigns",
+   "title": "Campaigns",
+   "description": "Lists the account's campaigns, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "after": {
+      "type": "string",
+      "description": "next_after from the previous page."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_disputes",
+   "title": "Disputes",
+   "description": "Your disputes, newest first, with status (open, upheld, denied) and the reviewer's reason.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "all",
+       "open",
+       "upheld",
+       "denied",
+       "closed"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "before": {
+      "type": "string",
+      "description": "next_before from the previous page."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_events",
+   "title": "What happened",
+   "description": "Decisions on your campaigns, so you can react without a webhook: campaign approved or changes requested, proof (completion) accepted or rejected, answer accepted or rejected, dispute upheld or denied, message delivered or blocked. Without after: the newest events. With after=next_after: only what happened since, oldest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {
+      "type": "string",
+      "description": "next_after from the previous call."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "types": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "campaign.approved",
+        "campaign.changes_requested",
+        "completion.accepted",
+        "completion.rejected",
+        "answer.accepted",
+        "answer.rejected",
+        "dispute.upheld",
+        "dispute.denied",
+        "message.delivered",
+        "message.blocked"
+       ]
+      }
+     },
+     "campaign_id": {
+      "type": "string",
+      "description": "Only this campaign."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_messages",
+   "title": "Messages sent",
+   "description": "Notes sent in a campaign, with status (checking, delivered, blocked) and when the member read them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string"
+     },
+     "completion_id": {
+      "type": "string"
+     },
+     "answer_id": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "before": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_notifications",
+   "title": "Notifications",
+   "description": "The dashboard notifications: campaigns live, in review or needing changes, funds added, low balance, member reports.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_proofs",
+   "title": "Accepted proof",
+   "description": "Accepted proof of an ad campaign, newest first: signed links to the screenshots or files (valid 15-30 minutes) and the links people sent. Proof may show the person's screen; use it only to check the action.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+     },
+     "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_targeting",
+   "title": "Countries and languages",
+   "description": "Country and language codes accepted by create_campaign and create_ad_campaign, and the options an ad campaign takes (types, proof, job types, genders, devices, browsers, ages 18 to 99).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_task_templates",
+   "title": "Task types",
+   "description": "Task types people can do (pairwise comparison, classification) with the unit and answer format of each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_webhook_deliveries",
+   "title": "Webhook deliveries",
+   "description": "The last 25 deliveries to a webhook, with status, attempts and the last error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "webhook_id": {
+      "type": "string",
+      "description": "Webhook id from list_webhooks or create_webhook."
+     }
+    },
+    "required": [
+     "webhook_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_webhooks",
+   "title": "Webhooks",
+   "description": "Your webhook endpoints and the event types they can receive.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_workers",
+   "title": "Preferred and blocked members",
+   "description": "Members on your preferred or blocked list, with how many of your tasks each had accepted and rejected. worker_id is only meaningful for your account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list": {
+      "type": "string",
+      "enum": [
+       "all",
+       "preferred",
+       "blocked"
+      ]
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "pause_campaign",
+   "title": "Pause",
+   "description": "Stops people from starting new tasks. Tasks already started can still be finished.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "report_support_issue",
+   "title": "Contact support",
+   "description": "Tells Paidwork support about a problem (a bug, a payment, a campaign stuck in review). The answer goes to the account e-mail. One report per 30 seconds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "maxLength": 2500,
+      "description": "What happened, what you expected, ids involved."
+     },
+     "campaign_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "resubmit_campaign",
+   "title": "Edit and send for review",
+   "description": "Edits a campaign like the dashboard's Edit: change title, instructions, link, proof, reward or targeting (fields left out stay). The campaign goes back to review (in_review), also when it was rejected (needs changes); fix what rejection_reason says. Budgets change with update_campaign. Docs: https://ads.paidwork.com/developers#ads",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     },
+     "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120
+     },
+     "instructions": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 2000
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "traffic",
+       "sales",
+       "engagement",
+       "leads",
+       "jobs"
+      ],
+      "description": "Ad campaigns only."
+     },
+     "url": {
+      "type": "string",
+      "description": "Ad campaigns only."
+     },
+     "proof": {
+      "type": "string",
+      "enum": [
+       "screenshot",
+       "video",
+       "link"
+      ],
+      "description": "Ad campaigns only. video = a screen recording of the test."
+     },
+     "proof_files": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Ad campaigns only: screenshots per proof."
+     },
+     "job_type": {
+      "type": "string",
+      "enum": [
+       "writing",
+       "testing_feedback",
+       "data",
+       "engagement",
+       "media",
+       "creative"
+      ]
+     },
+     "reward_per_action_usd": {
+      "type": "number",
+      "description": "Ad campaigns."
+     },
+     "reward_per_response_usd": {
+      "type": "number",
+      "description": "Human Intelligence campaigns."
+     },
+     "max_actions": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "max_actions_per_day": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "end_date": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "YYYY-MM-DD, or null for none."
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "ISO codes; [] for all."
+     },
+     "languages": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Codes from list_targeting; [] for all."
+     },
+     "age_from": {
+      "type": "integer",
+      "minimum": 18,
+      "maximum": 99,
+      "description": "Youngest age to show the campaign to. Paidwork members are adults (18 or older)."
+     },
+     "age_to": {
+      "type": "integer",
+      "minimum": 18,
+      "maximum": 99
+     },
+     "genders": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "female",
+        "male"
+       ]
+      }
+     },
+     "devices": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "desktop",
+        "ios",
+        "android"
+       ]
+      }
+     },
+     "browsers": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "chrome",
+        "edge",
+        "safari",
+        "firefox",
+        "opera"
+       ]
+      }
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional. Reuse when retrying."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "resume_campaign",
+   "title": "Resume",
+   "description": "Lets people take tasks again after a pause. A campaign with a link is checked again first: its status is in_review for a few minutes, then active, or rejected with a reason when the link sends visitors on to another site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "revoke_api_key",
+   "title": "Revoke an API key",
+   "description": "Revokes this key or a key it created (ids from list_api_keys). It stops working at once; its campaigns stay.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "key_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "send_message",
+   "title": "Message a member",
+   "description": "Sends a short note (5-1000 characters) to the member who did one task, e.g. thanks, what to do better, or an answer to their question. AI-checked first: no contact details, links, payments or requests outside Paidwork. Live keys only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string"
+     },
+     "completion_id": {
+      "type": "string",
+      "description": "Ad campaign: from get_completions or list_proofs."
+     },
+     "answer_id": {
+      "type": "string",
+      "description": "Data task: from get_results."
+     },
+     "text": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 1000
+     },
+     "idempotency_key": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "campaign_id",
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "set_worker_list",
+   "title": "Prefer or block a member",
+   "description": "preferred: the member can see your preferred-only campaigns. blocked: the member never sees your campaigns again. none: takes them off. worker_id comes from completions, results or proofs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "worker_id": {
+      "type": "string"
+     },
+     "list": {
+      "type": "string",
+      "enum": [
+       "preferred",
+       "blocked",
+       "none"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "For you only."
+     }
+    },
+    "required": [
+     "worker_id",
+     "list"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "simulate_submissions",
+   "title": "Simulate people (test mode)",
+   "description": "Test keys and test connections only. Approves a test campaign that is in review (or rejects it with review=\"reject\") and adds placeholder test answers or completions to it, marked as test data. Nothing is shown to people, nothing is charged and nothing leaves the sandbox.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "description": "New simulated submissions. Default 5."
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "mixed",
+       "accepted",
+       "pending",
+       "rejected"
+      ],
+      "description": "Default mixed: mostly accepted, some pending and rejected."
+     },
+     "review": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "description": "What happens to a campaign still in review. Default approve."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "suggest_price",
+   "title": "Suggested price",
+   "description": "Suggested and lowest reward per action for a task (goal) where your people are, as the campaign flow shows it. Without goal: all goals.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goal": {
+      "type": "string",
+      "enum": [
+       "visit",
+       "signup",
+       "install",
+       "buy",
+       "profile_visit",
+       "other",
+       "test",
+       "place",
+       "pairwise",
+       "classification"
+      ]
+     },
+     "countries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "ISO codes you target; omit for all countries."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "test_webhook",
+   "title": "Send a test event",
+   "description": "Sends a ping event to the webhook now.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "webhook_id": {
+      "type": "string",
+      "description": "Webhook id from list_webhooks or create_webhook."
+     }
+    },
+    "required": [
+     "webhook_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_campaign",
+   "title": "Change a campaign",
+   "description": "Changes budget_usd, or title and instructions while the campaign is still in review. A budget cannot go below what is already spent or reserved, and raising it is checked against this connection's spending limits (error key_limit_*).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string",
+      "description": "Campaign id returned by create_campaign or list_campaigns."
+     },
+     "budget_usd": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 9999.99,
+      "description": "New total budget in USD."
+     },
+     "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120,
+      "description": "Only while in_review."
+     },
+     "instructions": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 2000,
+      "description": "Only while in_review."
+     },
+     "idempotency_key": {
+      "type": "string",
+      "description": "Optional. Reuse the same value when retrying so the action happens only once (1-80 characters: letters, digits, _ - : .)."
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_campaign_extras",
+   "title": "Change campaign extras",
+   "description": "preferred_only: only members on your preferred list see the campaign. bonuses: up to 3 extra payments, each for a condition the reviewer can check in the proof (e.g. \"the review mentions the delivery time\"); the reward plus all bonuses is reserved per proof, what is not earned comes back. onsite: a place (lat, lng, radius_m 50-5000, label) where members check in with their phone's location. New bonuses or a new place on a live campaign send it back to review.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "campaign_id": {
+      "type": "string"
+     },
+     "preferred_only": {
+      "type": "boolean"
+     },
+     "bonuses": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+       "type": "object",
+       "properties": {
+        "condition": {
+         "type": "string",
+         "minLength": 10,
+         "maxLength": 300
+        },
+        "amount_usd": {
+         "type": "number",
+         "minimum": 0.05,
+         "maximum": 100
+        }
+       },
+       "required": [
+        "condition",
+        "amount_usd"
+       ]
+      }
+     },
+     "onsite": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "lat": {
+        "type": "number"
+       },
+       "lng": {
+        "type": "number"
+       },
+       "radius_m": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 5000
+       },
+       "label": {
+        "type": "string",
+        "maxLength": 160
+       }
+      }
+     }
+    },
+    "required": [
+     "campaign_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "update_settings",
+   "title": "Change preferences",
+   "description": "Changes the dashboard language and e-mail preferences. Other settings (e-mail address, password, security, company details) stay with the account owner in the dashboard.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "language": {
+      "type": "string",
+      "enum": [
+       "en-US",
+       "ja-JP",
+       "ko-KR"
+      ]
+     },
+     "email_notifications": {
+      "type": "object",
+      "properties": {
+       "campaign_tips": {
+        "type": "boolean"
+       },
+       "newsletter": {
+        "type": "boolean"
+       },
+       "surveys": {
+        "type": "boolean"
+       },
+       "offers": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

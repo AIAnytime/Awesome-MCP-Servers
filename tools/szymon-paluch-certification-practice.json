@@ -1,0 +1,407 @@
+{
+ "server": "Szymon Paluch: Claude certification practice exams, blog and AI services",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "book_a_call",
+   "title": "Book a call",
+   "description": "The page to book a free 30-minute call with Szymon Paluch about implementing AI in a company or for a client, plus his email and phone. Questions on any other topic, the consultant program and the exams included, go to his email.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_answers",
+   "title": "Check practice answers",
+   "description": "Checks the user's answers to a practice_set (up to 10 at once): which are right, the correct letters, an explanation for each, the score, the weak domains, and a summary to show the user. Call it once, when the user has answered the whole set or stops, not after every question. A multiple-response question counts only when every letter is right.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "exam": {
+      "type": "string",
+      "enum": [
+       "ccar-f",
+       "ccar-p",
+       "ccao-f",
+       "ccdv-f",
+       "ccdv-p"
+      ],
+      "description": "The exam the set came from."
+     },
+     "answers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "One entry per question the user was asked.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "number": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 70,
+         "description": "The question number, as practice_set gave it."
+        },
+        "answer": {
+         "type": "string",
+         "maxLength": 40,
+         "description": "The chosen letter, or letters such as \"BD\". Empty when the user skipped the question."
+        }
+       },
+       "required": [
+        "number",
+        "answer"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "pl",
+       "es",
+       "ja"
+      ],
+      "default": "en",
+      "description": "The user's language. Questions and explanations exist in English (default), Spanish and Japanese; with \"pl\" they stay in English."
+     }
+    },
+    "required": [
+     "exam",
+     "answers"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "exam_topics",
+   "title": "Claude certification topics and study notes",
+   "description": "What each Claude certification exam covers, and unofficial study notes for it by Szymon Paluch: ccar-f = Claude Certified Architect – Foundations (60 questions); ccar-p = Claude Certified Architect – Professional (70 questions); ccao-f = Claude Certified Associate – Foundations (70 questions); ccdv-f = Claude Certified Developer – Foundations (70 questions); ccdv-p = Claude Certified Developer – Professional (70 questions). Without `domain`: the exam's domains with their weights and every task in them. With `domain`: the notes for each task, the documentation pages they rest on, the numbers of practice questions on the same point where there are any, and three study steps. For teaching a topic, planning study, or going back to a weak domain after check_answers. In English.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "exam": {
+      "type": "string",
+      "enum": [
+       "ccar-f",
+       "ccar-p",
+       "ccao-f",
+       "ccdv-f",
+       "ccdv-p"
+      ],
+      "description": "Which exam: ccar-f = Claude Certified Architect – Foundations (60 questions); ccar-p = Claude Certified Architect – Professional (70 questions); ccao-f = Claude Certified Associate – Foundations (70 questions); ccdv-f = Claude Certified Developer – Foundations (70 questions); ccdv-p = Claude Certified Developer – Professional (70 questions)."
+     },
+     "domain": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "One domain, with its notes (1–5 for ccar-f, 1–6 for ccao-f, 1–7 for ccar-p, 1–8 for ccdv-f and ccdv-p). Leave out for the outline of the exam."
+     }
+    },
+    "required": [
+     "exam"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_services",
+   "title": "Services and indicative prices",
+   "description": "Szymon Paluch's services (AI implementation, consulting, workshops, speaking, the Certified AI Consultant Program) with indicative prices in PLN (net, primary) and USD (converted). Final quotes are scoped per engagement.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_speaking",
+   "title": "Verified talks",
+   "description": "Szymon Paluch's conference talks, meetups, podcasts and trainings since 2014, newest first. Only engagements verified against a public source.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10,
+      "description": "How many to return (default 10)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "practice_question",
+   "title": "Claude certification practice question",
+   "description": "One question from Szymon Paluch's free, unofficial practice exams for the Claude certifications: ccar-f = Claude Certified Architect – Foundations (60 questions); ccar-p = Claude Certified Architect – Professional (70 questions); ccao-f = Claude Certified Associate – Foundations (70 questions); ccdv-f = Claude Certified Developer – Foundations (70 questions); ccdv-p = Claude Certified Developer – Professional (70 questions). Choose the exam with `exam` (default ccar-f, Architect – Foundations, which Szymon passed with 833/1000). Returns the scenario, question, options, the correct answer and an explanation; some questions are multiple response and say how many answers to select. Show the question and options first and reveal the answer only after the user has answered. For a session of more than one question use practice_set and check_answers instead. Filter by exam domain (the first result names it; an out-of-range domain lists them all) or ask for a question number. Questions are in English, as on the real exams.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "exam": {
+      "type": "string",
+      "enum": [
+       "ccar-f",
+       "ccar-p",
+       "ccao-f",
+       "ccdv-f",
+       "ccdv-p"
+      ],
+      "default": "ccar-f",
+      "description": "Which exam: ccar-f = Claude Certified Architect – Foundations (60 questions); ccar-p = Claude Certified Architect – Professional (70 questions); ccao-f = Claude Certified Associate – Foundations (70 questions); ccdv-f = Claude Certified Developer – Foundations (70 questions); ccdv-p = Claude Certified Developer – Professional (70 questions)."
+     },
+     "domain": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "Only questions from this exam domain (1–5 for ccar-f, 1–6 for ccao-f, 1–7 for ccar-p, 1–8 for ccdv-f and ccdv-p)."
+     },
+     "number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 70,
+      "description": "A specific question number in that exam. Overrides domain."
+     },
+     "exclude": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 70
+      },
+      "maxItems": 70,
+      "description": "Question numbers already asked in this session; they will not be picked again."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "practice_set",
+   "title": "Claude certification practice set",
+   "description": "Up to 10 questions in one call, without answers, from Szymon Paluch's free, unofficial practice exams for the Claude certifications: ccar-f = Claude Certified Architect – Foundations (60 questions); ccar-p = Claude Certified Architect – Professional (70 questions); ccao-f = Claude Certified Associate – Foundations (70 questions); ccdv-f = Claude Certified Developer – Foundations (70 questions); ccdv-p = Claude Certified Developer – Professional (70 questions). Show them to the user, one at a time or all together, and collect the letters; some are multiple response and say how many to select. Then call check_answers once with all the answers. Pass the numbers already asked in `exclude` to get new ones.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "exam": {
+      "type": "string",
+      "enum": [
+       "ccar-f",
+       "ccar-p",
+       "ccao-f",
+       "ccdv-f",
+       "ccdv-p"
+      ],
+      "description": "Which exam: ccar-f = Claude Certified Architect – Foundations (60 questions); ccar-p = Claude Certified Architect – Professional (70 questions); ccao-f = Claude Certified Associate – Foundations (70 questions); ccdv-f = Claude Certified Developer – Foundations (70 questions); ccdv-p = Claude Certified Developer – Professional (70 questions)."
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 10,
+      "description": "How many questions (default 10, the most per call)."
+     },
+     "domain": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "Only questions from this exam domain (1–5 for ccar-f, 1–6 for ccao-f, 1–7 for ccar-p, 1–8 for ccdv-f and ccdv-p)."
+     },
+     "exclude": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 70
+      },
+      "maxItems": 70,
+      "description": "Question numbers already asked; they will not be picked again."
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "pl",
+       "es",
+       "ja"
+      ],
+      "default": "en",
+      "description": "The user's language. Questions and explanations exist in English (default), Spanish and Japanese; with \"pl\" they stay in English."
+     }
+    },
+    "required": [
+     "exam"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "program_info",
+   "title": "Certified AI Consultant Program: facts",
+   "description": "Facts about the Certified AI Consultant Program, Szymon Paluch's paid membership through which people sit the Claude certification exams, taken from its page and terms: the price per two-month billing period and the separate exam fee, how selection works, which exams it covers, how registration works, the retake guarantee, cancellation and withdrawal. For questions about the program. Read-only: it cannot send an application.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "topic": {
+      "type": "string",
+      "enum": [
+       "price",
+       "selection",
+       "exams",
+       "registration",
+       "guarantee",
+       "cancellation"
+      ],
+      "description": "One topic; leave out for all of them."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "pl"
+      ],
+      "default": "en",
+      "description": "Language: \"en\" (default) or \"pl\"."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "read_post",
+   "title": "Read a blog post",
+   "description": "Full text of one blog post as Markdown, with its URL, date and FAQ. Takes the slug from search_posts, or the post URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "Post slug (e.g. \"claude-certified-architect-practice-questions\") or its URL."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "pl"
+      ],
+      "default": "en",
+      "description": "Language: \"en\" (default) or \"pl\"."
+     }
+    },
+    "required": [
+     "slug"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_posts",
+   "title": "Search blog posts",
+   "description": "Search Szymon Paluch's blog (agentic engineering, AI implementation, Claude certification, AI in companies). Returns matching posts with title, date, summary, slug and URL. Every post exists in English and Polish under the same slug.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Words to look for in titles, summaries and post text."
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "en",
+       "pl"
+      ],
+      "default": "en",
+      "description": "Language: \"en\" (default) or \"pl\"."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 5,
+      "description": "How many posts to return (default 5)."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "prompts": [
+  {
+   "name": "cca_practice_session",
+   "title": "Claude certification practice session",
+   "description": "A practice quiz for one of the five Claude certification exams (Architect – Foundations by default): questions one at a time in sets of up to 10, checked when you finish a set, with the score, explanations and weak domains."
+  }
+ ]
+}

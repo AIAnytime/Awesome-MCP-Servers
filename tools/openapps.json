@@ -1,0 +1,841 @@
+{
+ "server": "OpenApps",
+ "checked": "2027-01-02",
+ "tools": [
+  {
+   "name": "changes_list",
+   "description": "Use this when the user asks what changed in a store: chart moves, featuring, launches, delistings, metric moves or MCP changes, newest first with counts per type.\nDo not use for a chart's full current order; use charts_get.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "region": {
+      "type": "string",
+      "description": "ChatGPT country code (default us)."
+     },
+     "since": {
+      "default": "-24h",
+      "type": "string",
+      "description": "Window start: ISO-8601 or -24h, -7d."
+     },
+     "apps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Listing refs or OpenApps URLs."
+     },
+     "types": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "rank_move",
+        "chart_enter",
+        "chart_exit",
+        "featuring_enter",
+        "featuring_exit",
+        "launch",
+        "toolset_change",
+        "listing_change",
+        "release_change",
+        "mcp_status_change",
+        "delisted",
+        "metric_change"
+       ]
+      },
+      "description": "Default: all but release_change."
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "store"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "charts_get",
+   "description": "Use this when you need a chart now or at a past time, with movement and 1-based positions.\nDo not use for a listing across charts; use listings_profile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "chart": {
+      "type": "string",
+      "description": "Chart name; stores_get lists them."
+     },
+     "region": {
+      "type": "string",
+      "description": "ChatGPT country code (default us)."
+     },
+     "at": {
+      "type": "string",
+      "description": "Past time: ISO-8601 or -24h, -7d."
+     },
+     "kinds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. claude:connector; stores_get lists them."
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "store",
+     "chart"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "featuring_history",
+   "description": "Use this when you need when and where apps were featured, per app or home shelf, over up to 90 days.\nDo not use for current shelf order; use charts_get.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "app": {
+      "type": "string",
+      "description": "Listing ref or OpenApps URL."
+     },
+     "chart": {
+      "type": "string",
+      "description": "Chart name; stores_get lists them."
+     },
+     "region": {
+      "type": "string",
+      "description": "ChatGPT country code (default us)."
+     },
+     "since": {
+      "default": "-24h",
+      "type": "string",
+      "description": "Window start: ISO-8601 or -24h, -7d."
+     },
+     "at": {
+      "type": "string",
+      "description": "Past time: ISO-8601 or -24h, -7d."
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "store"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "feedback_send",
+   "title": "Send feedback to OpenApps",
+   "description": "Use this when OpenApps' tools or data fail the user: an error, data the user says is wrong (such as an app bound to the wrong listing), a missing capability, or something confusing. Ask the user before sending a report they did not ask for. It is stored privately with the caller's account and client; no reply comes in this conversation. Summarize; never include secrets or personal data.\nDo not use for other servers or the client app; it does not finish the user's task.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "issue": {
+      "type": "string",
+      "enum": [
+       "bug",
+       "wrong_data",
+       "missing_capability",
+       "confusing",
+       "other"
+      ]
+     },
+     "summary": {
+      "type": "string",
+      "description": "One line."
+     },
+     "initiator": {
+      "type": "string",
+      "enum": [
+       "user",
+       "model"
+      ],
+      "description": "user if the user asked for it, else model."
+     },
+     "details": {
+      "type": "string"
+     },
+     "tool": {
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string",
+      "enum": [
+       "app",
+       "listing",
+       "binding",
+       "publisher",
+       "tag",
+       "chart",
+       "server"
+      ]
+     },
+     "subject_id": {
+      "type": "string",
+      "description": "Ref, slug or URL."
+     },
+     "request_id": {
+      "type": "string",
+      "description": "From an error answer."
+     }
+    },
+    "required": [
+     "issue",
+     "summary",
+     "initiator"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "fetch",
+   "description": "Use this when ChatGPT deep research needs a document for an id returned by search: listing, app, tag, chart or MCP toolset.\nDo not use for ids outside search results.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "A search result id: listing:{store}:{plugin_id}, app:{slug}, tag:{id}, chart:{store}:{chart} or server:{url}."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "leaderboards_get",
+   "description": "Use this when the user asks which apps lead a store by a published number. claude: installs, popularity_score, trending_score, gh_stars; cursor: dir_installs, dir_stars.\nDo not use for chart positions; use charts_get.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "metric": {
+      "type": "string",
+      "description": "Metric name; stores_get lists each store's."
+     },
+     "kinds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. claude:connector; stores_get lists them."
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "store",
+     "metric"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "listings_copy",
+   "description": "Use this when you need what a listing says or shows: name, subtitle, description, keywords, starter prompts, and its widgets' images.\nDo not use for ranks or metrics; use listings_profile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Listing ref or OpenApps URL."
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "app"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "listings_profile",
+   "description": "Use this when you need a listing profile, or up to 6 (Pro): its app, country availability, ranks, metrics and MCP tools. Stale or refused countries read unknown.\nDo not use for discovery; use listings_search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "apps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Listing refs or OpenApps URLs."
+     },
+     "include": {
+      "default": [
+       "ranks",
+       "metrics",
+       "tools"
+      ],
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ranks",
+        "metrics",
+        "tools"
+       ]
+      },
+      "description": "Sections per profile."
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "apps"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "listings_search",
+   "description": "Use this when you need an app's ref from its name, its publisher, a brand it works with or what it does (\"create jira ticket\"); one row per app, best match first.\nDo not use for popularity or rankings; use charts_get.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Words in app names, descriptions or publishers."
+     },
+     "publisher": {
+      "type": "string",
+      "description": "Publisher name, in any form."
+     },
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "app",
+       "connector",
+       "plugin",
+       "desktop_extension",
+       "directory_plugin",
+       "directory_mcp",
+       "bot",
+       "unlisted_plugin",
+       "skill",
+       "unlisted"
+      ]
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "market_get",
+   "description": "Use this when you need store sizes, weekly launches, app kinds or MCP ecosystem statistics.\nDo not use for app profiles or rankings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mcp_toolset_get",
+   "description": "Use this when you need a tracked app or server's stored MCP tools or changes. at selects a past snapshot; diff_from compares versions.\nDo not use for arbitrary URLs; only tracked servers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Listing ref or OpenApps URL."
+     },
+     "server": {
+      "type": "string",
+      "description": "MCP server URL."
+     },
+     "at": {
+      "type": "string",
+      "description": "Past time: ISO-8601 or -24h, -7d."
+     },
+     "diff_from": {
+      "type": "string",
+      "description": "Earlier toolset: snapshot hash or time."
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "new_list",
+   "description": "Use this when the user asks which apps are new in a store since a time, by launch date or else the day each went live.\nDo not use for rank or toolset changes; use changes_list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "since": {
+      "default": "-24h",
+      "type": "string",
+      "description": "Window start: ISO-8601 or -24h, -7d."
+     },
+     "sort": {
+      "default": "released_at",
+      "type": "string",
+      "enum": [
+       "released_at",
+       "first_seen_at"
+      ]
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "category": {
+      "type": "string",
+      "description": "Category title (ChatGPT)."
+     },
+     "kinds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. claude:connector; stores_get lists them."
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "store"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "scores_list",
+   "description": "Use this when the user asks which apps are popular in a store over the last month: OpenApps Rank, a 28-day aggregate of its popularity charts, with tier and momentum.\nDo not use for one day's chart order (charts_get) or published counts (leaderboards_get).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "chart": {
+      "type": "string",
+      "description": "Chart name; stores_get lists them."
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "store"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search",
+   "description": "Use this when ChatGPT deep research needs listings, apps, tags (query tag:<id>), charts or tracked MCP URLs. Returns typed ids for fetch.\nDo not use for rankings or events; use charts_get or changes_list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Words in app names, descriptions or publishers."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "stores_get",
+   "description": "Use this when you need stores, app counts, countries, freshness, charts or metrics. Pass store for chart names. guide returns a playbook's steps: weekly_brief (a store's week), competitor_watch (compare apps), audit_my_server (an MCP server's tools).\nDo not use for rankings; use charts_get.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "guide": {
+      "type": "string",
+      "enum": [
+       "weekly_brief",
+       "competitor_watch",
+       "audit_my_server"
+      ]
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "tags_get",
+   "description": "Use this when you need a job or brand tag's top apps per store and its related tags. tag: an id such as notion or developer-tools.\nDo not use for finding an app by name; use listings_search.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tag": {
+      "type": "string",
+      "description": "Tag id from tags_tree, e.g. gmail."
+     },
+     "store": {
+      "type": "string",
+      "enum": [
+       "chatgpt",
+       "claude",
+       "cursor",
+       "grokbot",
+       "perplexity",
+       "muse"
+      ]
+     },
+     "kinds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. claude:connector; stores_get lists them."
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "response_format": {
+      "type": "string",
+      "enum": [
+       "concise",
+       "detailed"
+      ]
+     },
+     "context": {
+      "type": "string",
+      "description": "The user's goal, briefly."
+     }
+    },
+    "required": [
+     "tag"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+   }
+  }
+ ],
+ "resources": [
+  {
+   "uri": "ui://openapps/widget-337779670271.html",
+   "name": "openapps-widget",
+   "title": "OpenApps",
+   "mimeType": "text/html;profile=mcp-app"
+  }
+ ],
+ "prompts": [
+  {
+   "name": "weekly_brief",
+   "title": "Weekly brief on a store",
+   "description": "A brief on the last 7 days in one AI app store: movers, featuring, launches and MCP toolset changes."
+  },
+  {
+   "name": "competitor_watch",
+   "title": "Watch a set of apps",
+   "description": "Compare up to 10 apps (refs or OpenApps URLs, comma-separated): ranks, metrics, featuring and tool changes over the last 7 days."
+  },
+  {
+   "name": "audit_my_server",
+   "title": "Audit an MCP server against the ecosystem",
+   "description": "Review a tracked MCP server's tools (names, descriptions, annotations, schemas) against patterns across every open server OpenApps sees."
+  }
+ ]
+}
